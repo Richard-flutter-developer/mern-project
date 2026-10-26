@@ -245,14 +245,16 @@ export const DailyReportsPage = () => {
         subtitle="End-of-day supervisor logs tracking square footage painted, coats applied, worker counts, material consumption, and site issues."
         breadcrumbs={[{ label: 'Daily Work' }]}
         actions={
-          <Button
-            variant="primary"
-            size="sm"
-            icon={Plus}
-            onClick={() => setIsModalOpen(true)}
-          >
-            Submit Daily Report
-          </Button>
+          hasRole('owner', 'supervisor') && (
+            <Button
+              variant="primary"
+              size="sm"
+              icon={Plus}
+              onClick={() => setIsModalOpen(true)}
+            >
+              Submit Daily Report
+            </Button>
+          )
         }
       />
 

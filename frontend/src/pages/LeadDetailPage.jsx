@@ -16,9 +16,12 @@ import {
   Sparkles,
   MessageSquare,
   FileSpreadsheet,
+  Edit2,
+  Trash2,
 } from 'lucide-react';
 import { leadsApi } from '../services/api';
 import { useNotification } from '../context/NotificationContext';
+import { useAuth } from '../context/AuthContext';
 import { StatusBadge } from '../components/common/StatusBadge';
 import { Button } from '../components/common/Button';
 import { Input } from '../components/common/Input';
@@ -26,7 +29,7 @@ import { Select } from '../components/common/Select';
 import { Modal } from '../components/common/Modal';
 import { PageHeader } from '../components/common/PageHeader';
 import { LoadingSpinner } from '../components/common/LoadingSpinner';
-import { formatDate, formatDateTime, formatINR, formatPhone } from '../utils/formatters';
+import { formatDate, formatDateTime, formatINR, formatPhone, TRICHY_AREAS } from '../utils/formatters';
 
 const LEAD_STAGES = [
   'New',
@@ -37,6 +40,15 @@ const LEAD_STAGES = [
   'Negotiation',
   'Won',
   'Lost',
+];
+
+const PROPERTY_TYPES = [
+  'Residential Independent House',
+  'Apartment / Flat',
+  'Commercial Office / Showroom',
+  'Villa',
+  'Industrial / Warehouse',
+  'Renovation / Repainting',
 ];
 
 const ACTIVITY_TYPES = [
@@ -54,10 +66,27 @@ export const LeadDetailPage = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const { addToast } = useNotification();
+  const { hasRole } = useAuth();
 
   const [lead, setLead] = useState(null);
   const [activities, setActivities] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
+
+  // Edit Lead Modal State
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [editForm, setEditForm] = useState({
+    customerName: '',
+    phone: '',
+    email: '',
+    area: '',
+    street: '',
+    propertyType: '',
+    estimatedBudget: '',
+    nextFollowUpDate: '',
+    notes: '',
+  });
+  const [isUpdatingLead, setIsUpdatingLead] = useState(false);
+  const [isDeletingLead, setIsDeletingLead] = useState(false);
 
   // New activity form state
   const [isActivityModalOpen, setIsActivityModalOpen] = useState(false);
@@ -93,11 +122,69 @@ export const LeadDetailPage = () => {
           agreedAmount: res.data.lead.estimatedBudget || '',
           budgetAmount: res.data.lead.estimatedBudget ? Math.round(res.data.lead.estimatedBudget * 0.72) : '',
         }));
+        setEditForm({
+          customerName: res.data.lead.customerName || '',
+          phone: res.data.lead.phone || '',
+          email: res.data.lead.email || '',
+          area: res.data.lead.siteAddress?.area || 'Thillai Nagar',
+          street: res.data.lead.siteAddress?.street || '',
+          propertyType: res.data.lead.propertyType || 'Residential Independent House',
+          estimatedBudget: String(res.data.lead.estimatedBudget || ''),
+          nextFollowUpDate: res.data.lead.nextFollowUpDate
+            ? new Date(res.data.lead.nextFollowUpDate).toISOString().split('T')[0]
+            : '',
+          notes: res.data.lead.notes || '',
+        });
       }
     } catch (err) {
       addToast(err.message || 'Failed to load lead details', 'error');
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const handleUpdateLead = async (e) => {
+    e.preventDefault();
+    setIsUpdatingLead(true);
+    try {
+      await leadsApi.update(id, {
+        customerName: editForm.customerName,
+        phone: editForm.phone,
+        email: editForm.email,
+        propertyType: editForm.propertyType,
+        siteAddress: {
+          ...lead?.siteAddress,
+          area: editForm.area,
+          street: editForm.street,
+        },
+        estimatedBudget: Number(editForm.estimatedBudget) || 0,
+        nextFollowUpDate: editForm.nextFollowUpDate || undefined,
+        notes: editForm.notes,
+      });
+
+      addToast('Lead enquiry updated successfully');
+      setIsEditModalOpen(false);
+      fetchLeadDetails();
+    } catch (err) {
+      addToast(err.message || 'Failed to update lead', 'error');
+    } finally {
+      setIsUpdatingLead(false);
+    }
+  };
+
+  const handleDeleteLead = async () => {
+    if (!window.confirm(`Are you sure you want to delete lead enquiry for ${lead?.customerName}? This cannot be undone.`)) {
+      return;
+    }
+    setIsDeletingLead(true);
+    try {
+      await leadsApi.delete(id);
+      addToast('Lead enquiry deleted successfully');
+      navigate('/leads');
+    } catch (err) {
+      addToast(err.message || 'Failed to delete lead', 'error');
+    } finally {
+      setIsDeletingLead(false);
     }
   };
 
@@ -198,20 +285,35 @@ export const LeadDetailPage = () => {
         badge={<StatusBadge status={lead.status} size="sm" />}
         actions={
           <div className="flex items-center gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              icon={Plus}
-              onClick={() => setIsActivityModalOpen(true)}
-            >
-              Log Interaction
-            </Button>
+            {hasRole('owner', 'supervisor') && (
+              <Button
+                variant="outline"
+                size="sm"
+                icon={Edit2}
+                onClick={() => setIsEditModalOpen(true)}
+              >
+                Edit Lead
+              </Button>
+            )}
+
+            {hasRole('owner', 'supervisor') && (
+              <Button
+                variant="outline"
+                size="sm"
+                icon={Plus}
+                onClick={() => setIsActivityModalOpen(true)}
+              >
+                Log Interaction
+              </Button>
+            )}
+
             <Link to={`/quotations?action=new&leadId=${lead._id}`}>
               <Button variant="outline" size="sm" icon={FileSpreadsheet}>
                 Create Quotation
               </Button>
             </Link>
-            {lead.status !== 'Won' && (
+
+            {hasRole('owner', 'supervisor') && lead.status !== 'Won' && (
               <Button
                 variant="primary"
                 size="sm"
@@ -219,6 +321,19 @@ export const LeadDetailPage = () => {
                 onClick={() => setIsConvertModalOpen(true)}
               >
                 Convert to Contract
+              </Button>
+            )}
+
+            {hasRole('owner') && (
+              <Button
+                variant="ghost"
+                size="sm"
+                className="text-rose-600 hover:text-rose-700 hover:bg-rose-50"
+                icon={Trash2}
+                isLoading={isDeletingLead}
+                onClick={handleDeleteLead}
+              >
+                Delete
               </Button>
             )}
           </div>
@@ -525,6 +640,105 @@ export const LeadDetailPage = () => {
             </Button>
             <Button type="submit" variant="primary" size="sm" isLoading={isConverting}>
               Confirm Contract Won
+            </Button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Edit Lead Modal */}
+      <Modal
+        isOpen={isEditModalOpen}
+        onClose={() => setIsEditModalOpen(false)}
+        maxWidth="max-w-lg"
+        title="Edit Enquiry Details"
+        subtitle={`Update customer requirements and contact info for ${lead.customerName}`}
+      >
+        <form onSubmit={handleUpdateLead} className="space-y-4">
+          <Input
+            label="Customer Full Name"
+            value={editForm.customerName}
+            onChange={(e) => setEditForm({ ...editForm, customerName: e.target.value })}
+            required
+          />
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <Input
+              label="Primary Contact Phone"
+              value={editForm.phone}
+              onChange={(e) => setEditForm({ ...editForm, phone: e.target.value })}
+              required
+            />
+            <Input
+              label="Email Address"
+              type="email"
+              value={editForm.email}
+              onChange={(e) => setEditForm({ ...editForm, email: e.target.value })}
+            />
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <Select
+              label="Trichy Locality / Area"
+              value={editForm.area}
+              onChange={(e) => setEditForm({ ...editForm, area: e.target.value })}
+              options={TRICHY_AREAS}
+              required
+            />
+            <Input
+              label="Street Address / Landmark"
+              value={editForm.street}
+              onChange={(e) => setEditForm({ ...editForm, street: e.target.value })}
+              placeholder="e.g. 5th Cross, Near Bus Stop"
+            />
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <Select
+              label="Property Type"
+              value={editForm.propertyType}
+              onChange={(e) => setEditForm({ ...editForm, propertyType: e.target.value })}
+              options={PROPERTY_TYPES}
+              required
+            />
+            <Input
+              label="Estimated Budget (₹)"
+              type="number"
+              value={editForm.estimatedBudget}
+              onChange={(e) => setEditForm({ ...editForm, estimatedBudget: e.target.value })}
+            />
+          </div>
+
+          <Input
+            label="Next Scheduled Follow-up Date"
+            type="date"
+            value={editForm.nextFollowUpDate}
+            onChange={(e) => setEditForm({ ...editForm, nextFollowUpDate: e.target.value })}
+          />
+
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 mb-1">
+              Internal Observations & Discussion Notes
+            </label>
+            <textarea
+              rows={2}
+              value={editForm.notes}
+              onChange={(e) => setEditForm({ ...editForm, notes: e.target.value })}
+              placeholder="Client preference on Asian Paints Ultima vs Royale..."
+              className="w-full text-xs rounded-xl border border-slate-200/90 p-2.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-600"
+            />
+          </div>
+
+          <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setIsEditModalOpen(false)}
+            >
+              Cancel
+            </Button>
+            <Button type="submit" variant="primary" size="sm" isLoading={isUpdatingLead}>
+              Save Changes
             </Button>
           </div>
         </form>

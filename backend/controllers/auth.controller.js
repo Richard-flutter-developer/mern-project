@@ -267,6 +267,39 @@ const changePassword = async (req, res, next) => {
   }
 };
 
+/**
+ * Delete user (Owner only)
+ */
+const deleteUser = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+
+    if (id === req.user._id.toString()) {
+      return errorResponse(res, 'You cannot delete your own active owner account.', null, 400);
+    }
+
+    const user = await User.findById(id);
+    if (!user) {
+      return errorResponse(res, 'User not found.', null, 404);
+    }
+
+    await User.findByIdAndDelete(id);
+
+    await logAudit({
+      action: 'DELETE_USER',
+      entityType: 'User',
+      entityId: user._id,
+      details: { email: user.email, name: user.name, role: user.role },
+      user: req.user,
+      req,
+    });
+
+    return successResponse(res, null, 'User removed successfully');
+  } catch (err) {
+    next(err);
+  }
+};
+
 module.exports = {
   setupAdmin,
   login,
@@ -274,5 +307,6 @@ module.exports = {
   listUsers,
   createUser,
   updateUser,
+  deleteUser,
   changePassword,
 };

@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { leadsApi } from '../services/api';
 import { useNotification } from '../context/NotificationContext';
+import { useAuth } from '../context/AuthContext';
 import { Button } from '../components/common/Button';
 import { Input } from '../components/common/Input';
 import { Select } from '../components/common/Select';
@@ -69,6 +70,7 @@ const LEAD_SOURCES = [
 export const LeadsPage = () => {
   const [searchParams] = useSearchParams();
   const { addToast } = useNotification();
+  const { hasRole } = useAuth();
 
   const [leads, setLeads] = useState([]);
   const [pagination, setPagination] = useState({ page: 1, limit: 30, total: 0 });
@@ -312,14 +314,16 @@ export const LeadsPage = () => {
               </button>
             </div>
 
-            <Button
-              variant="primary"
-              size="sm"
-              icon={Plus}
-              onClick={() => setIsModalOpen(true)}
-            >
-              New Lead
-            </Button>
+            {hasRole('owner', 'supervisor') && (
+              <Button
+                variant="primary"
+                size="sm"
+                icon={Plus}
+                onClick={() => setIsModalOpen(true)}
+              >
+                New Lead
+              </Button>
+            )}
           </div>
         }
       />

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, Link, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft,
   Printer,
@@ -13,9 +13,12 @@ import {
   MapPin,
   Phone,
   Mail,
+  Edit2,
+  Trash2,
 } from 'lucide-react';
 import { invoicesApi, paymentsApi } from '../services/api';
 import { useNotification } from '../context/NotificationContext';
+import { useAuth } from '../context/AuthContext';
 import { StatusBadge } from '../components/common/StatusBadge';
 import { Button } from '../components/common/Button';
 import { PageHeader } from '../components/common/PageHeader';
@@ -27,7 +30,9 @@ import { formatDate, formatDateTime, formatINR, formatPhone } from '../utils/for
 
 export const InvoiceDetailPage = () => {
   const { id } = useParams();
+  const navigate = useNavigate();
   const { addToast } = useNotification();
+  const { hasRole } = useAuth();
 
   const [data, setData] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -43,24 +48,75 @@ export const InvoiceDetailPage = () => {
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  // Edit Invoice Modal
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [editForm, setEditForm] = useState({
+    dueDate: '',
+    notes: '',
+    termsAndConditions: '',
+  });
+  const [isUpdating, setIsUpdating] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+
   const fetchInvoice = async () => {
     setIsLoading(true);
     try {
       const res = await invoicesApi.getById(id);
       setData(res.data);
-      if (res.data?.invoice) {
+      const inv = res.data?.invoice;
+      if (inv) {
         setPaymentForm((prev) => ({
           ...prev,
           amount:
-            res.data.invoice.balanceDue > 0
-              ? res.data.invoice.balanceDue
-              : res.data.invoice.totalAmount,
+            inv.balanceDue > 0
+              ? inv.balanceDue
+              : inv.totalAmount,
         }));
+        setEditForm({
+          dueDate: inv.dueDate ? new Date(inv.dueDate).toISOString().split('T')[0] : '',
+          notes: inv.notes || '',
+          termsAndConditions: inv.termsAndConditions || '',
+        });
       }
     } catch (err) {
       addToast(err.message || 'Failed to load invoice', 'error');
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const handleUpdateInvoice = async (e) => {
+    e.preventDefault();
+    setIsUpdating(true);
+    try {
+      await invoicesApi.update(id, {
+        dueDate: editForm.dueDate || undefined,
+        notes: editForm.notes,
+        termsAndConditions: editForm.termsAndConditions,
+      });
+      addToast('Tax invoice details updated successfully');
+      setIsEditModalOpen(false);
+      fetchInvoice();
+    } catch (err) {
+      addToast(err.message || 'Failed to update invoice', 'error');
+    } finally {
+      setIsUpdating(false);
+    }
+  };
+
+  const handleDeleteInvoice = async () => {
+    if (!window.confirm(`Are you sure you want to permanently delete invoice ${data?.invoice?.invoiceNumber}?`)) {
+      return;
+    }
+    setIsDeleting(true);
+    try {
+      await invoicesApi.delete(id);
+      addToast('Invoice deleted successfully');
+      navigate('/invoices');
+    } catch (err) {
+      addToast(err.message || 'Failed to delete invoice', 'error');
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -138,7 +194,18 @@ export const InvoiceDetailPage = () => {
                 Print / PDF
               </Button>
 
-              {balanceDue > 0 && (
+              {hasRole('owner', 'accountant') && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  icon={Edit2}
+                  onClick={() => setIsEditModalOpen(true)}
+                >
+                  Edit Invoice
+                </Button>
+              )}
+
+              {hasRole('owner', 'accountant') && balanceDue > 0 && (
                 <Button
                   variant="primary"
                   size="sm"
@@ -146,6 +213,19 @@ export const InvoiceDetailPage = () => {
                   onClick={() => setIsPaymentModalOpen(true)}
                 >
                   Record Payment
+                </Button>
+              )}
+
+              {hasRole('owner', 'accountant') && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="text-rose-600 hover:text-rose-700 hover:bg-rose-50"
+                  icon={Trash2}
+                  isLoading={isDeleting}
+                  onClick={handleDeleteInvoice}
+                >
+                  Delete
                 </Button>
               )}
             </div>
@@ -418,6 +498,65 @@ export const InvoiceDetailPage = () => {
             </Button>
             <Button type="submit" variant="primary" size="sm" isLoading={isSubmitting}>
               Apply Payment
+            </Button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Edit Invoice Modal */}
+      <Modal
+        isOpen={isEditModalOpen}
+        onClose={() => setIsEditModalOpen(false)}
+        maxWidth="max-w-md"
+        title="Edit Tax Invoice Details"
+        subtitle={`Update due date and billing remarks for ${invoice.invoiceNumber}`}
+      >
+        <form onSubmit={handleUpdateInvoice} className="space-y-4">
+          <Input
+            label="Payment Due Date"
+            type="date"
+            value={editForm.dueDate}
+            onChange={(e) => setEditForm({ ...editForm, dueDate: e.target.value })}
+            required
+          />
+
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 mb-1">
+              Invoice Remarks / Bank Transfer Notes
+            </label>
+            <textarea
+              rows={3}
+              value={editForm.notes}
+              onChange={(e) => setEditForm({ ...editForm, notes: e.target.value })}
+              placeholder="e.g. Please transfer via NEFT/IMPS with Invoice number as reference..."
+              className="w-full text-xs rounded-xl border border-slate-200/90 p-2.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-600"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 mb-1">
+              Terms & Conditions
+            </label>
+            <textarea
+              rows={3}
+              value={editForm.termsAndConditions}
+              onChange={(e) => setEditForm({ ...editForm, termsAndConditions: e.target.value })}
+              placeholder="e.g. Interest @ 18% p.a. applicable on overdue balance after due date..."
+              className="w-full text-xs rounded-xl border border-slate-200/90 p-2.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-600"
+            />
+          </div>
+
+          <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setIsEditModalOpen(false)}
+            >
+              Cancel
+            </Button>
+            <Button type="submit" variant="primary" size="sm" isLoading={isUpdating}>
+              Save Changes
             </Button>
           </div>
         </form>

@@ -303,11 +303,40 @@ const convertLead = async (req, res, next) => {
   }
 };
 
+// Delete lead and linked activities
+const deleteLead = async (req, res, next) => {
+  try {
+    const lead = await Lead.findById(req.params.id);
+    if (!lead) {
+      return errorResponse(res, 'Lead not found', null, 404);
+    }
+
+    await Promise.all([
+      Lead.findByIdAndDelete(req.params.id),
+      LeadActivity.deleteMany({ leadId: req.params.id }),
+    ]);
+
+    await logAudit({
+      action: 'DELETE_LEAD',
+      entityType: 'Lead',
+      entityId: lead._id,
+      details: { customerName: lead.customerName, phone: lead.phone },
+      user: req.user,
+      req,
+    });
+
+    return successResponse(res, null, 'Lead deleted successfully');
+  } catch (err) {
+    next(err);
+  }
+};
+
 module.exports = {
   getLeads,
   getLeadById,
   createLead,
   updateLead,
+  deleteLead,
   addLeadActivity,
   convertLead,
 };

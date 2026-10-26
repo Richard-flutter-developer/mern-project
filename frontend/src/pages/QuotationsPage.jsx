@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { quotationsApi, customersApi } from '../services/api';
 import { useNotification } from '../context/NotificationContext';
+import { useAuth } from '../context/AuthContext';
 import { Button } from '../components/common/Button';
 import { Input } from '../components/common/Input';
 import { Select } from '../components/common/Select';
@@ -49,6 +50,7 @@ const BRANDS = [
 export const QuotationsPage = () => {
   const [searchParams] = useSearchParams();
   const { addToast } = useNotification();
+  const { hasRole } = useAuth();
 
   const [quotations, setQuotations] = useState([]);
   const [customers, setCustomers] = useState([]);
@@ -313,14 +315,16 @@ export const QuotationsPage = () => {
         subtitle="Generate itemized surface painting estimates with automated square-foot rates, brand materials, and 18% GST calculation."
         breadcrumbs={[{ label: 'Quotations' }]}
         actions={
-          <Button
-            variant="primary"
-            size="sm"
-            icon={Plus}
-            onClick={() => setIsModalOpen(true)}
-          >
-            Create Quotation
-          </Button>
+          hasRole('owner', 'supervisor', 'accountant') && (
+            <Button
+              variant="primary"
+              size="sm"
+              icon={Plus}
+              onClick={() => setIsModalOpen(true)}
+            >
+              Create Quotation
+            </Button>
+          )
         }
       />
 

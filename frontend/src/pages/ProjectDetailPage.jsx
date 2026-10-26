@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, Link, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft,
   Calendar,
@@ -18,9 +18,12 @@ import {
   Building,
   User,
   Check,
+  Edit2,
+  Trash2,
 } from 'lucide-react';
-import { projectsApi } from '../services/api';
+import { projectsApi, authApi } from '../services/api';
 import { useNotification } from '../context/NotificationContext';
+import { useAuth } from '../context/AuthContext';
 import { StatusBadge } from '../components/common/StatusBadge';
 import { Button } from '../components/common/Button';
 import { Tabs } from '../components/common/Tabs';
@@ -32,13 +35,40 @@ import { Input } from '../components/common/Input';
 import { Select } from '../components/common/Select';
 import { formatDate, formatDateTime, formatINR, formatPhone } from '../utils/formatters';
 
+const PROJECT_STATUS_OPTIONS = [
+  'Planned',
+  'Scheduled',
+  'In Progress',
+  'On Hold',
+  'Delayed',
+  'Completed',
+  'Cancelled',
+];
+
 export const ProjectDetailPage = () => {
   const { id } = useParams();
+  const navigate = useNavigate();
   const { addToast } = useNotification();
+  const { hasRole } = useAuth();
 
   const [data, setData] = useState(null);
+  const [supervisors, setSupervisors] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('overview');
+
+  // Edit Project Modal
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [editForm, setEditForm] = useState({
+    title: '',
+    status: 'In Progress',
+    agreedAmount: '',
+    budgetAmount: '',
+    expectedCompletionDate: '',
+    supervisorId: '',
+    notes: '',
+  });
+  const [isUpdatingProject, setIsUpdatingProject] = useState(false);
+  const [isDeletingProject, setIsDeletingProject] = useState(false);
 
   // Delay resolution modal
   const [isDelayModalOpen, setIsDelayModalOpen] = useState(false);
@@ -52,10 +82,22 @@ export const ProjectDetailPage = () => {
     try {
       const res = await projectsApi.getById(id);
       setData(res.data);
-      if (res.data?.project) {
+      const prj = res.data?.project;
+      if (prj) {
         setDelayForm({
-          delayReason: res.data.project.delayReason || '',
-          correctiveAction: res.data.project.correctiveAction || '',
+          delayReason: prj.delayReason || '',
+          correctiveAction: prj.correctiveAction || '',
+        });
+        setEditForm({
+          title: prj.title || '',
+          status: prj.status || 'In Progress',
+          agreedAmount: String(prj.contractValue || prj.agreedAmount || ''),
+          budgetAmount: String(prj.budgetAmount || ''),
+          expectedCompletionDate: prj.expectedCompletionDate
+            ? new Date(prj.expectedCompletionDate).toISOString().split('T')[0]
+            : '',
+          supervisorId: prj.supervisorId?._id || prj.supervisorId || '',
+          notes: prj.notes || '',
         });
       }
     } catch (err) {
@@ -65,9 +107,58 @@ export const ProjectDetailPage = () => {
     }
   };
 
+  const loadSupervisors = async () => {
+    try {
+      const res = await authApi.listUsers();
+      setSupervisors((res.data || []).filter((u) => u.role === 'supervisor' || u.role === 'owner'));
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
   useEffect(() => {
     fetchProjectDetails();
+    loadSupervisors();
   }, [id]);
+
+  const handleUpdateProject = async (e) => {
+    e.preventDefault();
+    setIsUpdatingProject(true);
+    try {
+      await projectsApi.update(id, {
+        title: editForm.title,
+        status: editForm.status,
+        agreedAmount: Number(editForm.agreedAmount) || 0,
+        budgetAmount: Number(editForm.budgetAmount) || 0,
+        expectedCompletionDate: editForm.expectedCompletionDate || undefined,
+        supervisorId: editForm.supervisorId || undefined,
+        notes: editForm.notes,
+      });
+      addToast('Project details updated successfully');
+      setIsEditModalOpen(false);
+      fetchProjectDetails();
+    } catch (err) {
+      addToast(err.message || 'Failed to update project', 'error');
+    } finally {
+      setIsUpdatingProject(false);
+    }
+  };
+
+  const handleDeleteProject = async () => {
+    if (!window.confirm(`Are you sure you want to permanently delete project ${data?.project?.title} (${data?.project?.projectNumber})?`)) {
+      return;
+    }
+    setIsDeletingProject(true);
+    try {
+      await projectsApi.delete(id);
+      addToast('Project deleted successfully');
+      navigate('/projects');
+    } catch (err) {
+      addToast(err.message || 'Failed to delete project', 'error');
+    } finally {
+      setIsDeletingProject(false);
+    }
+  };
 
   const handleStatusChange = async (newStatus) => {
     try {
@@ -190,21 +281,53 @@ export const ProjectDetailPage = () => {
         }
         actions={
           <div className="flex items-center gap-2">
-            <Link to={`/daily-reports?action=new&projectId=${project._id}`}>
-              <Button variant="outline" size="sm" icon={CalendarCheck2}>
-                Log Daily Work
+            {hasRole('owner', 'supervisor') && (
+              <Button
+                variant="outline"
+                size="sm"
+                icon={Edit2}
+                onClick={() => setIsEditModalOpen(true)}
+              >
+                Edit Contract
               </Button>
-            </Link>
-            <Link to={`/expenses?action=new&projectId=${project._id}`}>
-              <Button variant="outline" size="sm" icon={Receipt}>
-                Add Expense
+            )}
+
+            {hasRole('owner', 'supervisor') && (
+              <Link to={`/daily-reports?action=new&projectId=${project._id}`}>
+                <Button variant="outline" size="sm" icon={CalendarCheck2}>
+                  Log Daily Work
+                </Button>
+              </Link>
+            )}
+
+            {hasRole('owner', 'supervisor', 'accountant') && (
+              <Link to={`/expenses?action=new&projectId=${project._id}`}>
+                <Button variant="outline" size="sm" icon={Receipt}>
+                  Add Expense
+                </Button>
+              </Link>
+            )}
+
+            {hasRole('owner', 'accountant') && (
+              <Link to={`/invoices?action=new&projectId=${project._id}`}>
+                <Button variant="primary" size="sm" icon={CreditCard}>
+                  Milestone Invoice
+                </Button>
+              </Link>
+            )}
+
+            {hasRole('owner') && (
+              <Button
+                variant="ghost"
+                size="sm"
+                className="text-rose-600 hover:text-rose-700 hover:bg-rose-50"
+                icon={Trash2}
+                isLoading={isDeletingProject}
+                onClick={handleDeleteProject}
+              >
+                Delete
               </Button>
-            </Link>
-            <Link to={`/invoices?action=new&projectId=${project._id}`}>
-              <Button variant="primary" size="sm" icon={CreditCard}>
-                Milestone Invoice
-              </Button>
-            </Link>
+            )}
           </div>
         }
       />
@@ -649,6 +772,96 @@ export const ProjectDetailPage = () => {
             </Button>
             <Button type="submit" variant="primary" size="sm">
               Save Resolution Plan
+            </Button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Edit Contract Workspace Modal */}
+      <Modal
+        isOpen={isEditModalOpen}
+        onClose={() => setIsEditModalOpen(false)}
+        maxWidth="max-w-lg"
+        title="Edit Project Workspace"
+        subtitle={`Update terms and operational details for ${project.title}`}
+      >
+        <form onSubmit={handleUpdateProject} className="space-y-4">
+          <Input
+            label="Project Title"
+            value={editForm.title}
+            onChange={(e) => setEditForm({ ...editForm, title: e.target.value })}
+            required
+          />
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <Select
+              label="Execution Status"
+              value={editForm.status}
+              onChange={(e) => setEditForm({ ...editForm, status: e.target.value })}
+              options={PROJECT_STATUS_OPTIONS}
+              required
+            />
+            <Input
+              label="Target Finish Date"
+              type="date"
+              value={editForm.expectedCompletionDate}
+              onChange={(e) => setEditForm({ ...editForm, expectedCompletionDate: e.target.value })}
+            />
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <Input
+              label="Agreed Contract Revenue (₹)"
+              type="number"
+              value={editForm.agreedAmount}
+              onChange={(e) => setEditForm({ ...editForm, agreedAmount: e.target.value })}
+              required
+            />
+            <Input
+              label="Target Budget Ceiling (₹)"
+              type="number"
+              value={editForm.budgetAmount}
+              onChange={(e) => setEditForm({ ...editForm, budgetAmount: e.target.value })}
+            />
+          </div>
+
+          <Select
+            label="Assigned Site Supervisor"
+            value={editForm.supervisorId}
+            onChange={(e) => setEditForm({ ...editForm, supervisorId: e.target.value })}
+          >
+            <option value="">Select Supervisor...</option>
+            {supervisors.map((s) => (
+              <option key={s._id} value={s._id}>
+                {s.name} ({s.role})
+              </option>
+            ))}
+          </Select>
+
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 mb-1">
+              Internal Execution Notes
+            </label>
+            <textarea
+              rows={2}
+              value={editForm.notes}
+              onChange={(e) => setEditForm({ ...editForm, notes: e.target.value })}
+              placeholder="e.g. Scaffolding setup completed. Client requested second primer coat on East elevation..."
+              className="w-full text-xs rounded-xl border border-slate-200/90 p-2.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-600"
+            />
+          </div>
+
+          <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setIsEditModalOpen(false)}
+            >
+              Cancel
+            </Button>
+            <Button type="submit" variant="primary" size="sm" isLoading={isUpdatingProject}>
+              Save Changes
             </Button>
           </div>
         </form>

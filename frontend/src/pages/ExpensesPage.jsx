@@ -7,6 +7,8 @@ import {
   XCircle,
   TrendingDown,
   Building,
+  Edit2,
+  Trash2,
 } from 'lucide-react';
 import { expensesApi, projectsApi } from '../services/api';
 import { useNotification } from '../context/NotificationContext';
@@ -55,7 +57,7 @@ export const ExpensesPage = () => {
   const [approvalFilter, setApprovalFilter] = useState('');
   const [search, setSearch] = useState('');
 
-  // Modal
+  // Add Modal
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formData, setFormData] = useState({
@@ -68,6 +70,22 @@ export const ExpensesPage = () => {
     date: new Date().toISOString().split('T')[0],
     notes: '',
   });
+
+  // Edit Modal State
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [editingExpense, setEditingExpense] = useState(null);
+  const [editFormData, setEditFormData] = useState({
+    description: '',
+    category: 'Materials',
+    amount: '',
+    projectId: '',
+    paymentMethod: 'UPI / GPay',
+    vendorName: '',
+    date: new Date().toISOString().split('T')[0],
+    notes: '',
+  });
+  const [isUpdating, setIsUpdating] = useState(false);
+  const [isDeletingId, setIsDeletingId] = useState(null);
 
   const fetchExpenses = async (page = 1) => {
     setIsLoading(true);
@@ -167,6 +185,65 @@ export const ExpensesPage = () => {
     }
   };
 
+  const openEditModal = (expense) => {
+    setEditingExpense(expense);
+    setEditFormData({
+      description: expense.description || '',
+      category: expense.category || 'Materials',
+      amount: String(expense.amount || ''),
+      projectId: expense.projectId?._id || expense.projectId || '',
+      paymentMethod: expense.paymentMethod || 'UPI / GPay',
+      vendorName: expense.payee || expense.vendorName || '',
+      date: expense.date ? new Date(expense.date).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
+      notes: expense.notes || '',
+    });
+    setIsEditModalOpen(true);
+  };
+
+  const handleUpdateExpense = async (e) => {
+    e.preventDefault();
+    if (!editingExpense) return;
+    setIsUpdating(true);
+    try {
+      await expensesApi.update(editingExpense._id, {
+        description: editFormData.description,
+        category: editFormData.category,
+        amount: Number(editFormData.amount) || 0,
+        projectId: editFormData.projectId || undefined,
+        paymentMethod: editFormData.paymentMethod,
+        vendorName: editFormData.vendorName,
+        payee: editFormData.vendorName || editFormData.description,
+        date: editFormData.date,
+        notes: editFormData.notes,
+      });
+
+      addToast('Expense voucher updated successfully');
+      setIsEditModalOpen(false);
+      setEditingExpense(null);
+      fetchExpenses(pagination.page);
+    } catch (err) {
+      addToast(err.message || 'Failed to update expense', 'error');
+    } finally {
+      setIsUpdating(false);
+    }
+  };
+
+  const handleDeleteExpense = async (expense) => {
+    if (!window.confirm(`Are you sure you want to delete this expense voucher of ₹${expense.amount} (${expense.category})?`)) {
+      return;
+    }
+    setIsDeletingId(expense._id);
+    try {
+      await expensesApi.delete(expense._id);
+      addToast('Expense voucher deleted successfully');
+      fetchExpenses(pagination.page);
+    } catch (err) {
+      addToast(err.message || 'Failed to delete expense', 'error');
+    } finally {
+      setIsDeletingId(null);
+    }
+  };
+
   const columns = [
     {
       header: 'Voucher # & Scope',
@@ -240,16 +317,41 @@ export const ExpensesPage = () => {
     {
       header: 'Action',
       align: 'right',
-      render: (e) =>
-        hasRole('owner') && (e.approvalStatus === 'Pending Approval' || (!e.isApproved && !e.approvalStatus)) ? (
-          <Button
-            variant="outline"
-            size="xs"
-            onClick={() => handleApprove(e._id)}
-          >
-            Approve
-          </Button>
-        ) : null,
+      render: (e) => (
+        <div className="flex items-center justify-end gap-1.5">
+          {hasRole('owner') && (e.approvalStatus === 'Pending Approval' || (!e.isApproved && !e.approvalStatus)) && (
+            <Button
+              variant="outline"
+              size="xs"
+              onClick={() => handleApprove(e._id)}
+            >
+              Approve
+            </Button>
+          )}
+          {hasRole('owner', 'accountant') && (
+            <Button
+              variant="outline"
+              size="xs"
+              icon={Edit2}
+              onClick={() => openEditModal(e)}
+            >
+              Edit
+            </Button>
+          )}
+          {hasRole('owner') && (
+            <Button
+              variant="ghost"
+              size="xs"
+              className="text-rose-600 hover:text-rose-700 hover:bg-rose-50"
+              icon={Trash2}
+              isLoading={isDeletingId === e._id}
+              onClick={() => handleDeleteExpense(e)}
+            >
+              Delete
+            </Button>
+          )}
+        </div>
+      ),
     },
   ];
 
@@ -260,14 +362,16 @@ export const ExpensesPage = () => {
         subtitle="Track site-specific paint store purchases, scaffolding rentals, sprayer fuel, and operational disbursements."
         breadcrumbs={[{ label: 'Expenses' }]}
         actions={
-          <Button
-            variant="primary"
-            size="sm"
-            icon={Plus}
-            onClick={() => setIsModalOpen(true)}
-          >
-            Record Expense
-          </Button>
+          hasRole('owner', 'supervisor', 'accountant') && (
+            <Button
+              variant="primary"
+              size="sm"
+              icon={Plus}
+              onClick={() => setIsModalOpen(true)}
+            >
+              Record Expense
+            </Button>
+          )
         }
       />
 
@@ -405,6 +509,116 @@ export const ExpensesPage = () => {
             </Button>
             <Button type="submit" variant="primary" size="sm" isLoading={isSubmitting}>
               Record Voucher
+            </Button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Edit Expense Modal */}
+      <Modal
+        isOpen={isEditModalOpen}
+        onClose={() => {
+          setIsEditModalOpen(false);
+          setEditingExpense(null);
+        }}
+        maxWidth="max-w-lg"
+        title="Edit Expense Voucher"
+        subtitle={`Update disbursement details for ${editingExpense?.expenseNumber || 'voucher'}`}
+      >
+        <form onSubmit={handleUpdateExpense} className="space-y-4">
+          <Input
+            label="Expense Description / Scope"
+            placeholder="e.g. 50L Asian Paints TruCare Primer for living room"
+            value={editFormData.description}
+            onChange={(e) => setEditFormData({ ...editFormData, description: e.target.value })}
+            required
+          />
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <Select
+              label="Expense Category"
+              value={editFormData.category}
+              onChange={(e) => setEditFormData({ ...editFormData, category: e.target.value })}
+              options={EXPENSE_CATEGORIES}
+              placeholder={false}
+              required
+            />
+            <Input
+              label="Disbursement Amount (₹)"
+              type="number"
+              placeholder="e.g. 4500"
+              value={editFormData.amount}
+              onChange={(e) => setEditFormData({ ...editFormData, amount: e.target.value })}
+              required
+            />
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <Select
+              label="Associated Project Site"
+              value={editFormData.projectId}
+              onChange={(e) => setEditFormData({ ...editFormData, projectId: e.target.value })}
+            >
+              <option value="">General Overhead (No Site)</option>
+              {projects.map((p) => (
+                <option key={p._id} value={p._id}>
+                  {p.title} ({p.siteAddress?.area || 'Trichy'})
+                </option>
+              ))}
+            </Select>
+
+            <Select
+              label="Payment Method"
+              value={editFormData.paymentMethod}
+              onChange={(e) => setEditFormData({ ...editFormData, paymentMethod: e.target.value })}
+              options={PAYMENT_METHODS}
+              placeholder={false}
+            />
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <Input
+              label="Vendor / Payee Name"
+              placeholder="e.g. Trichy Paint House"
+              value={editFormData.vendorName}
+              onChange={(e) => setEditFormData({ ...editFormData, vendorName: e.target.value })}
+            />
+            <Input
+              label="Expense Date"
+              type="date"
+              value={editFormData.date}
+              onChange={(e) => setEditFormData({ ...editFormData, date: e.target.value })}
+              required
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 mb-1">
+              Receipt Reference / Notes
+            </label>
+            <textarea
+              rows={2}
+              value={editFormData.notes}
+              onChange={(e) => setEditFormData({ ...editFormData, notes: e.target.value })}
+              placeholder="Bill number, UPI UTR reference number..."
+              className="w-full text-xs rounded-xl border border-slate-200/90 p-2.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-600"
+            />
+          </div>
+
+          <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setIsEditModalOpen(false);
+                setEditingExpense(null);
+              }}
+            >
+              Cancel
+            </Button>
+            <Button type="submit" variant="primary" size="sm" isLoading={isUpdating}>
+              Save Changes
             </Button>
           </div>
         </form>

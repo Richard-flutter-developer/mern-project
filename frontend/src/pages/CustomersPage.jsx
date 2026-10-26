@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Plus, Phone, Mail, MapPin, Briefcase, ArrowRight, UserPlus } from 'lucide-react';
 import { customersApi } from '../services/api';
 import { useNotification } from '../context/NotificationContext';
+import { useAuth } from '../context/AuthContext';
 import { Button } from '../components/common/Button';
 import { Input } from '../components/common/Input';
 import { Select } from '../components/common/Select';
@@ -14,6 +15,7 @@ import { formatDate, formatPhone, formatINR, TRICHY_AREAS } from '../utils/forma
 
 export const CustomersPage = () => {
   const { addToast } = useNotification();
+  const { hasRole } = useAuth();
   const [customers, setCustomers] = useState([]);
   const [pagination, setPagination] = useState({ page: 1, limit: 20, total: 0 });
   const [isLoading, setIsLoading] = useState(true);
@@ -178,14 +180,16 @@ export const CustomersPage = () => {
         subtitle="Manage client profiles, residential villa owners, commercial builders, and project histories across Trichy."
         breadcrumbs={[{ label: 'Customers' }]}
         actions={
-          <Button
-            variant="primary"
-            size="sm"
-            icon={Plus}
-            onClick={() => setIsModalOpen(true)}
-          >
-            Add Customer
-          </Button>
+          hasRole('owner', 'supervisor', 'accountant') && (
+            <Button
+              variant="primary"
+              size="sm"
+              icon={Plus}
+              onClick={() => setIsModalOpen(true)}
+            >
+              Add Customer
+            </Button>
+          )
         }
       />
 

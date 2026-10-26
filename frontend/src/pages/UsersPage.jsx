@@ -6,11 +6,14 @@ import {
   Phone,
   User,
   Lock,
+  Edit2,
+  Trash2,
   CheckCircle,
   XCircle,
 } from 'lucide-react';
 import { authApi } from '../services/api';
 import { useNotification } from '../context/NotificationContext';
+import { useAuth } from '../context/AuthContext';
 import { Button } from '../components/common/Button';
 import { Input } from '../components/common/Input';
 import { Select } from '../components/common/Select';
@@ -21,10 +24,11 @@ import { formatDate, formatPhone } from '../utils/formatters';
 
 export const UsersPage = () => {
   const { addToast } = useNotification();
+  const { user: currentUser } = useAuth();
   const [users, setUsers] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
 
-  // Modal State
+  // Create Modal State
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formData, setFormData] = useState({
@@ -33,6 +37,16 @@ export const UsersPage = () => {
     password: '',
     role: 'supervisor',
     phone: '',
+  });
+
+  // Edit Modal State
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [editingUser, setEditingUser] = useState(null);
+  const [editForm, setEditForm] = useState({
+    name: '',
+    role: 'supervisor',
+    phone: '',
+    status: 'active',
   });
 
   const fetchUsers = async () => {
@@ -70,6 +84,51 @@ export const UsersPage = () => {
       addToast(err.message || 'Failed to create user', 'error');
     } finally {
       setIsSubmitting(false);
+    }
+  };
+
+  const openEditModal = (u) => {
+    setEditingUser(u);
+    setEditForm({
+      name: u.name,
+      role: u.role,
+      phone: u.phone || '',
+      status: u.status || (u.isActive !== false ? 'active' : 'inactive'),
+    });
+    setIsEditModalOpen(true);
+  };
+
+  const handleUpdateUser = async (e) => {
+    e.preventDefault();
+    if (!editingUser) return;
+    setIsSubmitting(true);
+    try {
+      await authApi.updateUser(editingUser._id, editForm);
+      addToast(`Account for ${editForm.name} updated successfully`);
+      setIsEditModalOpen(false);
+      setEditingUser(null);
+      fetchUsers();
+    } catch (err) {
+      addToast(err.message || 'Failed to update user', 'error');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleDeleteUser = async (u) => {
+    if (u._id === currentUser?.id || u._id === currentUser?._id) {
+      addToast('You cannot delete your own active owner account.', 'error');
+      return;
+    }
+    if (!window.confirm(`Are you sure you want to delete staff account for "${u.name}" (${u.email})?`)) {
+      return;
+    }
+    try {
+      await authApi.deleteUser(u._id);
+      addToast(`User ${u.name} removed successfully`);
+      fetchUsers();
+    } catch (err) {
+      addToast(err.message || 'Failed to delete user', 'error');
     }
   };
 
@@ -114,22 +173,54 @@ export const UsersPage = () => {
     {
       header: 'Account Status',
       align: 'center',
-      render: (u) => (
-        <span
-          className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${
-            u.isActive !== false
-              ? 'bg-emerald-50 text-emerald-700 border border-emerald-200/70'
-              : 'bg-rose-50 text-rose-700 border border-rose-200'
-          }`}
-        >
-          {u.isActive !== false ? 'Active' : 'Disabled'}
-        </span>
-      ),
+      render: (u) => {
+        const isActive = u.status === 'active' || (u.status !== 'inactive' && u.isActive !== false);
+        return (
+          <span
+            className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+              isActive
+                ? 'bg-emerald-50 text-emerald-700 border border-emerald-200/70'
+                : 'bg-rose-50 text-rose-700 border border-rose-200'
+            }`}
+          >
+            {isActive ? 'Active' : 'Disabled'}
+          </span>
+        );
+      },
     },
     {
       header: 'Joined On',
       render: (u) => (
         <span className="text-slate-600 text-xs">{formatDate(u.createdAt)}</span>
+      ),
+    },
+    {
+      header: 'Actions',
+      align: 'right',
+      render: (u) => (
+        <div className="flex items-center justify-end gap-1.5">
+          <Button
+            variant="ghost"
+            size="xs"
+            icon={Edit2}
+            onClick={() => openEditModal(u)}
+            title="Edit User"
+          >
+            Edit
+          </Button>
+          {u._id !== currentUser?.id && u._id !== currentUser?._id && (
+            <Button
+              variant="ghost"
+              size="xs"
+              icon={Trash2}
+              className="text-rose-600 hover:text-rose-700 hover:bg-rose-50"
+              onClick={() => handleDeleteUser(u)}
+              title="Delete User"
+            >
+              Delete
+            </Button>
+          )}
+        </div>
       ),
     },
   ];
@@ -226,6 +317,69 @@ export const UsersPage = () => {
             </Button>
             <Button type="submit" variant="primary" size="sm" isLoading={isSubmitting}>
               Create User
+            </Button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Edit User Modal */}
+      <Modal
+        isOpen={isEditModalOpen}
+        onClose={() => setIsEditModalOpen(false)}
+        maxWidth="max-w-md"
+        title="Edit Staff Account"
+        subtitle={`Update account settings for ${editingUser?.name || 'Staff'}`}
+      >
+        <form onSubmit={handleUpdateUser} className="space-y-4">
+          <Input
+            label="Full Name"
+            value={editForm.name}
+            onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
+            required
+          />
+
+          <div className="grid grid-cols-2 gap-3">
+            <Select
+              label="System Role"
+              value={editForm.role}
+              onChange={(e) => setEditForm({ ...editForm, role: e.target.value })}
+              options={[
+                { label: 'Site Supervisor', value: 'supervisor' },
+                { label: 'Accountant', value: 'accountant' },
+                { label: 'Field Worker', value: 'worker' },
+                { label: 'Business Owner', value: 'owner' },
+              ]}
+              required
+            />
+            <Select
+              label="Account Status"
+              value={editForm.status}
+              onChange={(e) => setEditForm({ ...editForm, status: e.target.value })}
+              options={[
+                { label: 'Active', value: 'active' },
+                { label: 'Inactive / Suspended', value: 'inactive' },
+              ]}
+              required
+            />
+          </div>
+
+          <Input
+            label="Contact Phone"
+            value={editForm.phone}
+            onChange={(e) => setEditForm({ ...editForm, phone: e.target.value })}
+          />
+
+          <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setIsEditModalOpen(false)}
+            >
+              Cancel
+            </Button>
+            <Button type="submit" variant="primary" size="sm" isLoading={isSubmitting}>
+              Save Changes
             </Button>
           </div>
         </form>

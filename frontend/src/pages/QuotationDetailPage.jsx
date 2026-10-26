@@ -12,6 +12,7 @@ import {
   Briefcase,
   FileCheck,
   Paintbrush,
+  Trash2,
 } from 'lucide-react';
 import { quotationsApi } from '../services/api';
 import { useNotification } from '../context/NotificationContext';
@@ -31,6 +32,7 @@ export const QuotationDetailPage = () => {
   const [data, setData] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isConverting, setIsConverting] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const fetchQuotation = async () => {
     setIsLoading(true);
@@ -68,6 +70,22 @@ export const QuotationDetailPage = () => {
       addToast(err.message || 'Failed to convert quotation', 'error');
     } finally {
       setIsConverting(false);
+    }
+  };
+
+  const handleDeleteQuotation = async () => {
+    if (!window.confirm(`Are you sure you want to delete quotation ${data?.quotation?.quotationNumber}? This action cannot be undone.`)) {
+      return;
+    }
+    setIsDeleting(true);
+    try {
+      await quotationsApi.delete(id);
+      addToast('Quotation deleted successfully');
+      navigate('/quotations');
+    } catch (err) {
+      addToast(err.message || 'Failed to delete quotation', 'error');
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -117,7 +135,7 @@ export const QuotationDetailPage = () => {
                 Print / PDF
               </Button>
 
-              {quotation.status === 'Draft' && (
+              {hasRole('owner', 'supervisor', 'accountant') && quotation.status === 'Draft' && (
                 <Button
                   variant="outline"
                   size="sm"
@@ -127,7 +145,7 @@ export const QuotationDetailPage = () => {
                 </Button>
               )}
 
-              {quotation.status === 'Sent' && (
+              {hasRole('owner', 'supervisor', 'accountant') && quotation.status === 'Sent' && (
                 <Button
                   variant="outline"
                   size="sm"
@@ -137,7 +155,7 @@ export const QuotationDetailPage = () => {
                 </Button>
               )}
 
-              {quotation.status === 'Accepted' && !quotation.projectId && (
+              {hasRole('owner', 'supervisor', 'accountant') && quotation.status === 'Accepted' && !quotation.projectId && (
                 <Button
                   variant="primary"
                   size="sm"
@@ -155,6 +173,19 @@ export const QuotationDetailPage = () => {
                     Open Project Workspace
                   </Button>
                 </Link>
+              )}
+
+              {hasRole('owner') && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="text-rose-600 hover:text-rose-700 hover:bg-rose-50"
+                  icon={Trash2}
+                  isLoading={isDeleting}
+                  onClick={handleDeleteQuotation}
+                >
+                  Delete
+                </Button>
               )}
             </div>
           }

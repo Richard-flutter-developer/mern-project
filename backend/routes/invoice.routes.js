@@ -5,6 +5,7 @@ const {
   getInvoiceById,
   createInvoice,
   updateInvoice,
+  deleteInvoice,
 } = require('../controllers/invoice.controller');
 const { protect, authorize } = require('../middleware/auth');
 
@@ -14,5 +15,6 @@ router.get('/', getInvoices);
 router.get('/:id', getInvoiceById);
 router.post('/', authorize('owner', 'accountant'), createInvoice);
 router.patch('/:id', authorize('owner', 'accountant'), updateInvoice);
+router.delete('/:id', authorize('owner', 'accountant'), deleteInvoice);
 
 module.exports = router;

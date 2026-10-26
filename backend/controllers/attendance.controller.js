@@ -185,9 +185,70 @@ const getMonthlySummary = async (req, res, next) => {
   }
 };
 
+// Update Attendance Record
+const updateAttendance = async (req, res, next) => {
+  try {
+    const record = await Attendance.findById(req.params.id);
+    if (!record) {
+      return errorResponse(res, 'Attendance record not found', null, 404);
+    }
+
+    if (req.body.status) {
+      record.status = req.body.status;
+      record.hoursWorked = req.body.status === 'Half Day' ? 4 : (req.body.status === 'Present' ? (req.body.hoursWorked || 8) : 0);
+    }
+    if (req.body.projectId !== undefined) record.projectId = req.body.projectId || null;
+    if (req.body.checkInTime) record.checkInTime = req.body.checkInTime;
+    if (req.body.checkOutTime) record.checkOutTime = req.body.checkOutTime;
+    if (req.body.notes !== undefined) record.notes = req.body.notes;
+
+    await record.save();
+
+    await logAudit({
+      action: 'UPDATE_ATTENDANCE',
+      entityType: 'Attendance',
+      entityId: record._id,
+      details: req.body,
+      user: req.user,
+      req,
+    });
+
+    return successResponse(res, record, 'Attendance updated successfully');
+  } catch (err) {
+    next(err);
+  }
+};
+
+// Delete Attendance Record
+const deleteAttendance = async (req, res, next) => {
+  try {
+    const record = await Attendance.findById(req.params.id);
+    if (!record) {
+      return errorResponse(res, 'Attendance record not found', null, 404);
+    }
+
+    await Attendance.findByIdAndDelete(req.params.id);
+
+    await logAudit({
+      action: 'DELETE_ATTENDANCE',
+      entityType: 'Attendance',
+      entityId: record._id,
+      details: { workerId: record.workerId, date: record.date },
+      user: req.user,
+      req,
+    });
+
+    return successResponse(res, null, 'Attendance record deleted successfully');
+  } catch (err) {
+    next(err);
+  }
+};
+
 module.exports = {
   getAttendance,
   recordAttendance,
   bulkRecordAttendance,
+  updateAttendance,
+  deleteAttendance,
   getMonthlySummary,
 };

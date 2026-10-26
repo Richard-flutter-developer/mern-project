@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { projectsApi, customersApi, authApi } from '../services/api';
 import { useNotification } from '../context/NotificationContext';
+import { useAuth } from '../context/AuthContext';
 import { Button } from '../components/common/Button';
 import { Input } from '../components/common/Input';
 import { Select } from '../components/common/Select';
@@ -38,6 +39,7 @@ const PROJECT_STATUSES = [
 export const ProjectsPage = () => {
   const [searchParams] = useSearchParams();
   const { addToast } = useNotification();
+  const { hasRole } = useAuth();
 
   const [projects, setProjects] = useState([]);
   const [customers, setCustomers] = useState([]);
@@ -270,14 +272,16 @@ export const ProjectsPage = () => {
               </button>
             </div>
 
-            <Button
-              variant="primary"
-              size="sm"
-              icon={Plus}
-              onClick={() => setIsModalOpen(true)}
-            >
-              New Project
-            </Button>
+            {hasRole('owner', 'supervisor') && (
+              <Button
+                variant="primary"
+                size="sm"
+                icon={Plus}
+                onClick={() => setIsModalOpen(true)}
+              >
+                New Project
+              </Button>
+            )}
           </div>
         }
       />

@@ -9,9 +9,12 @@ import {
   Briefcase,
   Shield,
   Coins,
+  Edit2,
+  Trash2,
 } from 'lucide-react';
 import { workersApi, authApi } from '../services/api';
 import { useNotification } from '../context/NotificationContext';
+import { useAuth } from '../context/AuthContext';
 import { Button } from '../components/common/Button';
 import { Input } from '../components/common/Input';
 import { Select } from '../components/common/Select';
@@ -36,6 +39,7 @@ const TRADES = [
 
 export const WorkforcePage = () => {
   const { addToast } = useNotification();
+  const { hasRole } = useAuth();
 
   const [workers, setWorkers] = useState([]);
   const [supervisors, setSupervisors] = useState([]);
@@ -46,7 +50,7 @@ export const WorkforcePage = () => {
   const [search, setSearch] = useState('');
   const [tradeFilter, setTradeFilter] = useState('');
 
-  // Modal
+  // Add Modal
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formData, setFormData] = useState({
@@ -60,6 +64,24 @@ export const WorkforcePage = () => {
     emergencyPhone: '',
     notes: '',
   });
+
+  // Edit Modal
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [editingWorker, setEditingWorker] = useState(null);
+  const [editFormData, setEditFormData] = useState({
+    name: '',
+    phone: '',
+    trade: 'Painter',
+    employmentStatus: 'Daily Wage',
+    dailyWage: '950',
+    assignedSupervisor: '',
+    emergencyName: '',
+    emergencyPhone: '',
+    isActive: true,
+    notes: '',
+  });
+  const [isUpdating, setIsUpdating] = useState(false);
+  const [isDeletingId, setIsDeletingId] = useState(null);
 
   const fetchWorkers = async (page = 1) => {
     setIsLoading(true);
@@ -134,6 +156,70 @@ export const WorkforcePage = () => {
     }
   };
 
+  const openEditModal = (worker) => {
+    setEditingWorker(worker);
+    setEditFormData({
+      name: worker.name || '',
+      phone: worker.phone || '',
+      trade: worker.trade || worker.skillCategory || 'Painter',
+      employmentStatus: worker.employmentStatus || 'Daily Wage',
+      dailyWage: String(worker.dailyWage || worker.dailyWageRate || 950),
+      assignedSupervisor: worker.assignedSupervisor?._id || worker.assignedSupervisor || '',
+      emergencyName: worker.emergencyContact?.name || '',
+      emergencyPhone: worker.emergencyContact?.phone || '',
+      isActive: worker.isActive !== false,
+      notes: worker.notes || '',
+    });
+    setIsEditModalOpen(true);
+  };
+
+  const handleUpdateWorker = async (e) => {
+    e.preventDefault();
+    if (!editingWorker) return;
+    setIsUpdating(true);
+    try {
+      await workersApi.update(editingWorker._id, {
+        name: editFormData.name,
+        phone: editFormData.phone,
+        trade: editFormData.trade,
+        employmentStatus: editFormData.employmentStatus,
+        dailyWage: Number(editFormData.dailyWage) || 900,
+        assignedSupervisor: editFormData.assignedSupervisor || undefined,
+        emergencyContact: {
+          name: editFormData.emergencyName,
+          phone: editFormData.emergencyPhone,
+        },
+        isActive: editFormData.isActive,
+        notes: editFormData.notes,
+      });
+
+      addToast('Worker profile updated successfully');
+      setIsEditModalOpen(false);
+      setEditingWorker(null);
+      fetchWorkers(pagination.page);
+    } catch (err) {
+      addToast(err.message || 'Failed to update worker', 'error');
+    } finally {
+      setIsUpdating(false);
+    }
+  };
+
+  const handleDeleteWorker = async (worker) => {
+    if (!window.confirm(`Are you sure you want to remove ${worker.name} from roster?`)) {
+      return;
+    }
+    setIsDeletingId(worker._id);
+    try {
+      await workersApi.delete(worker._id);
+      addToast('Worker removed from contractor roster');
+      fetchWorkers(pagination.page);
+    } catch (err) {
+      addToast(err.message || 'Failed to delete worker', 'error');
+    } finally {
+      setIsDeletingId(null);
+    }
+  };
+
   const columns = [
     {
       header: 'Worker Name',
@@ -188,6 +274,36 @@ export const WorkforcePage = () => {
         </span>
       ),
     },
+    {
+      header: 'Actions',
+      align: 'right',
+      render: (w) => (
+        <div className="flex items-center justify-end gap-1.5">
+          {hasRole('owner', 'supervisor') && (
+            <Button
+              variant="outline"
+              size="xs"
+              icon={Edit2}
+              onClick={() => openEditModal(w)}
+            >
+              Edit
+            </Button>
+          )}
+          {hasRole('owner') && (
+            <Button
+              variant="ghost"
+              size="xs"
+              className="text-rose-600 hover:text-rose-700 hover:bg-rose-50"
+              icon={Trash2}
+              isLoading={isDeletingId === w._id}
+              onClick={() => handleDeleteWorker(w)}
+            >
+              Delete
+            </Button>
+          )}
+        </div>
+      ),
+    },
   ];
 
   return (
@@ -203,14 +319,16 @@ export const WorkforcePage = () => {
                 Daily Attendance Muster
               </Button>
             </Link>
-            <Button
-              variant="primary"
-              size="sm"
-              icon={Plus}
-              onClick={() => setIsModalOpen(true)}
-            >
-              Add Worker
-            </Button>
+            {hasRole('owner', 'supervisor') && (
+              <Button
+                variant="primary"
+                size="sm"
+                icon={Plus}
+                onClick={() => setIsModalOpen(true)}
+              >
+                Add Worker
+              </Button>
+            )}
           </div>
         }
       />
@@ -330,6 +448,126 @@ export const WorkforcePage = () => {
             </Button>
             <Button type="submit" variant="primary" size="sm" isLoading={isSubmitting}>
               Add to Roster
+            </Button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Edit Worker Modal */}
+      <Modal
+        isOpen={isEditModalOpen}
+        onClose={() => {
+          setIsEditModalOpen(false);
+          setEditingWorker(null);
+        }}
+        maxWidth="max-w-lg"
+        title="Edit Worker Profile"
+        subtitle={`Update wage rate or assignment for ${editingWorker?.name || 'Worker'}`}
+      >
+        <form onSubmit={handleUpdateWorker} className="space-y-4">
+          <Input
+            label="Worker Full Name"
+            placeholder="e.g. R. Anbarasan"
+            value={editFormData.name}
+            onChange={(e) => setEditFormData({ ...editFormData, name: e.target.value })}
+            required
+          />
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <Input
+              label="Mobile Phone"
+              placeholder="+91 98424 xxxxx"
+              value={editFormData.phone}
+              onChange={(e) => setEditFormData({ ...editFormData, phone: e.target.value })}
+              required
+            />
+            <Select
+              label="Skill Trade Category"
+              value={editFormData.trade}
+              onChange={(e) => setEditFormData({ ...editFormData, trade: e.target.value })}
+              options={TRADES}
+              required
+            />
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <Input
+              label="Daily Wage Rate (₹)"
+              type="number"
+              placeholder="e.g. 950"
+              value={editFormData.dailyWage}
+              onChange={(e) => setEditFormData({ ...editFormData, dailyWage: e.target.value })}
+              required
+            />
+            <Select
+              label="Assigned Supervisor"
+              value={editFormData.assignedSupervisor}
+              onChange={(e) => setEditFormData({ ...editFormData, assignedSupervisor: e.target.value })}
+            >
+              <option value="">Unassigned...</option>
+              {supervisors.map((s) => (
+                <option key={s._id} value={s._id}>
+                  {s.name} ({s.role})
+                </option>
+              ))}
+            </Select>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <Input
+              label="Emergency Contact Name"
+              placeholder="e.g. K. Valli (Spouse)"
+              value={editFormData.emergencyName}
+              onChange={(e) => setEditFormData({ ...editFormData, emergencyName: e.target.value })}
+            />
+            <Input
+              label="Emergency Contact Phone"
+              placeholder="+91 98424 xxxxx"
+              value={editFormData.emergencyPhone}
+              onChange={(e) => setEditFormData({ ...editFormData, emergencyPhone: e.target.value })}
+            />
+          </div>
+
+          <div className="flex items-center gap-2 pt-1">
+            <input
+              type="checkbox"
+              id="isActiveWorker"
+              checked={editFormData.isActive}
+              onChange={(e) => setEditFormData({ ...editFormData, isActive: e.target.checked })}
+              className="w-4 h-4 text-brand-600 rounded border-slate-300 focus:ring-brand-500"
+            />
+            <label htmlFor="isActiveWorker" className="text-xs font-semibold text-slate-700">
+              Active Member on Current Contractor Roster
+            </label>
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 mb-1">
+              Internal Notes / Special Skills
+            </label>
+            <textarea
+              rows={2}
+              value={editFormData.notes}
+              onChange={(e) => setEditFormData({ ...editFormData, notes: e.target.value })}
+              placeholder="e.g. Expert in Italian stucco texture and PU wood polish..."
+              className="w-full text-xs rounded-xl border border-slate-200/90 p-2.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-600"
+            />
+          </div>
+
+          <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setIsEditModalOpen(false);
+                setEditingWorker(null);
+              }}
+            >
+              Cancel
+            </Button>
+            <Button type="submit" variant="primary" size="sm" isLoading={isUpdating}>
+              Save Changes
             </Button>
           </div>
         </form>

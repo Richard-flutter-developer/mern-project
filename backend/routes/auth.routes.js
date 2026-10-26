@@ -7,6 +7,7 @@ const {
   listUsers,
   createUser,
   updateUser,
+  deleteUser,
   changePassword,
 } = require('../controllers/auth.controller');
 const { protect, authorize } = require('../middleware/auth');
@@ -31,5 +32,6 @@ router.post('/change-password', validate(changePasswordSchema), changePassword);
 router.get('/users', authorize('owner'), listUsers);
 router.post('/users', authorize('owner'), validate(createUserSchema), createUser);
 router.patch('/users/:id', authorize('owner'), updateUser);
+router.delete('/users/:id', authorize('owner'), deleteUser);
 
 module.exports = router;

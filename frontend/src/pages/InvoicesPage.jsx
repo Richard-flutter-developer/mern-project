@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { invoicesApi, paymentsApi, projectsApi, customersApi } from '../services/api';
 import { useNotification } from '../context/NotificationContext';
+import { useAuth } from '../context/AuthContext';
 import { Button } from '../components/common/Button';
 import { Input } from '../components/common/Input';
 import { Select } from '../components/common/Select';
@@ -23,6 +24,7 @@ import { formatDate, formatINR } from '../utils/formatters';
 export const InvoicesPage = () => {
   const [searchParams] = useSearchParams();
   const { addToast } = useNotification();
+  const { hasRole } = useAuth();
 
   const [invoices, setInvoices] = useState([]);
   const [projects, setProjects] = useState([]);
@@ -283,14 +285,16 @@ export const InvoicesPage = () => {
         subtitle="Generate GST milestone tax invoices, collect GPay/NEFT client receipts, and manage outstanding receivable balances."
         breadcrumbs={[{ label: 'Invoices' }]}
         actions={
-          <Button
-            variant="primary"
-            size="sm"
-            icon={Plus}
-            onClick={() => setIsInvoiceModalOpen(true)}
-          >
-            Issue Invoice
-          </Button>
+          hasRole('owner', 'accountant') && (
+            <Button
+              variant="primary"
+              size="sm"
+              icon={Plus}
+              onClick={() => setIsInvoiceModalOpen(true)}
+            >
+              Issue Invoice
+            </Button>
+          )
         }
       />
 

@@ -191,8 +191,70 @@ const updatePaymentStatus = async (req, res, next) => {
   }
 };
 
+// Update Payment Details
+const updatePayment = async (req, res, next) => {
+  try {
+    const payment = await Payment.findById(req.params.id);
+    if (!payment) {
+      return errorResponse(res, 'Payment not found', null, 404);
+    }
+
+    Object.assign(payment, req.body);
+    await payment.save();
+
+    if (payment.invoiceId) {
+      await refreshInvoiceBalance(payment.invoiceId);
+    }
+
+    await logAudit({
+      action: 'UPDATE_PAYMENT',
+      entityType: 'Payment',
+      entityId: payment._id,
+      details: req.body,
+      user: req.user,
+      req,
+    });
+
+    return successResponse(res, payment, 'Payment updated successfully');
+  } catch (err) {
+    next(err);
+  }
+};
+
+// Delete Payment
+const deletePayment = async (req, res, next) => {
+  try {
+    const payment = await Payment.findById(req.params.id);
+    if (!payment) {
+      return errorResponse(res, 'Payment not found', null, 404);
+    }
+
+    const invoiceId = payment.invoiceId;
+    await Payment.findByIdAndDelete(req.params.id);
+
+    if (invoiceId) {
+      await refreshInvoiceBalance(invoiceId);
+    }
+
+    await logAudit({
+      action: 'DELETE_PAYMENT',
+      entityType: 'Payment',
+      entityId: payment._id,
+      details: { paymentNumber: payment.paymentNumber, amount: payment.amount },
+      user: req.user,
+      req,
+    });
+
+    return successResponse(res, null, 'Payment deleted successfully');
+  } catch (err) {
+    next(err);
+  }
+};
+
 module.exports = {
   getPayments,
   recordPayment,
   updatePaymentStatus,
+  updatePayment,
+  deletePayment,
 };

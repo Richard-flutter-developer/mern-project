@@ -198,9 +198,67 @@ const reviewDailyReport = async (req, res, next) => {
   }
 };
 
+// Update Daily Work Report
+const updateDailyReport = async (req, res, next) => {
+  try {
+    const report = await DailyWorkReport.findById(req.params.id);
+    if (!report) {
+      return errorResponse(res, 'Daily work report not found', null, 404);
+    }
+
+    // Only owner or assigned supervisor can update
+    if (req.user.role !== 'owner' && report.supervisorId.toString() !== req.user._id.toString()) {
+      return errorResponse(res, 'You are not authorized to edit this report.', null, 403);
+    }
+
+    Object.assign(report, req.body);
+    await report.save();
+
+    await logAudit({
+      action: 'UPDATE_DAILY_WORK_REPORT',
+      entityType: 'DailyWorkReport',
+      entityId: report._id,
+      details: req.body,
+      user: req.user,
+      req,
+    });
+
+    return successResponse(res, report, 'Daily work report updated successfully');
+  } catch (err) {
+    next(err);
+  }
+};
+
+// Delete Daily Work Report
+const deleteDailyReport = async (req, res, next) => {
+  try {
+    const report = await DailyWorkReport.findById(req.params.id);
+    if (!report) {
+      return errorResponse(res, 'Daily work report not found', null, 404);
+    }
+
+    await DailyWorkReport.findByIdAndDelete(req.params.id);
+
+    await logAudit({
+      action: 'DELETE_DAILY_WORK_REPORT',
+      entityType: 'DailyWorkReport',
+      entityId: report._id,
+      details: { projectId: report.projectId, workDate: report.workDate },
+      user: req.user,
+      req,
+    });
+
+    return successResponse(res, null, 'Daily work report deleted successfully');
+  } catch (err) {
+    next(err);
+  }
+};
+
 module.exports = {
   getDailyReports,
   getDailyReportById,
   createDailyReport,
+  updateDailyReport,
+  deleteDailyReport,
   reviewDailyReport,
 };

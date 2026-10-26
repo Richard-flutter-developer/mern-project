@@ -241,10 +241,40 @@ const convertToProject = async (req, res, next) => {
   }
 };
 
+// Delete Quotation
+const deleteQuotation = async (req, res, next) => {
+  try {
+    const quotation = await Quotation.findById(req.params.id);
+    if (!quotation) {
+      return errorResponse(res, 'Quotation not found', null, 404);
+    }
+
+    if (quotation.status === 'Accepted' && quotation.convertedToProjectId) {
+      return errorResponse(res, 'Cannot delete a quotation that has already been converted to an active project.', null, 400);
+    }
+
+    await Quotation.findByIdAndDelete(req.params.id);
+
+    await logAudit({
+      action: 'DELETE_QUOTATION',
+      entityType: 'Quotation',
+      entityId: quotation._id,
+      details: { quotationNumber: quotation.quotationNumber },
+      user: req.user,
+      req,
+    });
+
+    return successResponse(res, null, 'Quotation deleted successfully');
+  } catch (err) {
+    next(err);
+  }
+};
+
 module.exports = {
   getQuotations,
   getQuotationById,
   createQuotation,
   updateQuotation,
+  deleteQuotation,
   convertToProject,
 };

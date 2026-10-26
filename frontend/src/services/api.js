@@ -45,6 +45,7 @@ export const authApi = {
   listUsers: () => api.get('/auth/users'),
   createUser: (data) => api.post('/auth/users', data),
   updateUser: (id, data) => api.patch(`/auth/users/${id}`, data),
+  deleteUser: (id) => api.delete(`/auth/users/${id}`),
 };
 
 export const dashboardApi = {
@@ -64,6 +65,7 @@ export const leadsApi = {
   getById: (id) => api.get(`/leads/${id}`),
   create: (data) => api.post('/leads', data),
   update: (id, data) => api.patch(`/leads/${id}`, data),
+  delete: (id) => api.delete(`/leads/${id}`),
   addActivity: (id, data) => api.post(`/leads/${id}/activities`, data),
   convert: (id, data) => api.post(`/leads/${id}/convert`, data),
 };
@@ -73,6 +75,7 @@ export const quotationsApi = {
   getById: (id) => api.get(`/quotations/${id}`),
   create: (data) => api.post('/quotations', data),
   update: (id, data) => api.patch(`/quotations/${id}`, data),
+  delete: (id) => api.delete(`/quotations/${id}`),
   convertToProject: (id, data) => api.post(`/quotations/${id}/convert-to-project`, data),
 };
 
@@ -88,6 +91,8 @@ export const dailyReportsApi = {
   list: (params) => api.get('/daily-work-reports', { params }),
   getById: (id) => api.get(`/daily-work-reports/${id}`),
   create: (data) => api.post('/daily-work-reports', data),
+  update: (id, data) => api.patch(`/daily-work-reports/${id}`, data),
+  delete: (id) => api.delete(`/daily-work-reports/${id}`),
   review: (id, data) => api.patch(`/daily-work-reports/${id}/review`, data),
 };
 
@@ -96,12 +101,15 @@ export const workersApi = {
   getById: (id) => api.get(`/workers/${id}`),
   create: (data) => api.post('/workers', data),
   update: (id, data) => api.patch(`/workers/${id}`, data),
+  delete: (id) => api.delete(`/workers/${id}`),
 };
 
 export const attendanceApi = {
   list: (params) => api.get('/attendance', { params }),
   record: (data) => api.post('/attendance', data),
   bulkRecord: (data) => api.post('/attendance/bulk', data),
+  update: (id, data) => api.patch(`/attendance/${id}`, data),
+  delete: (id) => api.delete(`/attendance/${id}`),
   getMonthlySummary: (params) => api.get('/attendance/monthly-summary', { params }),
 };
 
@@ -110,9 +118,12 @@ export const inventoryApi = {
   getMaterialById: (id) => api.get(`/inventory/${id}`),
   createMaterial: (data) => api.post('/inventory', data),
   updateMaterial: (id, data) => api.patch(`/inventory/${id}`, data),
+  deleteMaterial: (id) => api.delete(`/inventory/${id}`),
   recordMovement: (data) => api.post('/inventory/movements', data),
   listSuppliers: () => api.get('/inventory/suppliers'),
   createSupplier: (data) => api.post('/inventory/suppliers', data),
+  updateSupplier: (id, data) => api.patch(`/inventory/suppliers/${id}`, data),
+  deleteSupplier: (id) => api.delete(`/inventory/suppliers/${id}`),
 };
 
 export const expensesApi = {
@@ -127,12 +138,15 @@ export const invoicesApi = {
   getById: (id) => api.get(`/invoices/${id}`),
   create: (data) => api.post('/invoices', data),
   update: (id, data) => api.patch(`/invoices/${id}`, data),
+  delete: (id) => api.delete(`/invoices/${id}`),
 };
 
 export const paymentsApi = {
   list: (params) => api.get('/payments', { params }),
   record: (data) => api.post('/payments', data),
+  update: (id, data) => api.patch(`/payments/${id}`, data),
   updateStatus: (id, data) => api.patch(`/payments/${id}/status`, data),
+  delete: (id) => api.delete(`/payments/${id}`),
 };
 
 export const reportsApi = {

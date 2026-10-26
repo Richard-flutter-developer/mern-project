@@ -9,9 +9,12 @@ import {
   Building2,
   FileSpreadsheet,
   CheckCircle2,
+  Edit2,
+  Trash2,
 } from 'lucide-react';
 import { inventoryApi, projectsApi } from '../services/api';
 import { useNotification } from '../context/NotificationContext';
+import { useAuth } from '../context/AuthContext';
 import { Button } from '../components/common/Button';
 import { Input } from '../components/common/Input';
 import { Select } from '../components/common/Select';
@@ -47,6 +50,7 @@ const UNITS = ['Liters', 'Kilograms', 'Pieces', 'Rolls', 'Packets', 'Boxes'];
 
 export const InventoryPage = () => {
   const { addToast } = useNotification();
+  const { hasRole } = useAuth();
 
   const [materials, setMaterials] = useState([]);
   const [projects, setProjects] = useState([]);
@@ -62,6 +66,21 @@ export const InventoryPage = () => {
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isIssueModalOpen, setIsIssueModalOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // Edit Material State
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [editingMaterial, setEditingMaterial] = useState(null);
+  const [editMaterialForm, setEditMaterialForm] = useState({
+    name: '',
+    category: 'Interior Paint',
+    brand: 'Asian Paints',
+    unit: 'Liters',
+    currentStock: '20',
+    reorderLevel: '10',
+    unitCost: '340',
+  });
+  const [isUpdating, setIsUpdating] = useState(false);
+  const [isDeletingId, setIsDeletingId] = useState(null);
 
   // Add material form
   const [materialForm, setMaterialForm] = useState({
@@ -175,6 +194,62 @@ export const InventoryPage = () => {
     }
   };
 
+  const openEditModal = (material) => {
+    setEditingMaterial(material);
+    setEditMaterialForm({
+      name: material.name || '',
+      category: material.category || 'Interior Paint',
+      brand: material.brand || 'Asian Paints',
+      unit: material.unit || 'Liters',
+      currentStock: String(material.currentStock || 0),
+      reorderLevel: String(material.reorderLevel || 10),
+      unitCost: String(material.unitCost || 0),
+    });
+    setIsEditModalOpen(true);
+  };
+
+  const handleUpdateMaterial = async (e) => {
+    e.preventDefault();
+    if (!editingMaterial) return;
+    setIsUpdating(true);
+    try {
+      await inventoryApi.updateMaterial(editingMaterial._id, {
+        name: editMaterialForm.name,
+        category: editMaterialForm.category,
+        brand: editMaterialForm.brand,
+        unit: editMaterialForm.unit,
+        currentStock: Number(editMaterialForm.currentStock) || 0,
+        reorderLevel: Number(editMaterialForm.reorderLevel) || 10,
+        unitCost: Number(editMaterialForm.unitCost) || 0,
+      });
+
+      addToast('Material item updated in Central Godown');
+      setIsEditModalOpen(false);
+      setEditingMaterial(null);
+      fetchMaterials(pagination.page);
+    } catch (err) {
+      addToast(err.message || 'Failed to update material', 'error');
+    } finally {
+      setIsUpdating(false);
+    }
+  };
+
+  const handleDeleteMaterial = async (material) => {
+    if (!window.confirm(`Are you sure you want to delete ${material.name}?`)) {
+      return;
+    }
+    setIsDeletingId(material._id);
+    try {
+      await inventoryApi.deleteMaterial(material._id);
+      addToast('Material deleted from Godown');
+      fetchMaterials(pagination.page);
+    } catch (err) {
+      addToast(err.message || 'Failed to delete material', 'error');
+    } finally {
+      setIsDeletingId(null);
+    }
+  };
+
   const columns = [
     {
       header: 'SKU & Product Name',
@@ -244,6 +319,36 @@ export const InventoryPage = () => {
         </span>
       ),
     },
+    {
+      header: 'Actions',
+      align: 'right',
+      render: (m) => (
+        <div className="flex items-center justify-end gap-1.5">
+          {hasRole('owner', 'accountant') && (
+            <Button
+              variant="outline"
+              size="xs"
+              icon={Edit2}
+              onClick={() => openEditModal(m)}
+            >
+              Edit
+            </Button>
+          )}
+          {hasRole('owner') && (
+            <Button
+              variant="ghost"
+              size="xs"
+              className="text-rose-600 hover:text-rose-700 hover:bg-rose-50"
+              icon={Trash2}
+              isLoading={isDeletingId === m._id}
+              onClick={() => handleDeleteMaterial(m)}
+            >
+              Delete
+            </Button>
+          )}
+        </div>
+      ),
+    },
   ];
 
   return (
@@ -254,22 +359,26 @@ export const InventoryPage = () => {
         breadcrumbs={[{ label: 'Inventory' }]}
         actions={
           <div className="flex items-center gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              icon={ArrowUpRight}
-              onClick={() => setIsIssueModalOpen(true)}
-            >
-              Issue to Site
-            </Button>
-            <Button
-              variant="primary"
-              size="sm"
-              icon={Plus}
-              onClick={() => setIsAddModalOpen(true)}
-            >
-              Add Material
-            </Button>
+            {hasRole('owner', 'supervisor') && (
+              <Button
+                variant="outline"
+                size="sm"
+                icon={ArrowUpRight}
+                onClick={() => setIsIssueModalOpen(true)}
+              >
+                Issue to Site
+              </Button>
+            )}
+            {hasRole('owner', 'supervisor', 'accountant') && (
+              <Button
+                variant="primary"
+                size="sm"
+                icon={Plus}
+                onClick={() => setIsAddModalOpen(true)}
+              >
+                Add Material
+              </Button>
+            )}
           </div>
         }
       />
@@ -469,6 +578,93 @@ export const InventoryPage = () => {
             </Button>
             <Button type="submit" variant="primary" size="sm" isLoading={isSubmitting}>
               Confirm Material Dispatch
+            </Button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Edit Material Modal */}
+      <Modal
+        isOpen={isEditModalOpen}
+        onClose={() => {
+          setIsEditModalOpen(false);
+          setEditingMaterial(null);
+        }}
+        maxWidth="max-w-md"
+        title="Edit Material SKU"
+        subtitle={`Update unit cost or stock thresholds for ${editingMaterial?.name || 'Item'}`}
+      >
+        <form onSubmit={handleUpdateMaterial} className="space-y-4">
+          <Input
+            label="Product / Material Name"
+            value={editMaterialForm.name}
+            onChange={(e) => setEditMaterialForm({ ...editMaterialForm, name: e.target.value })}
+            required
+          />
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <Select
+              label="Material Category"
+              value={editMaterialForm.category}
+              onChange={(e) => setEditMaterialForm({ ...editMaterialForm, category: e.target.value })}
+              options={CATEGORIES}
+              required
+            />
+            <Select
+              label="Manufacturer Brand"
+              value={editMaterialForm.brand}
+              onChange={(e) => setEditMaterialForm({ ...editMaterialForm, brand: e.target.value })}
+              options={BRANDS}
+              required
+            />
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+            <Select
+              label="Measurement Unit"
+              value={editMaterialForm.unit}
+              onChange={(e) => setEditMaterialForm({ ...editMaterialForm, unit: e.target.value })}
+              options={UNITS}
+              required
+            />
+            <Input
+              label="Current Stock"
+              type="number"
+              value={editMaterialForm.currentStock}
+              onChange={(e) => setEditMaterialForm({ ...editMaterialForm, currentStock: e.target.value })}
+              required
+            />
+            <Input
+              label="Reorder Level"
+              type="number"
+              value={editMaterialForm.reorderLevel}
+              onChange={(e) => setEditMaterialForm({ ...editMaterialForm, reorderLevel: e.target.value })}
+              required
+            />
+          </div>
+
+          <Input
+            label="Standard Unit Purchase Cost (₹)"
+            type="number"
+            value={editMaterialForm.unitCost}
+            onChange={(e) => setEditMaterialForm({ ...editMaterialForm, unitCost: e.target.value })}
+            required
+          />
+
+          <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setIsEditModalOpen(false);
+                setEditingMaterial(null);
+              }}
+            >
+              Cancel
+            </Button>
+            <Button type="submit" variant="primary" size="sm" isLoading={isUpdating}>
+              Save SKU Changes
             </Button>
           </div>
         </form>

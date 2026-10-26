@@ -162,9 +162,49 @@ const updateInvoice = async (req, res, next) => {
   }
 };
 
+// Delete Invoice
+const deleteInvoice = async (req, res, next) => {
+  try {
+    const invoice = await Invoice.findById(req.params.id);
+    if (!invoice) {
+      return errorResponse(res, 'Invoice not found', null, 404);
+    }
+
+    // Check if verified payments exist
+    const linkedPayments = await Payment.countDocuments({
+      invoiceId: invoice._id,
+      verificationStatus: 'Verified',
+    });
+    if (linkedPayments > 0) {
+      return errorResponse(
+        res,
+        `Cannot delete invoice with ${linkedPayments} verified payment(s). Please reverse payments first.`,
+        null,
+        400
+      );
+    }
+
+    await Invoice.findByIdAndDelete(req.params.id);
+
+    await logAudit({
+      action: 'DELETE_INVOICE',
+      entityType: 'Invoice',
+      entityId: invoice._id,
+      details: { invoiceNumber: invoice.invoiceNumber },
+      user: req.user,
+      req,
+    });
+
+    return successResponse(res, null, 'Invoice deleted successfully');
+  } catch (err) {
+    next(err);
+  }
+};
+
 module.exports = {
   getInvoices,
   getInvoiceById,
   createInvoice,
   updateInvoice,
+  deleteInvoice,
 };

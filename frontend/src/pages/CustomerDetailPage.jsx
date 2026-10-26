@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, Link, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft,
   Phone,
@@ -12,20 +12,35 @@ import {
   ArrowRight,
   User,
   Building,
+  Edit2,
+  Trash2,
 } from 'lucide-react';
 import { customersApi } from '../services/api';
 import { useNotification } from '../context/NotificationContext';
+import { useAuth } from '../context/AuthContext';
 import { StatusBadge } from '../components/common/StatusBadge';
 import { Button } from '../components/common/Button';
+import { Input } from '../components/common/Input';
+import { Select } from '../components/common/Select';
+import { Modal } from '../components/common/Modal';
 import { Tabs } from '../components/common/Tabs';
 import { DataTable } from '../components/common/DataTable';
 import { PageHeader } from '../components/common/PageHeader';
 import { LoadingSpinner } from '../components/common/LoadingSpinner';
-import { formatDate, formatINR, formatPhone } from '../utils/formatters';
+import { formatDate, formatINR, formatPhone, TRICHY_AREAS } from '../utils/formatters';
+
+const CUSTOMER_TYPES = [
+  'Residential',
+  'Commercial',
+  'Industrial',
+  'Builder / Architect',
+];
 
 export const CustomerDetailPage = () => {
   const { id } = useParams();
+  const navigate = useNavigate();
   const { addToast } = useNotification();
+  const { hasRole } = useAuth();
 
   const [customer, setCustomer] = useState(null);
   const [projects, setProjects] = useState([]);
@@ -34,18 +49,100 @@ export const CustomerDetailPage = () => {
   const [activeTab, setActiveTab] = useState('projects');
   const [isLoading, setIsLoading] = useState(true);
 
+  // Edit Modal State
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [editForm, setEditForm] = useState({
+    name: '',
+    phone: '',
+    email: '',
+    alternatePhone: '',
+    customerType: 'Residential',
+    gstNumber: '',
+    area: 'Thillai Nagar',
+    street: '',
+    notes: '',
+  });
+  const [isUpdating, setIsUpdating] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+
   const fetchCustomer = async () => {
     setIsLoading(true);
     try {
       const res = await customersApi.getById(id);
-      setCustomer(res.data.customer);
+      const c = res.data.customer;
+      setCustomer(c);
       setProjects(res.data.projects || []);
       setQuotations(res.data.quotations || []);
       setInvoices(res.data.invoices || []);
+      if (c) {
+        setEditForm({
+          name: c.name || '',
+          phone: c.phone || '',
+          email: c.email || '',
+          alternatePhone: c.alternatePhone || '',
+          customerType: c.customerType || 'Residential',
+          gstNumber: c.gstNumber || '',
+          area: c.siteAddress?.area || c.address?.area || 'Thillai Nagar',
+          street: c.siteAddress?.street || c.address?.street || '',
+          notes: c.notes || '',
+        });
+      }
     } catch (err) {
       addToast(err.message || 'Failed to load customer profile', 'error');
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const handleUpdateCustomer = async (e) => {
+    e.preventDefault();
+    setIsUpdating(true);
+    try {
+      await customersApi.update(id, {
+        name: editForm.name,
+        phone: editForm.phone,
+        email: editForm.email,
+        alternatePhone: editForm.alternatePhone,
+        customerType: editForm.customerType,
+        gstNumber: editForm.gstNumber,
+        address: {
+          area: editForm.area,
+          street: editForm.street,
+          city: 'Trichy',
+          state: 'Tamil Nadu',
+        },
+        siteAddress: {
+          area: editForm.area,
+          street: editForm.street,
+          city: 'Trichy',
+          state: 'Tamil Nadu',
+        },
+        notes: editForm.notes,
+      });
+
+      addToast('Customer profile updated successfully');
+      setIsEditModalOpen(false);
+      fetchCustomer();
+    } catch (err) {
+      addToast(err.message || 'Failed to update customer', 'error');
+    } finally {
+      setIsUpdating(false);
+    }
+  };
+
+  const handleDeleteCustomer = async () => {
+    if (!window.confirm(`Are you sure you want to delete customer ${customer?.name}? This action cannot be undone.`)) {
+      return;
+    }
+    setIsDeleting(true);
+    try {
+      await customersApi.delete(id);
+      addToast('Customer deleted successfully');
+      navigate('/customers');
+    } catch (err) {
+      addToast(err.message || 'Failed to delete customer', 'error');
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -237,16 +334,43 @@ export const CustomerDetailPage = () => {
         }
         actions={
           <div className="flex items-center gap-2">
+            {hasRole('owner', 'supervisor', 'accountant') && (
+              <Button
+                variant="outline"
+                size="sm"
+                icon={Edit2}
+                onClick={() => setIsEditModalOpen(true)}
+              >
+                Edit Profile
+              </Button>
+            )}
+
             <Link to={`/quotations?action=new&customerId=${customer._id}`}>
               <Button variant="outline" size="sm" icon={FileSpreadsheet}>
                 Create Quotation
               </Button>
             </Link>
-            <Link to={`/projects?action=new&customerId=${customer._id}`}>
-              <Button variant="primary" size="sm" icon={Plus}>
-                Start Project
+
+            {hasRole('owner', 'supervisor') && (
+              <Link to={`/projects?action=new&customerId=${customer._id}`}>
+                <Button variant="primary" size="sm" icon={Plus}>
+                  Start Project
+                </Button>
+              </Link>
+            )}
+
+            {hasRole('owner') && (
+              <Button
+                variant="ghost"
+                size="sm"
+                className="text-rose-600 hover:text-rose-700 hover:bg-rose-50"
+                icon={Trash2}
+                isLoading={isDeleting}
+                onClick={handleDeleteCustomer}
+              >
+                Delete
               </Button>
-            </Link>
+            )}
           </div>
         }
       />
@@ -346,6 +470,105 @@ export const CustomerDetailPage = () => {
           />
         )}
       </div>
+
+      {/* Edit Customer Profile Modal */}
+      <Modal
+        isOpen={isEditModalOpen}
+        onClose={() => setIsEditModalOpen(false)}
+        maxWidth="max-w-lg"
+        title="Edit Customer Profile"
+        subtitle={`Update contact numbers and billing details for ${customer.name}`}
+      >
+        <form onSubmit={handleUpdateCustomer} className="space-y-4">
+          <Input
+            label="Customer / Company Name"
+            value={editForm.name}
+            onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
+            required
+          />
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <Input
+              label="Primary Mobile Phone"
+              value={editForm.phone}
+              onChange={(e) => setEditForm({ ...editForm, phone: e.target.value })}
+              required
+            />
+            <Input
+              label="Alternate Contact Phone"
+              value={editForm.alternatePhone}
+              onChange={(e) => setEditForm({ ...editForm, alternatePhone: e.target.value })}
+              placeholder="e.g. +91 94431 xxxxx"
+            />
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <Input
+              label="Billing Email"
+              type="email"
+              value={editForm.email}
+              onChange={(e) => setEditForm({ ...editForm, email: e.target.value })}
+            />
+            <Select
+              label="Client Category"
+              value={editForm.customerType}
+              onChange={(e) => setEditForm({ ...editForm, customerType: e.target.value })}
+              options={CUSTOMER_TYPES}
+              required
+            />
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <Select
+              label="Trichy Locality / Area"
+              value={editForm.area}
+              onChange={(e) => setEditForm({ ...editForm, area: e.target.value })}
+              options={TRICHY_AREAS}
+              required
+            />
+            <Input
+              label="GST Identification Number (GSTIN)"
+              value={editForm.gstNumber}
+              onChange={(e) => setEditForm({ ...editForm, gstNumber: e.target.value })}
+              placeholder="Optional for residential"
+            />
+          </div>
+
+          <Input
+            label="Street Address / Site Location"
+            value={editForm.street}
+            onChange={(e) => setEditForm({ ...editForm, street: e.target.value })}
+            placeholder="e.g. 14, Main Road, Cantonment"
+          />
+
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 mb-1">
+              Internal Notes / Billing Instructions
+            </label>
+            <textarea
+              rows={2}
+              value={editForm.notes}
+              onChange={(e) => setEditForm({ ...editForm, notes: e.target.value })}
+              placeholder="e.g. Client requests GST invoice copy via WhatsApp after project milestone..."
+              className="w-full text-xs rounded-xl border border-slate-200/90 p-2.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-600"
+            />
+          </div>
+
+          <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setIsEditModalOpen(false)}
+            >
+              Cancel
+            </Button>
+            <Button type="submit" variant="primary" size="sm" isLoading={isUpdating}>
+              Save Profile Changes
+            </Button>
+          </div>
+        </form>
+      </Modal>
     </div>
   );
 };

@@ -211,6 +211,31 @@ const recordStockMovement = async (req, res, next) => {
   }
 };
 
+// Delete Material
+const deleteMaterial = async (req, res, next) => {
+  try {
+    const material = await Material.findById(req.params.id);
+    if (!material) {
+      return errorResponse(res, 'Material not found', null, 404);
+    }
+
+    await Material.findByIdAndDelete(req.params.id);
+
+    await logAudit({
+      action: 'DELETE_MATERIAL',
+      entityType: 'Material',
+      entityId: material._id,
+      details: { name: material.name, sku: material.sku },
+      user: req.user,
+      req,
+    });
+
+    return successResponse(res, null, 'Material deleted successfully');
+  } catch (err) {
+    next(err);
+  }
+};
+
 // List Suppliers
 const getSuppliers = async (req, res, next) => {
   try {
@@ -231,12 +256,46 @@ const createSupplier = async (req, res, next) => {
   }
 };
 
+// Update Supplier
+const updateSupplier = async (req, res, next) => {
+  try {
+    const supplier = await Supplier.findByIdAndUpdate(
+      req.params.id,
+      { $set: req.body },
+      { new: true, runValidators: true }
+    );
+    if (!supplier) {
+      return errorResponse(res, 'Supplier not found', null, 404);
+    }
+    return successResponse(res, supplier, 'Supplier updated successfully');
+  } catch (err) {
+    next(err);
+  }
+};
+
+// Delete Supplier
+const deleteSupplier = async (req, res, next) => {
+  try {
+    const supplier = await Supplier.findById(req.params.id);
+    if (!supplier) {
+      return errorResponse(res, 'Supplier not found', null, 404);
+    }
+    await Supplier.findByIdAndDelete(req.params.id);
+    return successResponse(res, null, 'Supplier deleted successfully');
+  } catch (err) {
+    next(err);
+  }
+};
+
 module.exports = {
   getMaterials,
   getMaterialById,
   createMaterial,
   updateMaterial,
+  deleteMaterial,
   recordStockMovement,
   getSuppliers,
   createSupplier,
+  updateSupplier,
+  deleteSupplier,
 };

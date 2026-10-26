@@ -142,9 +142,35 @@ const updateWorker = async (req, res, next) => {
   }
 };
 
+// Delete Worker
+const deleteWorker = async (req, res, next) => {
+  try {
+    const worker = await Worker.findById(req.params.id);
+    if (!worker) {
+      return errorResponse(res, 'Worker not found', null, 404);
+    }
+
+    await Worker.findByIdAndDelete(req.params.id);
+
+    await logAudit({
+      action: 'DELETE_WORKER',
+      entityType: 'Worker',
+      entityId: worker._id,
+      details: { workerId: worker.workerId, name: worker.name },
+      user: req.user,
+      req,
+    });
+
+    return successResponse(res, null, 'Worker removed successfully');
+  } catch (err) {
+    next(err);
+  }
+};
+
 module.exports = {
   getWorkers,
   getWorkerById,
   createWorker,
   updateWorker,
+  deleteWorker,
 };

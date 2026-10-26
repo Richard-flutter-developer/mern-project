@@ -38,9 +38,9 @@ export const Sidebar = ({
       label: 'Core Workflow',
       items: [
         { name: 'Overview', to: '/', icon: LayoutDashboard },
-        { name: 'Leads', to: '/leads', icon: Users2 },
-        { name: 'Customers', to: '/customers', icon: Contact2 },
-        { name: 'Quotations', to: '/quotations', icon: FileSpreadsheet },
+        { name: 'Leads', to: '/leads', icon: Users2, roles: ['owner', 'supervisor'] },
+        { name: 'Customers', to: '/customers', icon: Contact2, roles: ['owner', 'supervisor', 'accountant'] },
+        { name: 'Quotations', to: '/quotations', icon: FileSpreadsheet, roles: ['owner', 'supervisor', 'accountant'] },
         { name: 'Projects', to: '/projects', icon: Briefcase },
         { name: 'Daily Work', to: '/daily-reports', icon: CalendarCheck2 },
       ],
@@ -48,16 +48,16 @@ export const Sidebar = ({
     {
       label: 'Operations & Logistics',
       items: [
-        { name: 'Workforce', to: '/workforce', icon: HardHat },
+        { name: 'Workforce', to: '/workforce', icon: HardHat, roles: ['owner', 'supervisor'] },
         { name: 'Attendance', to: '/attendance', icon: Clock },
-        { name: 'Materials & Stock', to: '/inventory', icon: PackageCheck },
+        { name: 'Materials & Stock', to: '/inventory', icon: PackageCheck, roles: ['owner', 'supervisor', 'accountant'] },
       ],
     },
     {
       label: 'Financials',
       items: [
-        { name: 'Expenses', to: '/expenses', icon: Receipt },
-        { name: 'Invoices & Payments', to: '/invoices', icon: CreditCard },
+        { name: 'Expenses', to: '/expenses', icon: Receipt, roles: ['owner', 'accountant', 'supervisor'] },
+        { name: 'Invoices & Payments', to: '/invoices', icon: CreditCard, roles: ['owner', 'accountant'] },
         {
           name: 'Reports',
           to: '/reports',
