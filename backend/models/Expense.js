@@ -1,6 +1,14 @@
 const mongoose = require('mongoose');
 
 const expenseSchema = new mongoose.Schema({
+  expenseNumber: {
+    type: String,
+    trim: true,
+  },
+  description: {
+    type: String,
+    trim: true,
+  },
   date: {
     type: Date,
     required: [true, 'Expense date is required'],
@@ -71,5 +79,13 @@ const expenseSchema = new mongoose.Schema({
 expenseSchema.index({ projectId: 1, date: -1 });
 expenseSchema.index({ category: 1 });
 expenseSchema.index({ approvalStatus: 1 });
+
+expenseSchema.pre('save', async function (next) {
+  if (!this.expenseNumber) {
+    const count = await mongoose.model('Expense').countDocuments();
+    this.expenseNumber = `EXP-${new Date().getFullYear()}-${String(count + 1).padStart(4, '0')}`;
+  }
+  next();
+});
 
 module.exports = mongoose.model('Expense', expenseSchema);

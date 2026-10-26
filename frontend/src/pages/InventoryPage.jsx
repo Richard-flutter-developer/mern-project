@@ -103,7 +103,7 @@ export const InventoryPage = () => {
 
   const loadProjects = async () => {
     try {
-      const res = await projectsApi.list({ limit: 100, status: 'In Progress' });
+      const res = await projectsApi.list({ limit: 100 });
       setProjects(res.data || []);
     } catch (err) {
       console.error(err);

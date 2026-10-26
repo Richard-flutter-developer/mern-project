@@ -46,7 +46,7 @@ export const AttendancePage = () => {
       try {
         const [wRes, pRes] = await Promise.all([
           workersApi.list({ limit: 100, isActive: 'true' }),
-          projectsApi.list({ limit: 100, status: 'In Progress' }),
+          projectsApi.list({ limit: 100 }),
         ]);
         setWorkers(wRes.data || []);
         setProjects(pRes.data || []);

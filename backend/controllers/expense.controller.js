@@ -10,12 +10,16 @@ const getExpenses = async (req, res, next) => {
     const page = parseInt(req.query.page, 10) || 1;
     const limit = parseInt(req.query.limit, 10) || 25;
     const skip = (page - 1) * limit;
-    const { projectId, category, approvalStatus, startDate, endDate, search } = req.query;
+    const { projectId, category, approvalStatus, status, startDate, endDate, search } = req.query;
 
     const query = {};
-    if (projectId) query.projectId = projectId;
-    if (category) query.category = category;
-    if (approvalStatus) query.approvalStatus = approvalStatus;
+    if (projectId && projectId !== 'all') query.projectId = projectId;
+    if (category && category !== 'all') query.category = category;
+    
+    const filterStatus = approvalStatus || status;
+    if (filterStatus && filterStatus !== 'all') {
+      query.approvalStatus = filterStatus;
+    }
 
     if (startDate && endDate) {
       query.date = {
@@ -26,6 +30,8 @@ const getExpenses = async (req, res, next) => {
 
     if (search) {
       query.$or = [
+        { expenseNumber: { $regex: search.trim(), $options: 'i' } },
+        { description: { $regex: search.trim(), $options: 'i' } },
         { payee: { $regex: search.trim(), $options: 'i' } },
         { referenceNumber: { $regex: search.trim(), $options: 'i' } },
         { notes: { $regex: search.trim(), $options: 'i' } },
@@ -34,7 +40,7 @@ const getExpenses = async (req, res, next) => {
 
     const [expenses, total] = await Promise.all([
       Expense.find(query)
-        .populate('projectId', 'projectNumber title siteAddress')
+        .populate('projectId', 'projectNumber title siteAddress status')
         .populate('recordedBy', 'name role')
         .populate('approvedBy', 'name')
         .sort({ date: -1 })
@@ -69,22 +75,29 @@ const createExpense = async (req, res, next) => {
       category,
       amount,
       payee,
+      vendorName,
+      description,
       paymentMethod,
       referenceNumber,
       receiptUrl,
       notes,
     } = req.body;
 
+    const finalPayee = (payee || vendorName || description || 'Store / Vendor').trim();
+    const finalDescription = (description || notes || finalPayee).trim();
+    const validProjectId = projectId && typeof projectId === 'string' && projectId.trim() !== '' ? projectId.trim() : null;
+
     const expense = await Expense.create({
       date: date || new Date(),
-      projectId: projectId || null,
+      projectId: validProjectId,
       category,
       amount: Number(amount),
-      payee,
+      payee: finalPayee,
+      description: finalDescription,
       paymentMethod: paymentMethod || 'UPI / GPay',
-      referenceNumber,
+      referenceNumber: referenceNumber || '',
       receiptUrl,
-      notes,
+      notes: notes || description,
       recordedBy: req.user._id,
       // If recorded by owner, auto-approved; otherwise pending
       approvalStatus: req.user.role === 'owner' ? 'Approved' : 'Pending Approval',

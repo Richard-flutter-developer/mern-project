@@ -91,16 +91,34 @@ export const ExpensesPage = () => {
 
   const loadProjects = async () => {
     try {
-      const res = await projectsApi.list({ limit: 100, status: 'In Progress' });
+      // Fetch all projects (Planned, Scheduled, In Progress, Delayed, On Hold, etc.)
+      const res = await projectsApi.list({ limit: 100 });
       setProjects(res.data || []);
     } catch (err) {
-      console.error(err);
+      console.error('Failed to load projects for expenses:', err);
     }
   };
 
+  // Load project sites once on mount
+  useEffect(() => {
+    loadProjects();
+  }, []);
+
+  // Listen to searchParams (e.g. from ProjectDetailPage "Add Expense" link)
+  useEffect(() => {
+    const action = searchParams.get('action');
+    const pid = searchParams.get('projectId');
+    if (action === 'new') {
+      setIsModalOpen(true);
+    }
+    if (pid) {
+      setProjectFilter(pid);
+      setFormData((prev) => ({ ...prev, projectId: pid }));
+    }
+  }, [searchParams]);
+
   useEffect(() => {
     fetchExpenses(1);
-    loadProjects();
   }, [categoryFilter, projectFilter, approvalFilter]);
 
   const handleCreateExpense = async (e) => {
@@ -114,6 +132,7 @@ export const ExpensesPage = () => {
         projectId: formData.projectId || undefined,
         paymentMethod: formData.paymentMethod,
         vendorName: formData.vendorName,
+        payee: formData.vendorName || formData.description,
         date: formData.date,
         notes: formData.notes,
       });
@@ -153,8 +172,12 @@ export const ExpensesPage = () => {
       header: 'Voucher # & Scope',
       render: (e) => (
         <div>
-          <div className="font-bold text-slate-900">{e.expenseNumber}</div>
-          <div className="text-[11px] text-slate-500 mt-0.5">{e.description}</div>
+          <div className="font-bold text-slate-900">
+            {e.expenseNumber || e.referenceNumber || `EXP-${e._id?.slice(-6).toUpperCase()}`}
+          </div>
+          <div className="text-[11px] text-slate-500 mt-0.5 line-clamp-1">
+            {e.description || e.notes || e.payee || 'Expense entry'}
+          </div>
         </div>
       ),
     },
@@ -169,17 +192,25 @@ export const ExpensesPage = () => {
     {
       header: 'Project Site',
       render: (e) => (
-        <span className="text-xs font-medium text-slate-800">
-          {e.projectId?.title || 'General Contractor Overhead'}
-        </span>
+        <div>
+          <span className="text-xs font-medium text-slate-800 block">
+            {e.projectId?.title || 'General Contractor Overhead'}
+          </span>
+          {e.projectId?.siteAddress?.area && (
+            <span className="text-[10px] text-slate-400">
+              {e.projectId.siteAddress.area}, {e.projectId.siteAddress.city || 'Trichy'}
+            </span>
+          )}
+        </div>
       ),
     },
     {
-      header: 'Payment Mode',
+      header: 'Payee / Mode',
       render: (e) => (
-        <span className="text-slate-600 text-xs">
-          {e.paymentMethod || 'UPI / GPay'}
-        </span>
+        <div>
+          <div className="text-xs text-slate-800 font-medium">{e.payee || e.vendorName || '-'}</div>
+          <div className="text-[10px] text-slate-500">{e.paymentMethod || 'UPI / GPay'}</div>
+        </div>
       ),
     },
     {
@@ -195,7 +226,7 @@ export const ExpensesPage = () => {
       header: 'Approval',
       render: (e) => (
         <StatusBadge
-          status={e.isApproved ? 'Approved' : 'Pending Approval'}
+          status={e.approvalStatus || (e.isApproved ? 'Approved' : 'Pending Approval')}
           size="xs"
         />
       ),
@@ -210,7 +241,7 @@ export const ExpensesPage = () => {
       header: 'Action',
       align: 'right',
       render: (e) =>
-        hasRole('owner') && !e.isApproved ? (
+        hasRole('owner') && (e.approvalStatus === 'Pending Approval' || (!e.isApproved && !e.approvalStatus)) ? (
           <Button
             variant="outline"
             size="xs"
@@ -268,10 +299,10 @@ export const ExpensesPage = () => {
           onChange={(e) => setProjectFilter(e.target.value)}
           className="text-xs rounded-xl border border-slate-200/90 py-2 px-3 bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
         >
-          <option value="">All Projects...</option>
+          <option value="">All Project Sites...</option>
           {projects.map((p) => (
             <option key={p._id} value={p._id}>
-              {p.title}
+              {p.projectNumber ? `${p.projectNumber} - ` : ''}{p.title} ({p.siteAddress?.area || 'Trichy'})
             </option>
           ))}
         </select>
@@ -310,6 +341,7 @@ export const ExpensesPage = () => {
               value={formData.category}
               onChange={(e) => setFormData({ ...formData, category: e.target.value })}
               options={EXPENSE_CATEGORIES}
+              placeholder={false}
               required
             />
             <Input
@@ -327,11 +359,12 @@ export const ExpensesPage = () => {
               label="Project Site Allocation"
               value={formData.projectId}
               onChange={(e) => setFormData({ ...formData, projectId: e.target.value })}
+              placeholder={false}
             >
               <option value="">General Overhead (Not project-specific)</option>
               {projects.map((p) => (
                 <option key={p._id} value={p._id}>
-                  {p.title} ({p.siteAddress?.area || 'Trichy'})
+                  {p.projectNumber ? `${p.projectNumber} - ` : ''}{p.title} ({p.siteAddress?.area || p.siteAddress?.city || 'Trichy'}) [{p.status}]
                 </option>
               ))}
             </Select>
@@ -341,6 +374,7 @@ export const ExpensesPage = () => {
               value={formData.paymentMethod}
               onChange={(e) => setFormData({ ...formData, paymentMethod: e.target.value })}
               options={PAYMENT_METHODS}
+              placeholder={false}
             />
           </div>
 
