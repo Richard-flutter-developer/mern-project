@@ -2,12 +2,12 @@ import React, { useState, useEffect } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   Plus,
-  Search,
   FileSpreadsheet,
   Printer,
   Trash2,
   ArrowRight,
-  Sparkles,
+  Calculator,
+  Building,
 } from 'lucide-react';
 import { quotationsApi, customersApi } from '../services/api';
 import { useNotification } from '../context/NotificationContext';
@@ -17,6 +17,8 @@ import { Select } from '../components/common/Select';
 import { Modal } from '../components/common/Modal';
 import { StatusBadge } from '../components/common/StatusBadge';
 import { DataTable } from '../components/common/DataTable';
+import { PageHeader } from '../components/common/PageHeader';
+import { FilterBar } from '../components/common/FilterBar';
 import { formatDate, formatINR, TRICHY_AREAS } from '../utils/formatters';
 
 const PAINT_CATEGORIES = [
@@ -158,28 +160,27 @@ export const QuotationsPage = () => {
   };
 
   const handleRemoveLineItem = (index) => {
+    if (lineItems.length <= 1) {
+      addToast('Quotation must contain at least one line item', 'warning');
+      return;
+    }
     setLineItems(lineItems.filter((_, i) => i !== index));
   };
 
   const handleLineItemChange = (index, field, value) => {
-    setLineItems(
-      lineItems.map((item, i) => {
-        if (i === index) {
-          return { ...item, [field]: value };
-        }
-        return item;
-      })
-    );
+    const updated = [...lineItems];
+    updated[index][field] = value;
+    setLineItems(updated);
   };
 
   const handleCreateQuotation = async (e) => {
     e.preventDefault();
     if (!customerId) {
-      addToast('Please select a customer for this quotation', 'error');
+      addToast('Please select a customer', 'warning');
       return;
     }
     if (lineItems.length === 0) {
-      addToast('Please add at least one painting line item', 'error');
+      addToast('Please include at least one scope line item', 'warning');
       return;
     }
 
@@ -187,16 +188,20 @@ export const QuotationsPage = () => {
     try {
       const payload = {
         customerId,
-        propertyType,
+        projectTitle: `${propertyType} Painting (${siteArea})`,
         siteAddress: {
-          area: siteArea,
           street,
+          area: siteArea,
           city: 'Trichy',
           state: 'Tamil Nadu',
         },
-        lineItems: lineItems.map((item) => ({
-          ...item,
+        items: lineItems.map((item) => ({
+          description: item.description,
+          category: item.category,
+          brand: item.brand,
+          product: item.product,
           quantity: Number(item.quantity) || 0,
+          unit: item.unit || 'sq ft',
           unitPrice: Number(item.unitPrice) || 0,
         })),
         surfacePrepCost: Number(surfacePrepCost) || 0,
@@ -206,11 +211,10 @@ export const QuotationsPage = () => {
         taxRatePercent: Number(taxRatePercent) || 18,
         validityDays: Number(validityDays) || 30,
         termsAndConditions: terms,
-        status: 'Draft',
       };
 
-      const res = await quotationsApi.create(payload);
-      addToast(`Quotation #${res.data.quotationNumber} generated successfully`);
+      await quotationsApi.create(payload);
+      addToast('Commercial quotation generated successfully');
       setIsModalOpen(false);
       fetchQuotations(1);
     } catch (err) {
@@ -222,52 +226,59 @@ export const QuotationsPage = () => {
 
   const columns = [
     {
-      header: 'Quotation #',
+      header: 'Quotation # & Title',
       render: (q) => (
         <div>
           <Link
             to={`/quotations/${q._id}`}
-            className="font-bold text-brand-600 hover:underline"
+            className="font-bold text-slate-900 hover:text-brand-700 transition-colors"
           >
             {q.quotationNumber}
           </Link>
-          <div className="text-[11px] text-slate-500 mt-0.5">
-            Date: {formatDate(q.createdAt)}
+          <div className="text-[11px] text-slate-400 mt-0.5 truncate max-w-[260px]">
+            {q.projectTitle}
           </div>
         </div>
       ),
     },
     {
-      header: 'Customer / Site',
+      header: 'Customer & Area',
       render: (q) => (
         <div>
-          <span className="font-bold text-slate-900">{q.customerId?.name || 'Customer'}</span>
-          <div className="text-xs text-slate-500 mt-0.5 flex items-center gap-1.5">
-            <span>{q.siteAddress?.area || 'Trichy'}</span>
-            <span>•</span>
-            <span>{q.propertyType}</span>
+          <div className="font-semibold text-slate-800">
+            {q.customerId?.name || 'Customer'}
+          </div>
+          <div className="text-[11px] text-slate-400 mt-0.5">
+            {q.siteAddress?.area || 'Trichy'}
           </div>
         </div>
       ),
     },
     {
       header: 'Status',
-      render: (q) => <StatusBadge status={q.status} />,
+      render: (q) => <StatusBadge status={q.status} size="xs" />,
     },
     {
       header: 'Subtotal',
-      render: (q) => <span className="text-xs text-slate-700">{formatINR(q.subtotal)}</span>,
+      align: 'right',
+      render: (q) => (
+        <span className="text-slate-600 font-medium">
+          {formatINR(q.subtotal || q.totalBeforeTax)}
+        </span>
+      ),
     },
     {
-      header: 'GST (Tax)',
+      header: '18% GST',
+      align: 'right',
       render: (q) => (
-        <span className="text-xs text-slate-500">
-          {formatINR(q.taxAmount)} ({q.taxRatePercent || 18}%)
+        <span className="text-slate-500 text-[11px]">
+          {formatINR(q.taxAmount)}
         </span>
       ),
     },
     {
       header: 'Grand Total',
+      align: 'right',
       render: (q) => (
         <span className="font-bold text-slate-900 text-sm">
           {formatINR(q.grandTotal)}
@@ -275,108 +286,101 @@ export const QuotationsPage = () => {
       ),
     },
     {
-      header: 'Actions',
+      header: 'Valid Until',
       render: (q) => (
-        <div className="flex items-center gap-2">
-          <Link
-            to={`/quotations/${q._id}`}
-            className="px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 flex items-center gap-1"
-          >
-            <span>Preview & Print</span>
-            <Printer className="w-3.5 h-3.5 text-slate-400" />
-          </Link>
-        </div>
+        <span className="text-xs text-slate-600">{formatDate(q.validUntil)}</span>
+      ),
+    },
+    {
+      header: 'Action',
+      align: 'right',
+      render: (q) => (
+        <Link
+          to={`/quotations/${q._id}`}
+          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:border-slate-300 transition-colors shadow-xs"
+        >
+          <span>Review</span>
+          <ArrowRight className="w-3.5 h-3.5" />
+        </Link>
       ),
     },
   ];
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
-            Quotations & Painting Estimates
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-            Prepare itemized area measurements, brand paint selections, labor charges, and GST estimates
-          </p>
-        </div>
-
-        <Button variant="primary" size="sm" icon={Plus} onClick={() => setIsModalOpen(true)}>
-          New Quotation
-        </Button>
-      </div>
-
-      {/* Filter and Search Bar */}
-      <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-3">
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            fetchQuotations(1);
-          }}
-          className="flex-1 flex items-center gap-2 max-w-md"
-        >
-          <Input
-            placeholder="Search by quote number or area..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            icon={Search}
-          />
-          <Button type="submit" variant="secondary" size="md">
-            Search
+      <PageHeader
+        title="Estimations & Quotations"
+        subtitle="Generate itemized surface painting estimates with automated square-foot rates, brand materials, and 18% GST calculation."
+        breadcrumbs={[{ label: 'Quotations' }]}
+        actions={
+          <Button
+            variant="primary"
+            size="sm"
+            icon={Plus}
+            onClick={() => setIsModalOpen(true)}
+          >
+            Create Quotation
           </Button>
-        </form>
+        }
+      />
 
-        <div className="w-48">
-          <Select
-            placeholder="All Statuses"
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            options={['Draft', 'Pending Approval', 'Sent', 'Accepted', 'Rejected', 'Expired']}
-          />
-        </div>
-      </div>
+      <FilterBar
+        search={search}
+        onSearchChange={(val) => {
+          setSearch(val);
+          if (val === '') fetchQuotations(1);
+        }}
+        searchPlaceholder="Search quotation number or customer..."
+        statusFilter={statusFilter}
+        onStatusChange={(val) => setStatusFilter(val === 'all' ? '' : val)}
+        statusOptions={[
+          { label: 'All Quotations', value: 'all' },
+          { label: 'Draft', value: 'Draft' },
+          { label: 'Sent to Client', value: 'Sent' },
+          { label: 'Accepted', value: 'Accepted' },
+          { label: 'Rejected', value: 'Rejected' },
+        ]}
+        onReset={() => {
+          setSearch('');
+          setStatusFilter('');
+          fetchQuotations(1);
+        }}
+      />
 
-      {/* Table */}
       <DataTable
         columns={columns}
         data={quotations}
         isLoading={isLoading}
+        emptyMessage="No quotations generated yet"
+        emptySubtext="Draft your first commercial painting estimate using the button above."
         pagination={pagination}
-        onPageChange={(p) => fetchQuotations(p)}
-        emptyMessage="No quotations found."
+        onPageChange={(page) => fetchQuotations(page)}
       />
 
-      {/* New Quotation Builder Modal */}
+      {/* Modern Line-Item Quotation Modal */}
       <Modal
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
-        title="Create Detailed Painting Quotation"
-        subtitle="Itemized paint specs, surface prep, scaffolding, and configurable GST"
         maxWidth="max-w-4xl"
+        title="Commercial Painting Estimation & Quotation"
+        subtitle="Build multi-surface itemized quote with live GST & margin calculations"
       >
         <form onSubmit={handleCreateQuotation} className="space-y-5">
-          {/* Client & Site Header */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 bg-slate-50 p-4 rounded-xl border border-slate-200/80">
-            <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1.5">
-                Customer <span className="text-rose-500">*</span>
-              </label>
-              <select
-                value={customerId}
-                onChange={(e) => setCustomerId(e.target.value)}
-                className="w-full rounded-lg border border-slate-300 p-2 text-xs font-bold text-slate-800 bg-white"
-                required
-              >
-                <option value="">Select Customer...</option>
-                {customers.map((c) => (
-                  <option key={c._id} value={c._id}>
-                    {c.name} ({c.phone} - {c.siteAddress?.area || 'Trichy'})
-                  </option>
-                ))}
-              </select>
-            </div>
+          {/* Header Metadata */}
+          <div className="bg-slate-50/70 p-4 rounded-xl border border-slate-200/80 grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <Select
+              label="Select Customer"
+              value={customerId}
+              onChange={(e) => setCustomerId(e.target.value)}
+              required
+            >
+              <option value="">Choose registered customer...</option>
+              {customers.map((c) => (
+                <option key={c._id} value={c._id}>
+                  {c.name} ({c.phone})
+                </option>
+              ))}
+            </Select>
 
             <Select
               label="Property Type"
@@ -388,95 +392,104 @@ export const QuotationsPage = () => {
                 'Commercial Office / Showroom',
                 'Villa',
                 'Industrial / Warehouse',
+                'Renovation / Repainting',
               ]}
             />
 
             <Select
-              label="Trichy Site Area"
+              label="Site Area"
               value={siteArea}
               onChange={(e) => setSiteArea(e.target.value)}
               options={TRICHY_AREAS}
+              required
             />
           </div>
 
-          {/* Line Items Section */}
+          {/* Line Items Table */}
           <div>
             <div className="flex items-center justify-between mb-2">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-800">
-                Itemized Work & Painting Line Items ({lineItems.length})
+              <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wide">
+                Surface Painting Scope & Material Specifications
               </h4>
-              <Button type="button" variant="outline" size="sm" icon={Plus} onClick={handleAddLineItem}>
-                Add Line Item
+              <Button
+                type="button"
+                variant="outline"
+                size="xs"
+                icon={Plus}
+                onClick={handleAddLineItem}
+              >
+                Add Scope Line
               </Button>
             </div>
 
-            <div className="space-y-3 max-h-72 overflow-y-auto pr-1">
-              {lineItems.map((item, index) => (
+            <div className="space-y-3">
+              {lineItems.map((item, idx) => (
                 <div
-                  key={index}
-                  className="p-3.5 rounded-xl border border-slate-200 bg-white shadow-2xs space-y-3"
+                  key={idx}
+                  className="p-3.5 rounded-xl border border-slate-200/90 bg-white shadow-xs space-y-2.5"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-bold text-brand-700">Item #{index + 1}</span>
-                    <button
-                      type="button"
-                      onClick={() => handleRemoveLineItem(index)}
-                      className="text-slate-400 hover:text-rose-600 p-1"
-                      disabled={lineItems.length === 1}
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
+                    <span className="text-[11px] font-bold text-slate-500 uppercase">
+                      Item #{idx + 1}
+                    </span>
+                    {lineItems.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveLineItem(idx)}
+                        className="text-rose-500 hover:text-rose-700 p-1 rounded hover:bg-rose-50"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    )}
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <Input
-                      label="Description"
-                      value={item.description}
-                      onChange={(e) => handleLineItemChange(index, 'description', e.target.value)}
-                      required
-                    />
-                    <Select
-                      label="Category"
-                      value={item.category}
-                      onChange={(e) => handleLineItemChange(index, 'category', e.target.value)}
-                      options={PAINT_CATEGORIES}
-                    />
-                    <Select
-                      label="Paint Brand"
-                      value={item.brand}
-                      onChange={(e) => handleLineItemChange(index, 'brand', e.target.value)}
-                      options={BRANDS}
-                    />
-                  </div>
-
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                    <Input
-                      label="Product / Shade"
-                      value={item.product || ''}
-                      placeholder="e.g. Royale Luxury"
-                      onChange={(e) => handleLineItemChange(index, 'product', e.target.value)}
-                    />
-                    <Input
-                      label="Quantity / Area"
-                      type="number"
-                      value={item.quantity}
-                      onChange={(e) => handleLineItemChange(index, 'quantity', e.target.value)}
-                      required
-                    />
-                    <Input
-                      label="Unit Rate (₹/unit)"
-                      type="number"
-                      value={item.unitPrice}
-                      onChange={(e) => handleLineItemChange(index, 'unitPrice', e.target.value)}
-                      required
-                    />
-                    <div>
-                      <span className="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1.5">
-                        Amount
-                      </span>
-                      <div className="p-2 rounded-lg bg-slate-50 border border-slate-200 text-sm font-bold text-slate-900">
-                        {formatINR((Number(item.quantity) || 0) * (Number(item.unitPrice) || 0))}
-                      </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+                    <div className="sm:col-span-5">
+                      <Input
+                        label="Description of Work"
+                        placeholder="e.g. 2 Coats Royale Luxury Interior Emulsion"
+                        value={item.description}
+                        onChange={(e) =>
+                          handleLineItemChange(idx, 'description', e.target.value)
+                        }
+                        required
+                        size="sm"
+                      />
+                    </div>
+                    <div className="sm:col-span-3">
+                      <Select
+                        label="Paint Brand"
+                        value={item.brand}
+                        onChange={(e) => handleLineItemChange(idx, 'brand', e.target.value)}
+                        options={BRANDS}
+                        size="sm"
+                      />
+                    </div>
+                    <div className="sm:col-span-2">
+                      <Input
+                        label="Area (Sq Ft)"
+                        type="number"
+                        placeholder="3000"
+                        value={item.quantity}
+                        onChange={(e) =>
+                          handleLineItemChange(idx, 'quantity', e.target.value)
+                        }
+                        required
+                        size="sm"
+                      />
+                    </div>
+                    <div className="sm:col-span-2">
+                      <Input
+                        label="Rate / Sq Ft (₹)"
+                        type="number"
+                        placeholder="28"
+                        value={item.unitPrice}
+                        onChange={(e) =>
+                          handleLineItemChange(idx, 'unitPrice', e.target.value)
+                        }
+                        required
+                        size="sm"
+                      />
                     </div>
                   </div>
                 </div>
@@ -484,70 +497,92 @@ export const QuotationsPage = () => {
             </div>
           </div>
 
-          {/* Additional Charges and Taxes */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-slate-50 p-4 rounded-xl border border-slate-200/80">
-            <Input
-              label="Surface Prep Cost (₹)"
-              type="number"
-              value={surfacePrepCost}
-              onChange={(e) => setSurfacePrepCost(e.target.value)}
-            />
-            <Input
-              label="Scaffolding Cost (₹)"
-              type="number"
-              value={scaffoldingCost}
-              onChange={(e) => setScaffoldingCost(e.target.value)}
-            />
-            <Input
-              label="Discount (%)"
-              type="number"
-              value={discountPercent}
-              onChange={(e) => setDiscountPercent(e.target.value)}
-            />
-            <Input
-              label="GST Tax Rate (%)"
-              type="number"
-              value={taxRatePercent}
-              onChange={(e) => setTaxRatePercent(e.target.value)}
-            />
-          </div>
+          {/* Overheads, Discount & Tax Calculation */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-3 border-t border-slate-100">
+            <div className="space-y-3">
+              <div className="grid grid-cols-3 gap-2">
+                <Input
+                  label="Scraping Prep (₹)"
+                  type="number"
+                  value={surfacePrepCost}
+                  onChange={(e) => setSurfacePrepCost(e.target.value)}
+                  size="sm"
+                />
+                <Input
+                  label="Scaffolding (₹)"
+                  type="number"
+                  value={scaffoldingCost}
+                  onChange={(e) => setScaffoldingCost(e.target.value)}
+                  size="sm"
+                />
+                <Input
+                  label="Discount (%)"
+                  type="number"
+                  value={discountPercent}
+                  onChange={(e) => setDiscountPercent(e.target.value)}
+                  size="sm"
+                />
+              </div>
 
-          {/* Live Totals Summary Card */}
-          <div className="bg-slate-900 text-white p-4.5 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="space-y-1 text-xs text-slate-300">
-              <p>Items Subtotal: <span className="font-semibold text-white">{formatINR(itemsSubtotal)}</span></p>
-              <p>Raw Subtotal: <span className="font-semibold text-white">{formatINR(rawSubtotal)}</span></p>
-              {discountAmount > 0 && <p className="text-brand-300">Discount: -{formatINR(discountAmount)}</p>}
-              <p>GST ({taxRatePercent}%): <span className="font-semibold text-white">{formatINR(taxAmount)}</span></p>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Payment Milestones & Site Terms
+                </label>
+                <textarea
+                  rows={2}
+                  value={terms}
+                  onChange={(e) => setTerms(e.target.value)}
+                  className="w-full text-xs rounded-xl border border-slate-200 p-2 text-slate-800"
+                />
+              </div>
             </div>
-            <div className="text-right">
-              <span className="text-xs uppercase font-semibold text-brand-400 block tracking-wider">
-                Total Estimate Amount
-              </span>
-              <span className="text-2xl font-bold text-white tracking-tight">
-                {formatINR(liveGrandTotal)}
-              </span>
+
+            {/* Live Calculation Summary Card */}
+            <div className="bg-slate-900 text-white p-4.5 rounded-2xl space-y-2 flex flex-col justify-between shadow-dropdown">
+              <div>
+                <p className="text-xs font-bold text-slate-300 uppercase tracking-wide border-b border-slate-800 pb-2">
+                  Live Quotation Calculation
+                </p>
+                <div className="space-y-1.5 pt-2 text-xs text-slate-300">
+                  <div className="flex justify-between">
+                    <span>Items Subtotal:</span>
+                    <span className="font-semibold text-white">{formatINR(itemsSubtotal)}</span>
+                  </div>
+                  {Number(discountPercent) > 0 && (
+                    <div className="flex justify-between text-emerald-400">
+                      <span>Discount ({discountPercent}%):</span>
+                      <span>-{formatINR(discountAmount)}</span>
+                    </div>
+                  )}
+                  <div className="flex justify-between">
+                    <span>CGST (9%) + SGST (9%):</span>
+                    <span className="font-semibold text-white">{formatINR(taxAmount)}</span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="pt-3 border-t border-slate-800 flex items-baseline justify-between">
+                <div>
+                  <span className="text-xs text-slate-400 uppercase font-bold">Grand Total</span>
+                  <p className="text-[10px] text-brand-400 font-semibold">Incl. 18% GST</p>
+                </div>
+                <span className="text-2xl font-bold text-white tracking-tight">
+                  {formatINR(liveGrandTotal)}
+                </span>
+              </div>
             </div>
           </div>
 
-          {/* Terms and Submit */}
-          <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1.5">
-              Terms & Conditions
-            </label>
-            <textarea
-              rows={3}
-              className="w-full rounded-lg border border-slate-300 p-2.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500"
-              value={terms}
-              onChange={(e) => setTerms(e.target.value)}
-            />
-          </div>
-
-          <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
-            <Button type="button" variant="outline" onClick={() => setIsModalOpen(false)}>
+          <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setIsModalOpen(false)}
+            >
               Cancel
             </Button>
-            <Button type="submit" variant="primary" isLoading={isSubmitting}>
+            <Button type="submit" variant="primary" size="sm" isLoading={isSubmitting}>
               Generate Quotation
             </Button>
           </div>

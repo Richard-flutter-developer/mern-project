@@ -10,13 +10,18 @@ import {
   CreditCard,
   Plus,
   ArrowRight,
+  User,
+  Building,
 } from 'lucide-react';
 import { customersApi } from '../services/api';
 import { useNotification } from '../context/NotificationContext';
 import { StatusBadge } from '../components/common/StatusBadge';
 import { Button } from '../components/common/Button';
+import { Tabs } from '../components/common/Tabs';
+import { DataTable } from '../components/common/DataTable';
+import { PageHeader } from '../components/common/PageHeader';
 import { LoadingSpinner } from '../components/common/LoadingSpinner';
-import { formatDate, formatINR } from '../utils/formatters';
+import { formatDate, formatINR, formatPhone } from '../utils/formatters';
 
 export const CustomerDetailPage = () => {
   const { id } = useParams();
@@ -26,6 +31,7 @@ export const CustomerDetailPage = () => {
   const [projects, setProjects] = useState([]);
   const [quotations, setQuotations] = useState([]);
   const [invoices, setInvoices] = useState([]);
+  const [activeTab, setActiveTab] = useState('projects');
   const [isLoading, setIsLoading] = useState(true);
 
   const fetchCustomer = async () => {
@@ -48,15 +54,22 @@ export const CustomerDetailPage = () => {
   }, [id]);
 
   if (isLoading) {
-    return <LoadingSpinner label="Loading customer portfolio..." size="lg" className="min-h-[50vh]" />;
+    return (
+      <LoadingSpinner
+        label="Loading customer portfolio & transaction records..."
+        size="lg"
+        className="min-h-[50vh]"
+      />
+    );
   }
 
   if (!customer) {
     return (
-      <div className="bg-white rounded-2xl p-8 border border-slate-200 text-center">
-        <p className="text-slate-500 font-bold">Customer record not found</p>
-        <Link to="/customers">
-          <Button variant="outline" size="sm" className="mt-4">
+      <div className="bg-white rounded-2xl p-8 border border-slate-200 text-center max-w-md mx-auto my-12">
+        <p className="text-slate-800 font-bold text-sm">Customer Profile Not Found</p>
+        <p className="text-xs text-slate-500 mt-1">This record may have been merged or removed.</p>
+        <Link to="/customers" className="inline-block mt-4">
+          <Button variant="outline" size="sm" icon={ArrowLeft}>
             Back to Customers
           </Button>
         </Link>
@@ -64,216 +77,274 @@ export const CustomerDetailPage = () => {
     );
   }
 
-  return (
-    <div className="space-y-6">
-      {/* Top Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
+  const projectColumns = [
+    {
+      header: 'Project Name',
+      render: (p) => (
+        <div>
           <Link
-            to="/customers"
-            className="p-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+            to={`/projects/${p._id}`}
+            className="font-bold text-slate-900 hover:text-brand-700"
           >
-            <ArrowLeft className="w-5 h-5" />
+            {p.title}
           </Link>
-          <div>
-            <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
-              {customer.name}
-            </h1>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Client ID: <span className="font-semibold text-slate-700">{customer._id}</span> • Registered {formatDate(customer.createdAt)}
-            </p>
+          <div className="text-[11px] text-slate-400 mt-0.5">
+            {p.projectNumber} • {p.siteAddress?.area || 'Trichy'}
           </div>
         </div>
-
+      ),
+    },
+    {
+      header: 'Status',
+      render: (p) => <StatusBadge status={p.status} size="xs" />,
+    },
+    {
+      header: 'Progress',
+      render: (p) => (
         <div className="flex items-center gap-2">
-          <Link to={`/quotations?action=new&customerId=${customer._id}`}>
-            <Button variant="outline" size="sm" icon={FileSpreadsheet}>
-              New Quotation
-            </Button>
-          </Link>
-          <Link to={`/projects?action=new&customerId=${customer._id}`}>
-            <Button variant="primary" size="sm" icon={Plus}>
-              New Project
-            </Button>
-          </Link>
+          <div className="w-16 bg-slate-100 rounded-full h-1.5 overflow-hidden">
+            <div
+              className="bg-brand-600 h-full rounded-full"
+              style={{ width: `${p.completionPercent || 0}%` }}
+            />
+          </div>
+          <span className="text-xs font-semibold text-slate-700">
+            {p.completionPercent || 0}%
+          </span>
         </div>
-      </div>
+      ),
+    },
+    {
+      header: 'Contract Value',
+      align: 'right',
+      render: (p) => (
+        <span className="font-bold text-slate-900">{formatINR(p.contractValue)}</span>
+      ),
+    },
+    {
+      header: 'Action',
+      align: 'right',
+      render: (p) => (
+        <Link
+          to={`/projects/${p._id}`}
+          className="px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 shadow-xs"
+        >
+          View
+        </Link>
+      ),
+    },
+  ];
 
-      {/* Customer Info Card */}
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-6">
-        <h3 className="text-sm font-bold uppercase tracking-wider text-slate-800 mb-4">
-          Contact & Location Information
+  const quotationColumns = [
+    {
+      header: 'Quote Reference',
+      render: (q) => (
+        <div>
+          <Link
+            to={`/quotations/${q._id}`}
+            className="font-bold text-slate-900 hover:text-brand-700"
+          >
+            {q.quotationNumber}
+          </Link>
+          <div className="text-[11px] text-slate-400 mt-0.5">{q.projectTitle}</div>
+        </div>
+      ),
+    },
+    {
+      header: 'Status',
+      render: (q) => <StatusBadge status={q.status} size="xs" />,
+    },
+    {
+      header: 'Grand Total',
+      align: 'right',
+      render: (q) => (
+        <span className="font-bold text-slate-900">{formatINR(q.grandTotal)}</span>
+      ),
+    },
+    {
+      header: 'Valid Until',
+      render: (q) => <span className="text-slate-600">{formatDate(q.validUntil)}</span>,
+    },
+    {
+      header: 'Action',
+      align: 'right',
+      render: (q) => (
+        <Link
+          to={`/quotations/${q._id}`}
+          className="px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 shadow-xs"
+        >
+          Review
+        </Link>
+      ),
+    },
+  ];
+
+  const invoiceColumns = [
+    {
+      header: 'Invoice #',
+      render: (inv) => (
+        <Link
+          to={`/invoices/${inv._id}`}
+          className="font-bold text-slate-900 hover:text-brand-700"
+        >
+          {inv.invoiceNumber}
+        </Link>
+      ),
+    },
+    {
+      header: 'Status',
+      render: (inv) => <StatusBadge status={inv.status} size="xs" />,
+    },
+    {
+      header: 'Billed Amount',
+      align: 'right',
+      render: (inv) => (
+        <span className="font-bold text-slate-900">{formatINR(inv.totalAmount)}</span>
+      ),
+    },
+    {
+      header: 'Balance Due',
+      align: 'right',
+      render: (inv) => {
+        const bal = inv.balanceDue || 0;
+        return (
+          <span
+            className={`font-bold ${
+              bal > 0 ? 'text-amber-700' : 'text-emerald-700'
+            }`}
+          >
+            {formatINR(bal)}
+          </span>
+        );
+      },
+    },
+    {
+      header: 'Due Date',
+      render: (inv) => <span className="text-slate-600">{formatDate(inv.dueDate)}</span>,
+    },
+  ];
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        title={customer.name}
+        subtitle={`Client registered in ${customer.address?.area || 'Trichy'} • Profile created ${formatDate(customer.createdAt)}`}
+        breadcrumbs={[{ label: 'Customers', to: '/customers' }, { label: customer.name }]}
+        badge={
+          <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200">
+            {customer.customerType || 'Residential'}
+          </span>
+        }
+        actions={
+          <div className="flex items-center gap-2">
+            <Link to={`/quotations?action=new&customerId=${customer._id}`}>
+              <Button variant="outline" size="sm" icon={FileSpreadsheet}>
+                Create Quotation
+              </Button>
+            </Link>
+            <Link to={`/projects?action=new&customerId=${customer._id}`}>
+              <Button variant="primary" size="sm" icon={Plus}>
+                Start Project
+              </Button>
+            </Link>
+          </div>
+        }
+      />
+
+      {/* Profile Overview Card */}
+      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5">
+        <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wide border-b border-slate-100 pb-3 mb-4">
+          Customer Profile & Account Details
         </h3>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 text-sm">
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 text-xs">
           <div>
-            <p className="text-xs font-semibold text-slate-400 uppercase">Primary Phone</p>
-            <p className="font-bold text-slate-900 mt-0.5 flex items-center gap-1.5">
-              <Phone className="w-3.5 h-3.5 text-brand-600" />
-              <span>{customer.phone}</span>
-            </p>
+            <p className="text-slate-400 text-[11px] font-medium">Primary Contact</p>
+            <div className="flex items-center gap-2 mt-0.5">
+              <a
+                href={`tel:${customer.phone}`}
+                className="font-bold text-brand-700 hover:underline flex items-center gap-1"
+              >
+                <Phone className="w-3.5 h-3.5" />
+                <span>{formatPhone(customer.phone)}</span>
+              </a>
+            </div>
             {customer.alternatePhone && (
-              <p className="text-xs text-slate-500 mt-0.5">Alt: {customer.alternatePhone}</p>
+              <p className="text-[11px] text-slate-400 mt-0.5">
+                Alt: {formatPhone(customer.alternatePhone)}
+              </p>
             )}
           </div>
 
           <div>
-            <p className="text-xs font-semibold text-slate-400 uppercase">Email</p>
-            <p className="font-bold text-slate-900 mt-0.5 flex items-center gap-1.5">
-              <Mail className="w-3.5 h-3.5 text-slate-400" />
-              <span>{customer.email || 'Not on file'}</span>
+            <p className="text-slate-400 text-[11px] font-medium">Billing Email</p>
+            <p className="text-slate-800 font-semibold mt-0.5 truncate">
+              {customer.email || 'Not provided'}
             </p>
           </div>
 
           <div>
-            <p className="text-xs font-semibold text-slate-400 uppercase">Site / Postal Address</p>
-            <p className="font-bold text-slate-900 mt-0.5 flex items-center gap-1.5">
-              <MapPin className="w-3.5 h-3.5 text-rose-500 shrink-0" />
+            <p className="text-slate-400 text-[11px] font-medium">Address & Landmark</p>
+            <p className="text-slate-800 font-semibold mt-0.5 flex items-center gap-1">
+              <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" />
               <span>
-                {customer.siteAddress?.street ? `${customer.siteAddress.street}, ` : ''}
-                {customer.siteAddress?.area || 'Trichy'}, Trichy, Tamil Nadu
+                {customer.address?.street ? `${customer.address.street}, ` : ''}
+                {customer.address?.area || 'Trichy'}
               </span>
             </p>
           </div>
-        </div>
 
-        {customer.notes && (
-          <div className="mt-4 pt-4 border-t border-slate-100">
-            <p className="text-xs font-semibold text-slate-400 uppercase mb-1">Customer History / Notes</p>
-            <p className="text-xs text-slate-600 bg-slate-50 p-3 rounded-xl border border-slate-100">
-              {customer.notes}
+          <div>
+            <p className="text-slate-400 text-[11px] font-medium">Outstanding Balance</p>
+            <p
+              className={`text-base font-bold mt-0.5 ${
+                (customer.outstandingBalance || 0) > 0
+                  ? 'text-amber-700'
+                  : 'text-emerald-700'
+              }`}
+            >
+              {formatINR(customer.outstandingBalance || 0)}
             </p>
           </div>
-        )}
+        </div>
       </div>
 
-      {/* Projects History */}
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-6">
-        <div className="flex items-center justify-between pb-4 border-b border-slate-100 mb-4">
-          <div className="flex items-center gap-2">
-            <Briefcase className="w-4 h-4 text-brand-600" />
-            <h3 className="text-sm font-bold uppercase tracking-wider text-slate-800">
-              Contracted Projects ({projects.length})
-            </h3>
-          </div>
-        </div>
+      {/* Tabbed Portfolio Records */}
+      <div>
+        <Tabs
+          tabs={[
+            { id: 'projects', label: 'Painting Projects', badge: projects.length, icon: Briefcase },
+            { id: 'quotations', label: 'Quotations', badge: quotations.length, icon: FileSpreadsheet },
+            { id: 'invoices', label: 'Invoices & Payments', badge: invoices.length, icon: CreditCard },
+          ]}
+          activeTab={activeTab}
+          onChange={setActiveTab}
+        />
 
-        {projects.length === 0 ? (
-          <p className="text-xs text-slate-400 py-6 text-center italic">No projects recorded yet.</p>
-        ) : (
-          <div className="space-y-3">
-            {projects.map((p) => (
-              <div
-                key={p._id}
-                className="flex flex-col sm:flex-row sm:items-center justify-between p-4 rounded-xl bg-slate-50 border border-slate-100 gap-3"
-              >
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="font-bold text-slate-900 text-sm">{p.title}</span>
-                    <StatusBadge status={p.status} />
-                  </div>
-                  <div className="text-xs text-slate-500 mt-1 flex items-center gap-3">
-                    <span className="font-semibold text-slate-700">{p.projectNumber}</span>
-                    <span>•</span>
-                    <span>Target: {formatDate(p.expectedCompletionDate)}</span>
-                    <span>•</span>
-                    <span>Progress: {p.progressPercentage || 0}%</span>
-                  </div>
-                </div>
-
-                <div className="flex items-center justify-between sm:justify-end gap-4">
-                  <div className="text-right">
-                    <div className="font-bold text-slate-900 text-sm">{formatINR(p.agreedAmount)}</div>
-                    <div className="text-[10px] text-slate-400">Agreed Revenue</div>
-                  </div>
-                  <Link
-                    to={`/projects/${p._id}`}
-                    className="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-white"
-                  >
-                    View Project
-                  </Link>
-                </div>
-              </div>
-            ))}
-          </div>
+        {activeTab === 'projects' && (
+          <DataTable
+            columns={projectColumns}
+            data={projects}
+            emptyMessage="No painting projects contracted yet"
+            emptySubtext="Convert an accepted quotation to launch this client's first project."
+          />
         )}
-      </div>
 
-      {/* Quotations and Invoices in 2 cols */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Quotations */}
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-6">
-          <div className="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
-            <div className="flex items-center gap-2">
-              <FileSpreadsheet className="w-4 h-4 text-brand-600" />
-              <h3 className="text-sm font-bold uppercase tracking-wider text-slate-800">
-                Quotations ({quotations.length})
-              </h3>
-            </div>
-          </div>
+        {activeTab === 'quotations' && (
+          <DataTable
+            columns={quotationColumns}
+            data={quotations}
+            emptyMessage="No commercial quotations prepared yet"
+          />
+        )}
 
-          {quotations.length === 0 ? (
-            <p className="text-xs text-slate-400 py-6 text-center italic">No quotations sent yet.</p>
-          ) : (
-            <div className="space-y-3">
-              {quotations.map((q) => (
-                <div key={q._id} className="p-3.5 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-between text-xs">
-                  <div>
-                    <span className="font-bold text-slate-900">{q.quotationNumber}</span>
-                    <span className="text-slate-400 ml-2">{formatDate(q.createdAt)}</span>
-                    <div className="mt-1">
-                      <StatusBadge status={q.status} />
-                    </div>
-                  </div>
-                  <div className="text-right">
-                    <span className="font-bold text-sm text-slate-900 block">{formatINR(q.grandTotal)}</span>
-                    <Link to={`/quotations/${q._id}`} className="text-brand-600 hover:underline font-semibold text-[11px]">
-                      View Estimate
-                    </Link>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-
-        {/* Invoices */}
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-6">
-          <div className="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
-            <div className="flex items-center gap-2">
-              <CreditCard className="w-4 h-4 text-emerald-600" />
-              <h3 className="text-sm font-bold uppercase tracking-wider text-slate-800">
-                Invoices & Payments ({invoices.length})
-              </h3>
-            </div>
-          </div>
-
-          {invoices.length === 0 ? (
-            <p className="text-xs text-slate-400 py-6 text-center italic">No invoices issued yet.</p>
-          ) : (
-            <div className="space-y-3">
-              {invoices.map((inv) => (
-                <div key={inv._id} className="p-3.5 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-between text-xs">
-                  <div>
-                    <span className="font-bold text-slate-900">{inv.invoiceNumber}</span>
-                    <span className="text-slate-400 ml-2">Due: {formatDate(inv.dueDate)}</span>
-                    <div className="mt-1">
-                      <StatusBadge status={inv.status} />
-                    </div>
-                  </div>
-                  <div className="text-right">
-                    <span className="font-bold text-sm text-slate-900 block">{formatINR(inv.totalAmount)}</span>
-                    <span className="text-[10px] text-rose-600 font-semibold block">
-                      Balance: {formatINR(inv.balanceDue)}
-                    </span>
-                    <Link to={`/invoices/${inv._id}`} className="text-brand-600 hover:underline font-semibold text-[11px]">
-                      View Invoice
-                    </Link>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
+        {activeTab === 'invoices' && (
+          <DataTable
+            columns={invoiceColumns}
+            data={invoices}
+            emptyMessage="No tax invoices generated yet"
+          />
+        )}
       </div>
     </div>
   );

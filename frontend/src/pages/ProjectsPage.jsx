@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   Plus,
-  Search,
   Briefcase,
   AlertTriangle,
   Clock,
@@ -11,6 +10,8 @@ import {
   Table as TableIcon,
   CheckCircle2,
   Calendar,
+  MapPin,
+  User,
 } from 'lucide-react';
 import { projectsApi, customersApi, authApi } from '../services/api';
 import { useNotification } from '../context/NotificationContext';
@@ -20,6 +21,8 @@ import { Select } from '../components/common/Select';
 import { Modal } from '../components/common/Modal';
 import { StatusBadge } from '../components/common/StatusBadge';
 import { DataTable } from '../components/common/DataTable';
+import { PageHeader } from '../components/common/PageHeader';
+import { FilterBar } from '../components/common/FilterBar';
 import { formatDate, formatINR, TRICHY_AREAS } from '../utils/formatters';
 
 const PROJECT_STATUSES = [
@@ -39,7 +42,7 @@ export const ProjectsPage = () => {
   const [projects, setProjects] = useState([]);
   const [customers, setCustomers] = useState([]);
   const [supervisors, setSupervisors] = useState([]);
-  const [pagination, setPagination] = useState({ page: 1, limit: 20, total: 0 });
+  const [pagination, setPagination] = useState({ page: 1, limit: 30, total: 0 });
   const [isLoading, setIsLoading] = useState(true);
   const [viewMode, setViewMode] = useState('table');
 
@@ -133,7 +136,7 @@ export const ProjectsPage = () => {
       };
 
       await projectsApi.create(payload);
-      addToast('Painting project work order created successfully');
+      addToast('Painting contract created successfully');
       setIsModalOpen(false);
       fetchProjects(1);
     } catch (err) {
@@ -150,85 +153,85 @@ export const ProjectsPage = () => {
         <div>
           <Link
             to={`/projects/${p._id}`}
-            className="font-bold text-slate-900 hover:text-brand-600 transition-colors"
+            className="font-bold text-slate-900 hover:text-brand-700 transition-colors"
           >
             {p.title}
           </Link>
-          <div className="text-xs text-slate-500 mt-0.5 flex items-center gap-2">
-            <span className="font-semibold text-slate-700">{p.projectNumber}</span>
+          <div className="text-[11px] text-slate-400 mt-0.5 flex items-center gap-1.5">
+            <span className="font-semibold text-slate-600">{p.projectNumber}</span>
             <span>•</span>
             <span>{p.siteAddress?.area || 'Trichy'}</span>
-            <span>•</span>
-            <span>Client: {p.customerId?.name || 'Customer'}</span>
           </div>
         </div>
       ),
     },
     {
+      header: 'Customer',
+      render: (p) => (
+        <div className="font-medium text-slate-800 text-xs">
+          {p.customerId?.name || 'Customer'}
+        </div>
+      ),
+    },
+    {
       header: 'Status',
-      render: (p) => <StatusBadge status={p.status} />,
+      render: (p) => <StatusBadge status={p.status} size="xs" />,
     },
     {
       header: 'Progress',
       render: (p) => (
-        <div className="w-28">
-          <div className="flex justify-between text-[11px] font-bold text-slate-700 mb-1">
-            <span>{p.progressPercentage || 0}%</span>
+        <div className="min-w-[120px]">
+          <div className="flex items-center justify-between text-[11px] font-semibold text-slate-700 mb-1">
+            <span>{p.completionPercent || 0}%</span>
           </div>
           <div className="w-full bg-slate-100 rounded-full h-1.5 overflow-hidden">
             <div
-              className={`h-full rounded-full ${
+              className={`h-full rounded-full transition-all duration-300 ${
                 p.status === 'Delayed'
                   ? 'bg-rose-500'
-                  : p.progressPercentage >= 80
+                  : p.completionPercent >= 80
                   ? 'bg-emerald-500'
-                  : 'bg-brand-500'
+                  : 'bg-brand-600'
               }`}
-              style={{ width: `${p.progressPercentage || 0}%` }}
+              style={{ width: `${Math.min(100, p.completionPercent || 0)}%` }}
             />
           </div>
         </div>
       ),
     },
     {
-      header: 'Agreed Revenue',
+      header: 'Supervisor',
       render: (p) => (
-        <span className="font-bold text-slate-900 text-xs">
-          {formatINR(p.agreedAmount)}
-        </span>
+        <div className="text-xs text-slate-600 font-medium">
+          {p.supervisorId?.name || <span className="text-slate-400">Unassigned</span>}
+        </div>
       ),
     },
     {
-      header: 'Target Date',
-      render: (p) => {
-        const isPast =
-          new Date(p.expectedCompletionDate) < new Date() &&
-          !['Completed', 'Cancelled'].includes(p.status);
-        return (
-          <div className={`text-xs ${isPast ? 'text-rose-600 font-bold' : 'text-slate-600'}`}>
-            {formatDate(p.expectedCompletionDate)}
-            {isPast && <span className="block text-[10px] text-rose-500">Overdue</span>}
-          </div>
-        );
-      },
+      header: 'Contract Value',
+      align: 'right',
+      render: (p) => (
+        <span className="font-bold text-slate-900">{formatINR(p.contractValue)}</span>
+      ),
     },
     {
-      header: 'Supervisor',
+      header: 'Due Date',
       render: (p) => (
-        <span className="text-xs text-slate-700 font-medium">
-          {p.supervisorId?.name || 'Unassigned'}
+        <span className="text-xs text-slate-600">
+          {formatDate(p.expectedEndDate || p.expectedCompletionDate)}
         </span>
       ),
     },
     {
       header: 'Action',
+      align: 'right',
       render: (p) => (
         <Link
           to={`/projects/${p._id}`}
-          className="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 inline-flex items-center gap-1"
+          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:border-slate-300 transition-colors shadow-xs"
         >
-          <span>View 360°</span>
-          <ArrowRight className="w-3 h-3" />
+          <span>Workspace</span>
+          <ArrowRight className="w-3.5 h-3.5" />
         </Link>
       ),
     },
@@ -236,145 +239,160 @@ export const ProjectsPage = () => {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
-            Painting Projects & Work Orders
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-            Monitor active painting sites, completion checklists, supervisor assignments, and budget variances
-          </p>
-        </div>
+      <PageHeader
+        title="Painting Projects & Contracts"
+        subtitle="Manage execution milestones, budget vs actual variance, supervisor allocations, and site delivery deadlines across Trichy."
+        breadcrumbs={[{ label: 'Projects' }]}
+        actions={
+          <div className="flex items-center gap-2">
+            <div className="inline-flex items-center rounded-xl border border-slate-200 bg-white p-0.5 shadow-xs">
+              <button
+                onClick={() => setViewMode('table')}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+                  viewMode === 'table'
+                    ? 'bg-slate-900 text-white shadow-xs'
+                    : 'text-slate-500 hover:text-slate-900'
+                }`}
+              >
+                <TableIcon className="w-3.5 h-3.5" />
+                <span>Table</span>
+              </button>
+              <button
+                onClick={() => setViewMode('kanban')}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+                  viewMode === 'kanban'
+                    ? 'bg-slate-900 text-white shadow-xs'
+                    : 'text-slate-500 hover:text-slate-900'
+                }`}
+              >
+                <Kanban className="w-3.5 h-3.5" />
+                <span>Kanban</span>
+              </button>
+            </div>
 
-        <div className="flex items-center gap-2">
-          {/* View toggle */}
-          <div className="flex items-center bg-white border border-slate-200 rounded-xl p-1 shadow-xs">
-            <button
-              onClick={() => setViewMode('table')}
-              className={`p-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors ${
-                viewMode === 'table' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:text-slate-900'
-              }`}
+            <Button
+              variant="primary"
+              size="sm"
+              icon={Plus}
+              onClick={() => setIsModalOpen(true)}
             >
-              <TableIcon className="w-4 h-4" />
-              <span className="hidden sm:inline">Table</span>
-            </button>
-            <button
-              onClick={() => setViewMode('kanban')}
-              className={`p-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors ${
-                viewMode === 'kanban' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              <Kanban className="w-4 h-4" />
-              <span className="hidden sm:inline">Board</span>
-            </button>
+              New Project
+            </Button>
           </div>
+        }
+      />
 
-          <Button variant="primary" size="sm" icon={Plus} onClick={() => setIsModalOpen(true)}>
-            New Project
-          </Button>
-        </div>
-      </div>
-
-      {/* Filter and Search Bar */}
-      <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-3">
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            fetchProjects(1);
-          }}
-          className="flex-1 flex items-center gap-2 max-w-md"
-        >
-          <Input
-            placeholder="Search by project number, title, or area..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            icon={Search}
+      {/* Filter Bar */}
+      <FilterBar
+        search={search}
+        onSearchChange={(val) => {
+          setSearch(val);
+          if (val === '') fetchProjects(1);
+        }}
+        searchPlaceholder="Search project title, number, or location..."
+        statusFilter={statusFilter}
+        onStatusChange={(val) => setStatusFilter(val === 'all' ? '' : val)}
+        statusOptions={[
+          { label: 'All Projects', value: 'all' },
+          { label: 'In Progress', value: 'In Progress' },
+          { label: 'Planned', value: 'Planned' },
+          { label: 'Completed', value: 'Completed' },
+        ]}
+        onReset={() => {
+          setSearch('');
+          setStatusFilter('');
+          setDelayedOnly(false);
+          fetchProjects(1);
+        }}
+      >
+        <label className="flex items-center gap-1.5 text-xs text-slate-600 cursor-pointer ml-1 select-none">
+          <input
+            type="checkbox"
+            checked={delayedOnly}
+            onChange={(e) => setDelayedOnly(e.target.checked)}
+            className="rounded text-brand-600 focus:ring-brand-500/20"
           />
-          <Button type="submit" variant="secondary" size="md">
-            Search
-          </Button>
-        </form>
+          <span className="font-semibold text-rose-600">Delayed Sites Only</span>
+        </label>
+      </FilterBar>
 
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="w-44">
-            <Select
-              placeholder="All Statuses"
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-              options={PROJECT_STATUSES}
-            />
-          </div>
-
-          <label className="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer select-none">
-            <input
-              type="checkbox"
-              checked={delayedOnly}
-              onChange={(e) => setDelayedOnly(e.target.checked)}
-              className="w-4 h-4 text-rose-600 rounded border-slate-300 focus:ring-rose-500"
-            />
-            <span className="text-rose-700 font-bold">Delayed Sites Only</span>
-          </label>
-        </div>
-      </div>
-
-      {/* View Content */}
+      {/* Main View: Table or Kanban */}
       {viewMode === 'table' ? (
         <DataTable
           columns={columns}
           data={projects}
           isLoading={isLoading}
+          emptyMessage="No painting projects found"
+          emptySubtext="Convert an accepted quotation or create a new contract order."
           pagination={pagination}
-          onPageChange={(p) => fetchProjects(p)}
-          emptyMessage="No painting projects found."
+          onPageChange={(page) => fetchProjects(page)}
         />
       ) : (
         /* Kanban Board View */
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 overflow-x-auto pb-4">
-          {['Planned', 'Scheduled', 'In Progress', 'Delayed', 'Completed'].map((status) => {
+        <div className="flex gap-4 overflow-x-auto pb-4 scrollbar-none">
+          {['Planned', 'In Progress', 'Delayed', 'Completed'].map((status) => {
             const statusProjects = projects.filter((p) => p.status === status);
             return (
               <div
                 key={status}
-                className="bg-slate-100/70 rounded-2xl p-4 border border-slate-200 flex flex-col min-w-[270px]"
+                className="bg-slate-100/70 rounded-2xl p-3 border border-slate-200/80 flex flex-col min-w-[280px] max-w-[300px] shrink-0"
               >
-                <div className="flex items-center justify-between pb-3 border-b border-slate-200/80 mb-3">
-                  <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider">{status}</h4>
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white text-slate-700 shadow-2xs">
+                <div className="flex items-center justify-between pb-2.5 border-b border-slate-200/80 mb-3">
+                  <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wide">
+                    {status}
+                  </h4>
+                  <span className="px-2 py-0.2 rounded-full text-[10px] font-bold bg-white text-slate-700 border border-slate-200 shadow-xs">
                     {statusProjects.length}
                   </span>
                 </div>
 
-                <div className="space-y-3 flex-1 overflow-y-auto max-h-[600px] pr-1">
+                <div className="space-y-2.5 flex-1 overflow-y-auto max-h-[600px] pr-0.5 scrollbar-none">
                   {statusProjects.length === 0 ? (
-                    <p className="text-xs text-slate-400 py-6 text-center italic">No projects</p>
+                    <p className="text-xs text-slate-400 py-6 text-center italic">
+                      No projects in this stage
+                    </p>
                   ) : (
                     statusProjects.map((p) => (
                       <Link
                         key={p._id}
                         to={`/projects/${p._id}`}
-                        className="block bg-white p-3.5 rounded-xl border border-slate-200 shadow-xs hover:shadow-md hover:border-brand-300 transition-all"
+                        className="block bg-white p-3.5 rounded-xl border border-slate-200/90 shadow-xs hover:shadow-card hover:border-brand-300 transition-all text-xs"
                       >
-                        <span className="text-[10px] font-bold text-slate-400 block">{p.projectNumber}</span>
-                        <h5 className="text-xs font-bold text-slate-900 mt-0.5">{p.title}</h5>
-                        <p className="text-[11px] text-slate-500 mt-1">{p.siteAddress?.area || 'Trichy'}</p>
+                        <div className="flex items-start justify-between gap-1">
+                          <h5 className="font-bold text-slate-900 truncate">
+                            {p.title}
+                          </h5>
+                          <span className="text-[11px] font-bold text-emerald-700 shrink-0">
+                            {formatINR(p.contractValue)}
+                          </span>
+                        </div>
 
+                        <p className="text-[11px] text-slate-500 mt-1 flex items-center gap-1">
+                          <MapPin className="w-3 h-3 text-slate-400 shrink-0" />
+                          <span className="truncate">{p.siteAddress?.area || 'Trichy'}</span>
+                        </p>
+
+                        {/* Progress Bar */}
                         <div className="mt-2.5">
-                          <div className="flex justify-between text-[10px] font-semibold text-slate-600 mb-1">
+                          <div className="flex items-center justify-between text-[10px] font-semibold text-slate-500 mb-1">
                             <span>Progress</span>
-                            <span>{p.progressPercentage || 0}%</span>
+                            <span>{p.completionPercent || 0}%</span>
                           </div>
                           <div className="w-full bg-slate-100 rounded-full h-1.5 overflow-hidden">
                             <div
-                              className="bg-brand-500 h-full rounded-full"
-                              style={{ width: `${p.progressPercentage || 0}%` }}
+                              className="bg-brand-600 h-full rounded-full"
+                              style={{ width: `${Math.min(100, p.completionPercent || 0)}%` }}
                             />
                           </div>
                         </div>
 
-                        <div className="mt-3 pt-2 border-t border-slate-100 flex items-center justify-between text-[11px]">
-                          <span className="font-bold text-slate-900">{formatINR(p.agreedAmount)}</span>
-                          <span className="text-slate-400">{formatDate(p.expectedCompletionDate)}</span>
+                        <div className="mt-3 pt-2 border-t border-slate-100 flex items-center justify-between text-[10px] text-slate-400">
+                          <span className="truncate max-w-[120px]">
+                            {p.supervisorId?.name || 'Unassigned'}
+                          </span>
+                          <span className="text-slate-600 font-medium">
+                            Due {formatDate(p.expectedEndDate || p.expectedCompletionDate)}
+                          </span>
                         </div>
                       </Link>
                     ))
@@ -390,129 +408,127 @@ export const ProjectsPage = () => {
       <Modal
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
-        title="Launch New Painting Project"
-        subtitle="Initialize work order, timeline dates, expenditure budget, and site supervisor"
+        maxWidth="max-w-xl"
+        title="Create New Painting Work Order"
+        subtitle="Initialize active project site, assign supervisor, and set budget limits"
       >
         <form onSubmit={handleCreateProject} className="space-y-4">
           <Input
-            label="Project Title"
-            placeholder="e.g. Villa Exterior Repainting - Thillai Nagar"
+            label="Project Contract Title"
+            placeholder="e.g. Thillai Nagar Duplex Full Repainting"
             value={formData.title}
             onChange={(e) => setFormData({ ...formData, title: e.target.value })}
             required
           />
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1.5">
-                Customer <span className="text-rose-500">*</span>
-              </label>
-              <select
-                value={formData.customerId}
-                onChange={(e) => setFormData({ ...formData, customerId: e.target.value })}
-                className="w-full rounded-lg border border-slate-300 p-2 text-xs font-bold text-slate-800 bg-white"
-                required
-              >
-                <option value="">Select Customer...</option>
-                {customers.map((c) => (
-                  <option key={c._id} value={c._id}>
-                    {c.name} ({c.phone} - {c.siteAddress?.area || 'Trichy'})
-                  </option>
-                ))}
-              </select>
-            </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <Select
+              label="Select Customer"
+              value={formData.customerId}
+              onChange={(e) => setFormData({ ...formData, customerId: e.target.value })}
+              required
+            >
+              <option value="">Choose registered customer...</option>
+              {customers.map((c) => (
+                <option key={c._id} value={c._id}>
+                  {c.name} ({c.phone})
+                </option>
+              ))}
+            </Select>
 
+            <Select
+              label="Property Type"
+              value={formData.propertyType}
+              onChange={(e) => setFormData({ ...formData, propertyType: e.target.value })}
+              options={[
+                'Residential Independent House',
+                'Apartment / Flat',
+                'Commercial Office / Showroom',
+                'Villa',
+                'Industrial / Warehouse',
+                'Renovation / Repainting',
+              ]}
+            />
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <Select
               label="Trichy Site Area"
               value={formData.area}
               onChange={(e) => setFormData({ ...formData, area: e.target.value })}
               options={TRICHY_AREAS}
-            />
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <Input
-              label="Agreed Revenue Amount (₹)"
-              type="number"
-              placeholder="e.g. 300000"
-              value={formData.agreedAmount}
-              onChange={(e) => setFormData({ ...formData, agreedAmount: e.target.value })}
               required
             />
-            <Input
-              label="Expenditure Budget Limit (₹)"
-              type="number"
-              placeholder="e.g. 210000"
-              value={formData.budgetAmount}
-              onChange={(e) => setFormData({ ...formData, budgetAmount: e.target.value })}
-              helperText="Cost limit for paints, labor, and rentals"
-              required
-            />
+            <Select
+              label="Assign Site Supervisor"
+              value={formData.supervisorId}
+              onChange={(e) => setFormData({ ...formData, supervisorId: e.target.value })}
+            >
+              <option value="">Unassigned...</option>
+              {supervisors.map((s) => (
+                <option key={s._id} value={s._id}>
+                  {s.name} ({s.role})
+                </option>
+              ))}
+            </Select>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <Input
+            label="Street Address / Site Location"
+            placeholder="e.g. 12, 10th Cross West, Thillai Nagar"
+            value={formData.street}
+            onChange={(e) => setFormData({ ...formData, street: e.target.value })}
+          />
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <Input
-              label="Target Start Date"
+              label="Commencement Date"
               type="date"
               value={formData.startDate}
               onChange={(e) => setFormData({ ...formData, startDate: e.target.value })}
               required
             />
             <Input
-              label="Expected Completion Date"
+              label="Target Completion Date"
               type="date"
               value={formData.expectedCompletionDate}
-              onChange={(e) => setFormData({ ...formData, expectedCompletionDate: e.target.value })}
+              onChange={(e) =>
+                setFormData({ ...formData, expectedCompletionDate: e.target.value })
+              }
               required
             />
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1.5">
-                Site Supervisor
-              </label>
-              <select
-                value={formData.supervisorId}
-                onChange={(e) => setFormData({ ...formData, supervisorId: e.target.value })}
-                className="w-full rounded-lg border border-slate-300 p-2 text-xs font-bold text-slate-800 bg-white"
-              >
-                <option value="">Select Supervisor...</option>
-                {supervisors.map((s) => (
-                  <option key={s._id} value={s._id}>
-                    {s.name} ({s.role})
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <Select
-              label="Priority"
-              value={formData.priority}
-              onChange={(e) => setFormData({ ...formData, priority: e.target.value })}
-              options={['Low', 'Medium', 'High', 'Urgent']}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <Input
+              label="Contract Revenue Value (₹)"
+              type="number"
+              placeholder="e.g. 180000"
+              value={formData.agreedAmount}
+              onChange={(e) => setFormData({ ...formData, agreedAmount: e.target.value })}
+              required
+            />
+            <Input
+              label="Budget Cost Ceiling (₹)"
+              type="number"
+              placeholder="e.g. 130000"
+              value={formData.budgetAmount}
+              onChange={(e) => setFormData({ ...formData, budgetAmount: e.target.value })}
+              required
             />
           </div>
 
-          <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1.5">
-              Project Notes / Special Instructions
-            </label>
-            <textarea
-              rows={3}
-              className="w-full rounded-lg border border-slate-300 p-2.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500"
-              placeholder="e.g. Scaffolding harness required. High-grade Asian Paints primer on all boundary walls..."
-              value={formData.notes}
-              onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
-            />
-          </div>
-
-          <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
-            <Button type="button" variant="outline" onClick={() => setIsModalOpen(false)}>
+          <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setIsModalOpen(false)}
+            >
               Cancel
             </Button>
-            <Button type="submit" variant="primary" isLoading={isSubmitting}>
-              Launch Project
+            <Button type="submit" variant="primary" size="sm" isLoading={isSubmitting}>
+              Create Project
             </Button>
           </div>
         </form>

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Plus, Search, Phone, Mail, MapPin, Briefcase, ArrowRight } from 'lucide-react';
+import { Plus, Phone, Mail, MapPin, Briefcase, ArrowRight, UserPlus } from 'lucide-react';
 import { customersApi } from '../services/api';
 import { useNotification } from '../context/NotificationContext';
 import { Button } from '../components/common/Button';
@@ -8,7 +8,9 @@ import { Input } from '../components/common/Input';
 import { Select } from '../components/common/Select';
 import { Modal } from '../components/common/Modal';
 import { DataTable } from '../components/common/DataTable';
-import { formatDate, TRICHY_AREAS } from '../utils/formatters';
+import { PageHeader } from '../components/common/PageHeader';
+import { FilterBar } from '../components/common/FilterBar';
+import { formatDate, formatPhone, formatINR, TRICHY_AREAS } from '../utils/formatters';
 
 export const CustomersPage = () => {
   const { addToast } = useNotification();
@@ -26,7 +28,8 @@ export const CustomersPage = () => {
     area: 'Thillai Nagar',
     street: '',
     alternatePhone: '',
-    notes: '',
+    customerType: 'Residential',
+    gstNumber: '',
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -47,11 +50,6 @@ export const CustomersPage = () => {
     fetchCustomers(1);
   }, []);
 
-  const handleSearchSubmit = (e) => {
-    e.preventDefault();
-    fetchCustomers(1);
-  };
-
   const handleCreateCustomer = async (e) => {
     e.preventDefault();
     setIsSubmitting(true);
@@ -60,16 +58,17 @@ export const CustomersPage = () => {
         name: formData.name,
         phone: formData.phone,
         email: formData.email,
-        siteAddress: {
+        alternatePhone: formData.alternatePhone,
+        customerType: formData.customerType,
+        gstNumber: formData.gstNumber,
+        address: {
           street: formData.street,
           area: formData.area,
           city: 'Trichy',
           state: 'Tamil Nadu',
         },
-        alternatePhone: formData.alternatePhone,
-        notes: formData.notes,
       });
-      addToast('Customer profile created successfully');
+      addToast('Customer profile registered successfully');
       setIsModalOpen(false);
       setFormData({
         name: '',
@@ -78,7 +77,8 @@ export const CustomersPage = () => {
         area: 'Thillai Nagar',
         street: '',
         alternatePhone: '',
-        notes: '',
+        customerType: 'Residential',
+        gstNumber: '',
       });
       fetchCustomers(1);
     } catch (err) {
@@ -90,68 +90,82 @@ export const CustomersPage = () => {
 
   const columns = [
     {
-      header: 'Customer Name',
-      render: (c) => (
+      header: 'Customer Details',
+      render: (row) => (
         <div>
           <Link
-            to={`/customers/${c._id}`}
-            className="font-bold text-slate-900 hover:text-brand-600 transition-colors"
+            to={`/customers/${row._id}`}
+            className="font-bold text-slate-900 hover:text-brand-700 transition-colors"
           >
-            {c.name}
+            {row.name}
           </Link>
-          <div className="text-xs text-slate-500 mt-0.5">
-            Registered: {formatDate(c.createdAt)}
+          <div className="text-[11px] text-slate-400 flex items-center gap-2 mt-0.5">
+            <span className="capitalize font-semibold text-slate-600">
+              {row.customerType || 'Residential'}
+            </span>
+            {row.gstNumber && <span>• GST: {row.gstNumber}</span>}
           </div>
         </div>
       ),
     },
     {
-      header: 'Contact',
-      render: (c) => (
-        <div className="text-xs">
-          <div className="font-semibold text-slate-800 flex items-center gap-1.5">
-            <Phone className="w-3.5 h-3.5 text-brand-600" />
-            <span>{c.phone}</span>
-          </div>
-          {c.email && (
-            <div className="text-slate-400 flex items-center gap-1.5 mt-0.5">
-              <Mail className="w-3.5 h-3.5 text-slate-400" />
-              <span>{c.email}</span>
+      header: 'Contact Numbers',
+      render: (row) => (
+        <div>
+          <div className="font-medium text-slate-800">{formatPhone(row.phone)}</div>
+          {row.email && (
+            <div className="text-[11px] text-slate-400 mt-0.5 truncate max-w-[180px]">
+              {row.email}
             </div>
           )}
         </div>
       ),
     },
     {
-      header: 'Site Location / Area',
-      render: (c) => (
-        <div className="text-xs text-slate-700 flex items-center gap-1.5">
-          <MapPin className="w-3.5 h-3.5 text-rose-500 shrink-0" />
-          <span>
-            {c.siteAddress?.street ? `${c.siteAddress.street}, ` : ''}
-            {c.siteAddress?.area || 'Trichy'}
-          </span>
+      header: 'Trichy Location',
+      render: (row) => (
+        <div className="flex items-center gap-1.5 text-xs text-slate-700">
+          <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+          <span>{row.address?.area || 'Trichy'}</span>
         </div>
       ),
     },
     {
-      header: 'Projects',
-      render: (c) => (
-        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-100 text-slate-800">
-          <Briefcase className="w-3.5 h-3.5 text-slate-500" />
-          <span>{c.totalProjects || 0} Projects</span>
+      header: 'Projects Count',
+      align: 'center',
+      render: (row) => (
+        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700">
+          <Briefcase className="w-3 h-3 text-slate-400" />
+          <span>{row.totalProjectsCount || 0}</span>
         </span>
       ),
     },
     {
+      header: 'Outstanding Balance',
+      align: 'right',
+      render: (row) => {
+        const bal = row.outstandingBalance || 0;
+        return (
+          <div
+            className={`font-bold text-xs ${
+              bal > 0 ? 'text-amber-700' : 'text-slate-500'
+            }`}
+          >
+            {formatINR(bal)}
+          </div>
+        );
+      },
+    },
+    {
       header: 'Action',
-      render: (c) => (
+      align: 'right',
+      render: (row) => (
         <Link
-          to={`/customers/${c._id}`}
-          className="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 inline-flex items-center gap-1"
+          to={`/customers/${row._id}`}
+          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:border-slate-300 transition-colors shadow-xs"
         >
-          <span>View Profile</span>
-          <ArrowRight className="w-3 h-3" />
+          <span>Profile</span>
+          <ArrowRight className="w-3.5 h-3.5" />
         </Link>
       ),
     },
@@ -159,123 +173,128 @@ export const CustomersPage = () => {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
-            Customer Directory
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-            Manage residential homeowners, commercial builders, and architects across Trichy
-          </p>
-        </div>
-
-        <Button variant="primary" size="sm" icon={Plus} onClick={() => setIsModalOpen(true)}>
-          New Customer
-        </Button>
-      </div>
-
-      {/* Search Bar */}
-      <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
-        <form onSubmit={handleSearchSubmit} className="flex items-center gap-2 max-w-md">
-          <Input
-            placeholder="Search by name, phone, or Trichy area..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            icon={Search}
-          />
-          <Button type="submit" variant="secondary" size="md">
-            Search
+      <PageHeader
+        title="Customer Directory"
+        subtitle="Manage client profiles, residential villa owners, commercial builders, and project histories across Trichy."
+        breadcrumbs={[{ label: 'Customers' }]}
+        actions={
+          <Button
+            variant="primary"
+            size="sm"
+            icon={Plus}
+            onClick={() => setIsModalOpen(true)}
+          >
+            Add Customer
           </Button>
-        </form>
-      </div>
+        }
+      />
 
-      {/* Table */}
+      <FilterBar
+        search={search}
+        onSearchChange={(val) => {
+          setSearch(val);
+          if (val === '') fetchCustomers(1);
+        }}
+        searchPlaceholder="Search customer name, phone, or area..."
+        onReset={() => {
+          setSearch('');
+          fetchCustomers(1);
+        }}
+      />
+
       <DataTable
         columns={columns}
         data={customers}
         isLoading={isLoading}
+        emptyMessage="No customer records found"
+        emptySubtext="Register your first customer profile using the button above."
         pagination={pagination}
-        onPageChange={(p) => fetchCustomers(p)}
-        emptyMessage="No customers found."
+        onPageChange={(page) => fetchCustomers(page)}
       />
 
       {/* New Customer Modal */}
       <Modal
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
+        maxWidth="max-w-lg"
         title="Add New Customer Profile"
-        subtitle="Record contact information and default site address in Trichy"
+        subtitle="Create a verified client record for billing and project management"
       >
         <form onSubmit={handleCreateCustomer} className="space-y-4">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <Input
+            label="Customer / Business Name"
+            placeholder="e.g. S. Murugan or Annamalai Builders"
+            value={formData.name}
+            onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+            required
+          />
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <Input
-              label="Customer Full Name"
-              placeholder="e.g. A. Meenakshi Sundaram"
-              value={formData.name}
-              onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-              required
-            />
-            <Input
-              label="Primary Phone Number"
+              label="Primary Phone"
               placeholder="+91 98424 xxxxx"
               value={formData.phone}
               onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
               required
             />
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Input
-              label="Email Address"
-              type="email"
-              placeholder="customer@gmail.com"
-              value={formData.email}
-              onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-            />
-            <Input
-              label="Alternate Contact Phone"
-              placeholder="+91 xxxxx xxxxx"
+              label="Alternate Phone (Optional)"
+              placeholder="+91 98424 xxxxx"
               value={formData.alternatePhone}
               onChange={(e) => setFormData({ ...formData, alternatePhone: e.target.value })}
             />
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <Input
+              label="Billing Email"
+              type="email"
+              placeholder="billing@example.com"
+              value={formData.email}
+              onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+            />
             <Select
-              label="Trichy Site Area"
+              label="Customer Segment"
+              value={formData.customerType}
+              onChange={(e) => setFormData({ ...formData, customerType: e.target.value })}
+              options={['Residential', 'Commercial', 'Builder', 'Institutional']}
+            />
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <Select
+              label="Trichy Area"
               value={formData.area}
               onChange={(e) => setFormData({ ...formData, area: e.target.value })}
               options={TRICHY_AREAS}
               required
             />
             <Input
-              label="Street Address / House No."
-              placeholder="e.g. 22, Sannathi Street"
-              value={formData.street}
-              onChange={(e) => setFormData({ ...formData, street: e.target.value })}
+              label="GST Number (Optional)"
+              placeholder="e.g. 33AAAAA0000A1Z5"
+              value={formData.gstNumber}
+              onChange={(e) => setFormData({ ...formData, gstNumber: e.target.value })}
             />
           </div>
 
-          <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1.5">
-              Customer Notes / Background
-            </label>
-            <textarea
-              rows={3}
-              className="w-full rounded-lg border border-slate-300 p-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500"
-              placeholder="e.g. Referred by Dr. Ranganathan. Owns property in Srirangam and farmhouse in Vayalur..."
-              value={formData.notes}
-              onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
-            />
-          </div>
+          <Input
+            label="Street Address / Site Location"
+            placeholder="e.g. 21, Anna Nagar Main Road"
+            value={formData.street}
+            onChange={(e) => setFormData({ ...formData, street: e.target.value })}
+          />
 
-          <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
-            <Button type="button" variant="outline" onClick={() => setIsModalOpen(false)}>
+          <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setIsModalOpen(false)}
+            >
               Cancel
             </Button>
-            <Button type="submit" variant="primary" isLoading={isSubmitting}>
-              Save Customer
+            <Button type="submit" variant="primary" size="sm" isLoading={isSubmitting}>
+              Create Customer
             </Button>
           </div>
         </form>

@@ -16,7 +16,8 @@ import { Input } from '../components/common/Input';
 import { Select } from '../components/common/Select';
 import { Modal } from '../components/common/Modal';
 import { DataTable } from '../components/common/DataTable';
-import { formatDate } from '../utils/formatters';
+import { PageHeader } from '../components/common/PageHeader';
+import { formatDate, formatPhone } from '../utils/formatters';
 
 export const UsersPage = () => {
   const { addToast } = useNotification();
@@ -55,7 +56,7 @@ export const UsersPage = () => {
     setIsSubmitting(true);
     try {
       await authApi.createUser(formData);
-      addToast(`User account for ${formData.name} created successfully`);
+      addToast(`Staff account for ${formData.name} created successfully`);
       setIsModalOpen(false);
       setFormData({
         name: '',
@@ -72,176 +73,158 @@ export const UsersPage = () => {
     }
   };
 
-  const handleToggleStatus = async (user) => {
-    const newStatus = user.status === 'active' ? 'inactive' : 'active';
-    try {
-      await authApi.updateUser(user._id, { status: newStatus });
-      addToast(`Account marked as ${newStatus}`);
-      fetchUsers();
-    } catch (err) {
-      addToast(err.message || 'Failed to update user status', 'error');
-    }
-  };
-
   const columns = [
     {
-      header: 'User Name',
+      header: 'Staff Member',
       render: (u) => (
         <div>
-          <span className="font-bold text-slate-900 block">{u.name}</span>
-          <span className="text-xs text-slate-400">{u.email}</span>
+          <div className="font-bold text-slate-900">{u.name}</div>
+          <div className="text-[11px] text-slate-400 mt-0.5">{u.email}</div>
         </div>
       ),
     },
     {
-      header: 'Role / Access',
+      header: 'Role & Authorization',
+      render: (u) => {
+        const roleStyles = {
+          owner: 'bg-brand-50 text-brand-800 border-brand-200/80',
+          supervisor: 'bg-sky-50 text-sky-800 border-sky-200/80',
+          accountant: 'bg-amber-50 text-amber-800 border-amber-200/80',
+          worker: 'bg-slate-100 text-slate-700 border-slate-200',
+        };
+        return (
+          <span
+            className={`px-2.5 py-0.5 rounded-full text-xs font-semibold border capitalize ${
+              roleStyles[u.role] || 'bg-slate-100 text-slate-700'
+            }`}
+          >
+            {u.role}
+          </span>
+        );
+      },
+    },
+    {
+      header: 'Contact Phone',
       render: (u) => (
-        <span
-          className={`px-2.5 py-1 rounded-lg text-xs font-bold capitalize ${
-            u.role === 'owner'
-              ? 'bg-brand-50 text-brand-900 border border-brand-200'
-              : u.role === 'supervisor'
-              ? 'bg-sky-50 text-sky-800 border border-sky-200'
-              : u.role === 'accountant'
-              ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
-              : 'bg-slate-100 text-slate-700'
-          }`}
-        >
-          {u.role}
+        <span className="text-slate-700 text-xs font-medium">
+          {formatPhone(u.phone)}
         </span>
       ),
     },
     {
-      header: 'Phone',
-      accessor: 'phone',
-      cellClassName: 'text-xs text-slate-700',
-    },
-    {
-      header: 'Status',
+      header: 'Account Status',
+      align: 'center',
       render: (u) => (
         <span
-          className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-            u.status === 'active'
-              ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+          className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+            u.isActive !== false
+              ? 'bg-emerald-50 text-emerald-700 border border-emerald-200/70'
               : 'bg-rose-50 text-rose-700 border border-rose-200'
           }`}
         >
-          {u.status}
+          {u.isActive !== false ? 'Active' : 'Disabled'}
         </span>
       ),
     },
     {
-      header: 'Last Login',
+      header: 'Joined On',
       render: (u) => (
-        <span className="text-xs text-slate-500">
-          {u.lastLogin ? formatDate(u.lastLogin) : 'Never'}
-        </span>
-      ),
-    },
-    {
-      header: 'Actions',
-      render: (u) => (
-        <div>
-          {u.role !== 'owner' && (
-            <button
-              onClick={() => handleToggleStatus(u)}
-              className="text-xs font-semibold text-slate-600 hover:text-slate-900 underline"
-            >
-              {u.status === 'active' ? 'Deactivate' : 'Activate'}
-            </button>
-          )}
-        </div>
+        <span className="text-slate-600 text-xs">{formatDate(u.createdAt)}</span>
       ),
     },
   ];
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
-            User Accounts & Role Permissions
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-            Administer system access for supervisors, accountants, site workers, and master contractors
-          </p>
-        </div>
+      <PageHeader
+        title="Staff & Role-Based Access Management"
+        subtitle="Configure system accounts, assign supervisor roles, and manage permission access for Trichy Royal Painting personnel."
+        breadcrumbs={[{ label: 'Users & Roles' }]}
+        actions={
+          <Button
+            variant="primary"
+            size="sm"
+            icon={Plus}
+            onClick={() => setIsModalOpen(true)}
+          >
+            Create Staff Account
+          </Button>
+        }
+      />
 
-        <Button variant="primary" size="sm" icon={Plus} onClick={() => setIsModalOpen(true)}>
-          Create User Account
-        </Button>
-      </div>
-
-      {/* Table */}
       <DataTable
         columns={columns}
         data={users}
         isLoading={isLoading}
-        emptyMessage="No users found."
+        emptyMessage="No staff accounts found"
       />
 
       {/* Create User Modal */}
       <Modal
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
-        title="Create New System User"
-        subtitle="Assign role-based access for supervisors, accountants, or crew"
+        maxWidth="max-w-md"
+        title="Create Staff Account"
+        subtitle="Assign role permissions and login credentials"
       >
         <form onSubmit={handleCreateUser} className="space-y-4">
           <Input
             label="Full Name"
-            placeholder="e.g. Selvamani Rajendran"
+            placeholder="e.g. S. Saravanan"
             value={formData.name}
             onChange={(e) => setFormData({ ...formData, name: e.target.value })}
             required
           />
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <Input
-              label="Email Address"
-              type="email"
-              placeholder="user@trichypainting.in"
-              value={formData.email}
-              onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-              required
-            />
-            <Input
-              label="Contact Phone"
-              placeholder="+91 94431 xxxxx"
-              value={formData.phone}
-              onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-            />
-          </div>
+          <Input
+            label="Email Address (Login Username)"
+            type="email"
+            placeholder="supervisor@trichypainting.in"
+            value={formData.email}
+            onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+            required
+          />
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <Input
+            label="Initial Password"
+            type="password"
+            placeholder="••••••••"
+            value={formData.password}
+            onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+            required
+          />
+
+          <div className="grid grid-cols-2 gap-3">
             <Select
               label="System Role"
               value={formData.role}
               onChange={(e) => setFormData({ ...formData, role: e.target.value })}
               options={[
-                { value: 'supervisor', label: 'Site Supervisor' },
-                { value: 'accountant', label: 'Accountant' },
-                { value: 'worker', label: 'Worker' },
-                { value: 'owner', label: 'Owner / Administrator' },
+                { label: 'Site Supervisor', value: 'supervisor' },
+                { label: 'Accountant', value: 'accountant' },
+                { label: 'Field Worker', value: 'worker' },
+                { label: 'Business Owner', value: 'owner' },
               ]}
               required
             />
             <Input
-              label="Temporary Password"
-              type="password"
-              placeholder="Min 6 characters"
-              value={formData.password}
-              onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-              required
+              label="Contact Phone"
+              placeholder="+91 98424 xxxxx"
+              value={formData.phone}
+              onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
             />
           </div>
 
-          <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
-            <Button type="button" variant="outline" onClick={() => setIsModalOpen(false)}>
+          <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setIsModalOpen(false)}
+            >
               Cancel
             </Button>
-            <Button type="submit" variant="primary" isLoading={isSubmitting}>
+            <Button type="submit" variant="primary" size="sm" isLoading={isSubmitting}>
               Create User
             </Button>
           </div>

@@ -10,17 +10,21 @@ import {
   ArrowRight,
   HardHat,
   Filter,
+  Check,
 } from 'lucide-react';
 import { attendanceApi, workersApi, projectsApi } from '../services/api';
 import { useNotification } from '../context/NotificationContext';
 import { Button } from '../components/common/Button';
 import { Input } from '../components/common/Input';
+import { Select } from '../components/common/Select';
+import { PageHeader } from '../components/common/PageHeader';
+import { Tabs } from '../components/common/Tabs';
 import { LoadingSpinner } from '../components/common/LoadingSpinner';
 import { formatINR } from '../utils/formatters';
 
 export const AttendancePage = () => {
   const { addToast } = useNotification();
-  const [activeTab, setActiveTab] = useState('daily'); // 'daily' or 'monthly'
+  const [activeTab, setActiveTab] = useState('daily'); // 'daily' | 'monthly'
 
   // Daily Logger State
   const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
@@ -67,8 +71,8 @@ export const AttendancePage = () => {
         map[w._id] = {
           workerId: w._id,
           name: w.name,
-          trade: w.trade,
-          dailyWage: w.dailyWage,
+          trade: w.trade || w.skillCategory,
+          dailyWage: w.dailyWage || w.dailyWageRate,
           status: existing ? existing.status : 'Present',
           projectId: existing?.projectId?._id || existing?.projectId || '',
           checkInTime: existing?.checkInTime || '08:30 AM',
@@ -100,7 +104,7 @@ export const AttendancePage = () => {
       });
       setMonthlyData(res.data);
     } catch (err) {
-      addToast(err.message || 'Failed to load monthly payroll matrix', 'error');
+      addToast(err.message || 'Failed to load monthly wage summary', 'error');
     } finally {
       setIsLoadingMonthly(false);
     }
@@ -138,7 +142,7 @@ export const AttendancePage = () => {
         date: selectedDate,
         entries,
       });
-      addToast(`Attendance saved for ${entries.length} workers on ${selectedDate}`);
+      addToast(`Attendance muster saved for ${entries.length} workers on ${selectedDate}`);
       loadDailyAttendance();
     } catch (err) {
       addToast(err.message || 'Failed to save attendance', 'error');
@@ -147,7 +151,6 @@ export const AttendancePage = () => {
     }
   };
 
-  // Quick helper to mark all workers present
   const handleMarkAll = (status) => {
     setRoster((prev) => {
       const updated = { ...prev };
@@ -160,177 +163,167 @@ export const AttendancePage = () => {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
-            Workforce Attendance & Wage Ledger
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-            Record daily site check-ins and review calculated monthly wage obligations
-          </p>
-        </div>
+      <PageHeader
+        title="Workforce Attendance & Wage Ledger"
+        subtitle="Manage daily site check-in muster rolls, deploy painters to active sites, and calculate monthly wage totals."
+        breadcrumbs={[{ label: 'Attendance' }]}
+        actions={
+          <div className="flex items-center gap-2">
+            {activeTab === 'daily' && (
+              <Button
+                variant="primary"
+                size="sm"
+                icon={Save}
+                isLoading={isSavingDaily}
+                onClick={handleSaveDailyAttendance}
+              >
+                Save Daily Muster
+              </Button>
+            )}
+          </div>
+        }
+      />
 
-        {/* Tab switch */}
-        <div className="flex items-center bg-white border border-slate-200 rounded-xl p-1 shadow-xs">
-          <button
-            onClick={() => setActiveTab('daily')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors ${
-              activeTab === 'daily' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            <Clock className="w-4 h-4" />
-            <span>Daily Roll Call</span>
-          </button>
-          <button
-            onClick={() => setActiveTab('monthly')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors ${
-              activeTab === 'monthly' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            <Coins className="w-4 h-4" />
-            <span>Monthly Wage Matrix</span>
-          </button>
-        </div>
-      </div>
+      {/* Tabs Switch */}
+      <Tabs
+        tabs={[
+          { id: 'daily', label: 'Daily Muster Roll Logger', icon: Calendar },
+          { id: 'monthly', label: 'Monthly Wage & Payroll Matrix', icon: Coins },
+        ]}
+        activeTab={activeTab}
+        onChange={setActiveTab}
+      />
 
-      {/* TAB 1: DAILY ROLL CALL */}
+      {/* Tab 1: Daily Muster Logger */}
       {activeTab === 'daily' && (
         <div className="space-y-4">
           {/* Controls Bar */}
-          <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <span className="text-xs font-bold text-slate-700">Attendance Date:</span>
-              <Input
+          <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <label className="text-xs font-bold text-slate-700">Muster Date:</label>
+              <input
                 type="date"
                 value={selectedDate}
                 onChange={(e) => setSelectedDate(e.target.value)}
-                className="w-44"
+                className="text-xs rounded-xl border border-slate-200 py-1.5 px-3 bg-slate-50 focus:bg-white text-slate-900 font-semibold focus:outline-none focus:ring-2 focus:ring-brand-500/20"
               />
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs text-slate-500">Quick set:</span>
+            {/* Quick Batch Marking Actions */}
+            <div className="flex items-center gap-1.5">
+              <span className="text-[11px] text-slate-400 font-medium mr-1">Quick Mark All:</span>
               <button
                 type="button"
                 onClick={() => handleMarkAll('Present')}
-                className="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold text-xs hover:bg-emerald-100"
+                className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 transition-colors"
               >
                 All Present
               </button>
               <button
                 type="button"
+                onClick={() => handleMarkAll('Half Day')}
+                className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-amber-50 text-amber-700 hover:bg-amber-100 border border-amber-200 transition-colors"
+              >
+                All Half Day
+              </button>
+              <button
+                type="button"
                 onClick={() => handleMarkAll('Absent')}
-                className="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-800 border border-rose-200 font-bold text-xs hover:bg-rose-100"
+                className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200 transition-colors"
               >
                 All Absent
               </button>
-
-              <Button
-                variant="primary"
-                size="sm"
-                icon={Save}
-                onClick={handleSaveDailyAttendance}
-                isLoading={isSavingDaily}
-              >
-                Save Attendance Roster
-              </Button>
             </div>
           </div>
 
-          {/* Roster Table */}
+          {/* Daily Muster Roll Table */}
           {isLoadingDaily ? (
-            <LoadingSpinner label="Loading roster..." size="md" />
+            <LoadingSpinner label="Loading muster records for selected date..." size="md" className="py-12" />
           ) : (
-            <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+            <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
               <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs">
-                  <thead className="bg-slate-50 border-b text-slate-700 font-bold uppercase tracking-wider">
+                <table className="w-full text-left text-xs border-collapse">
+                  <thead className="bg-slate-50/80 border-b border-slate-200/80 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
                     <tr>
-                      <th className="p-3.5">Worker Name & Skill</th>
-                      <th className="p-3.5">Assigned Site / Project</th>
-                      <th className="p-3.5">Attendance Status</th>
-                      <th className="p-3.5">In / Out Time</th>
-                      <th className="p-3.5">Notes</th>
+                      <th className="px-5 py-3">Worker / Trade</th>
+                      <th className="px-4 py-3 min-w-[200px]">Assigned Site</th>
+                      <th className="px-4 py-3">Status</th>
+                      <th className="px-3 py-3 text-right">Daily Rate</th>
+                      <th className="px-3 py-3 text-right">Today's Pay</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {Object.values(roster).map((r) => (
-                      <tr key={r.workerId} className="hover:bg-slate-50/60">
-                        <td className="p-3.5">
-                          <span className="font-bold text-slate-900 text-sm block">{r.name}</span>
-                          <span className="text-slate-500 text-[11px]">{r.trade} • {formatINR(r.dailyWage)}/day</span>
-                        </td>
+                  <tbody className="divide-y divide-slate-100 font-normal">
+                    {workers.map((worker) => {
+                      const row = roster[worker._id] || {};
+                      const dailyWage = row.dailyWage || 900;
+                      let calculated = dailyWage;
+                      if (row.status === 'Half Day') calculated = dailyWage * 0.5;
+                      if (row.status === 'Absent') calculated = 0;
 
-                        <td className="p-3.5">
-                          <select
-                            value={r.projectId}
-                            onChange={(e) => handleRosterChange(r.workerId, 'projectId', e.target.value)}
-                            className="rounded-lg border border-slate-300 p-2 text-xs font-semibold text-slate-800 bg-white min-w-[200px]"
-                          >
-                            <option value="">Central Godown / Standby</option>
-                            {projects.map((p) => (
-                              <option key={p._id} value={p._id}>
-                                {p.title} ({p.siteAddress?.area || 'Trichy'})
-                              </option>
-                            ))}
-                          </select>
-                        </td>
+                      return (
+                        <tr key={worker._id} className="hover:bg-slate-50/50">
+                          <td className="px-5 py-3">
+                            <div className="font-bold text-slate-900">{worker.name}</div>
+                            <div className="text-[11px] text-slate-400 mt-0.5">
+                              {worker.trade || worker.skillCategory || 'Painter'}
+                            </div>
+                          </td>
 
-                        <td className="p-3.5">
-                          <div className="flex items-center gap-1.5">
-                            {['Present', 'Half Day', 'Absent', 'Leave'].map((st) => (
-                              <button
-                                key={st}
-                                type="button"
-                                onClick={() => handleRosterChange(r.workerId, 'status', st)}
-                                className={`px-2.5 py-1 rounded-lg text-xs font-bold border transition-colors ${
-                                  r.status === st
-                                    ? st === 'Present'
-                                      ? 'bg-emerald-600 text-white border-emerald-600'
-                                      : st === 'Half Day'
-                                      ? 'bg-amber-500 text-white border-amber-500'
-                                      : 'bg-rose-600 text-white border-rose-600'
-                                    : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'
-                                }`}
-                              >
-                                {st}
-                              </button>
-                            ))}
-                          </div>
-                        </td>
+                          <td className="px-4 py-3">
+                            <select
+                              value={row.projectId || ''}
+                              onChange={(e) =>
+                                handleRosterChange(worker._id, 'projectId', e.target.value)
+                              }
+                              className="w-full text-xs rounded-xl border border-slate-200 py-1 px-2.5 bg-white text-slate-800 focus:outline-none focus:ring-1 focus:ring-brand-500"
+                            >
+                              <option value="">Central Godown / Unassigned</option>
+                              {projects.map((p) => (
+                                <option key={p._id} value={p._id}>
+                                  {p.title} ({p.siteAddress?.area || 'Trichy'})
+                                </option>
+                              ))}
+                            </select>
+                          </td>
 
-                        <td className="p-3.5">
-                          <div className="flex items-center gap-1">
-                            <input
-                              type="text"
-                              value={r.checkInTime}
-                              onChange={(e) => handleRosterChange(r.workerId, 'checkInTime', e.target.value)}
-                              className="w-20 rounded border border-slate-200 p-1 text-[11px] text-center"
-                              placeholder="08:30 AM"
-                            />
-                            <span className="text-slate-400">-</span>
-                            <input
-                              type="text"
-                              value={r.checkOutTime}
-                              onChange={(e) => handleRosterChange(r.workerId, 'checkOutTime', e.target.value)}
-                              className="w-20 rounded border border-slate-200 p-1 text-[11px] text-center"
-                              placeholder="05:30 PM"
-                            />
-                          </div>
-                        </td>
+                          <td className="px-4 py-3 whitespace-nowrap">
+                            <div className="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-0.5">
+                              {['Present', 'Half Day', 'Absent'].map((stg) => {
+                                const isCurrent = row.status === stg;
+                                return (
+                                  <button
+                                    key={stg}
+                                    type="button"
+                                    onClick={() =>
+                                      handleRosterChange(worker._id, 'status', stg)
+                                    }
+                                    className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all ${
+                                      isCurrent
+                                        ? stg === 'Present'
+                                          ? 'bg-emerald-600 text-white shadow-xs'
+                                          : stg === 'Half Day'
+                                          ? 'bg-amber-600 text-white shadow-xs'
+                                          : 'bg-rose-600 text-white shadow-xs'
+                                        : 'text-slate-600 hover:text-slate-900'
+                                    }`}
+                                  >
+                                    {stg}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </td>
 
-                        <td className="p-3.5">
-                          <input
-                            type="text"
-                            value={r.notes}
-                            onChange={(e) => handleRosterChange(r.workerId, 'notes', e.target.value)}
-                            className="w-full rounded border border-slate-200 p-1.5 text-xs text-slate-700"
-                            placeholder="Optional notes..."
-                          />
-                        </td>
-                      </tr>
-                    ))}
+                          <td className="px-3 py-3 text-right text-slate-600">
+                            {formatINR(dailyWage)}
+                          </td>
+
+                          <td className="px-3 py-3 text-right font-bold text-slate-900">
+                            {formatINR(calculated)}
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
@@ -339,21 +332,20 @@ export const AttendancePage = () => {
         </div>
       )}
 
-      {/* TAB 2: MONTHLY WAGE & PAYROLL MATRIX */}
+      {/* Tab 2: Monthly Wage & Payroll Matrix */}
       {activeTab === 'monthly' && (
         <div className="space-y-4">
-          {/* Month / Year Filters */}
-          <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex items-center justify-between gap-4">
+          <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-xs flex items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <span className="text-xs font-bold text-slate-700">Select Month & Year:</span>
+              <label className="text-xs font-bold text-slate-700">Select Month:</label>
               <select
                 value={selectedMonth}
                 onChange={(e) => setSelectedMonth(Number(e.target.value))}
-                className="rounded-lg border border-slate-300 p-2 text-xs font-bold text-slate-800 bg-white"
+                className="text-xs rounded-xl border border-slate-200 py-1.5 px-3 bg-white text-slate-800"
               >
                 {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
                   <option key={m} value={m}>
-                    {new Date(2000, m - 1).toLocaleString('default', { month: 'long' })}
+                    {new Date(2026, m - 1).toLocaleString('default', { month: 'long' })}
                   </option>
                 ))}
               </select>
@@ -361,68 +353,63 @@ export const AttendancePage = () => {
               <select
                 value={selectedYear}
                 onChange={(e) => setSelectedYear(Number(e.target.value))}
-                className="rounded-lg border border-slate-300 p-2 text-xs font-bold text-slate-800 bg-white"
+                className="text-xs rounded-xl border border-slate-200 py-1.5 px-3 bg-white text-slate-800"
               >
-                {[2025, 2026, 2027].map((y) => (
-                  <option key={y} value={y}>
-                    {y}
-                  </option>
-                ))}
+                <option value={2026}>2026</option>
+                <option value={2025}>2025</option>
               </select>
             </div>
 
             {monthlyData && (
-              <div className="text-right">
-                <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">
-                  Total Monthly Payroll Obligation
-                </span>
-                <span className="text-xl font-black text-brand-600">
-                  {formatINR(monthlyData.summary?.reduce((sum, w) => sum + w.totalWage, 0) || 0)}
+              <div className="text-xs font-bold text-slate-700">
+                Total Month Labor Obligation:{' '}
+                <span className="text-brand-800 text-sm">
+                  {formatINR(monthlyData.totalLaborCost || 0)}
                 </span>
               </div>
             )}
           </div>
 
-          {/* Matrix Table */}
           {isLoadingMonthly ? (
-            <LoadingSpinner label="Calculating monthly wage statements..." size="md" />
+            <LoadingSpinner label="Calculating monthly wage totals..." size="md" className="py-12" />
+          ) : !monthlyData || (monthlyData.workerSummaries || []).length === 0 ? (
+            <div className="bg-white rounded-2xl p-8 border border-slate-200 text-center text-xs text-slate-400">
+              No attendance data recorded for this month.
+            </div>
           ) : (
-            <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs">
-                  <thead className="bg-slate-50 border-b text-slate-700 font-bold uppercase tracking-wider">
-                    <tr>
-                      <th className="p-3.5">Worker</th>
-                      <th className="p-3.5">Daily Rate</th>
-                      <th className="p-3.5 text-center">Present Days</th>
-                      <th className="p-3.5 text-center">Half Days</th>
-                      <th className="p-3.5 text-center">Absent Days</th>
-                      <th className="p-3.5 text-center">Effective Days</th>
-                      <th className="p-3.5 text-right font-black">Total Wages Payable</th>
+            <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-slate-50 border-b border-slate-200 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+                  <tr>
+                    <th className="px-5 py-3">Worker Name</th>
+                    <th className="px-4 py-3">Trade Grade</th>
+                    <th className="px-3 py-3 text-center">Days Present</th>
+                    <th className="px-3 py-3 text-center">Half Days</th>
+                    <th className="px-3 py-3 text-right">Base Wage Rate</th>
+                    <th className="px-4 py-3 text-right">Total Wages Earned</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {monthlyData.workerSummaries.map((w, idx) => (
+                    <tr key={idx} className="hover:bg-slate-50/50">
+                      <td className="px-5 py-3 font-bold text-slate-900">{w.name}</td>
+                      <td className="px-4 py-3 text-slate-600">{w.trade}</td>
+                      <td className="px-3 py-3 text-center font-semibold text-emerald-700">
+                        {w.daysPresent || 0}
+                      </td>
+                      <td className="px-3 py-3 text-center font-semibold text-amber-700">
+                        {w.halfDays || 0}
+                      </td>
+                      <td className="px-3 py-3 text-right text-slate-600">
+                        {formatINR(w.dailyWage)}
+                      </td>
+                      <td className="px-4 py-3 text-right font-bold text-slate-900 text-sm">
+                        {formatINR(w.totalEarned)}
+                      </td>
                     </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {monthlyData?.summary?.map((w) => (
-                      <tr key={w.id} className="hover:bg-slate-50">
-                        <td className="p-3.5">
-                          <span className="font-bold text-slate-900 block">{w.name}</span>
-                          <span className="text-[11px] text-slate-500">{w.trade} ({w.workerId})</span>
-                        </td>
-                        <td className="p-3.5 font-semibold text-slate-700">{formatINR(w.dailyWage)}</td>
-                        <td className="p-3.5 text-center font-bold text-emerald-700">{w.presentCount}</td>
-                        <td className="p-3.5 text-center font-bold text-amber-700">{w.halfDayCount}</td>
-                        <td className="p-3.5 text-center font-bold text-rose-700">{w.absentCount}</td>
-                        <td className="p-3.5 text-center font-extrabold text-slate-900 bg-slate-50/70">
-                          {w.effectiveDays}
-                        </td>
-                        <td className="p-3.5 text-right font-black text-sm text-slate-950">
-                          {formatINR(w.totalWage)}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                  ))}
+                </tbody>
+              </table>
             </div>
           )}
         </div>

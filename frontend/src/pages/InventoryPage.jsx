@@ -2,13 +2,13 @@ import React, { useState, useEffect } from 'react';
 import {
   Package,
   Plus,
-  Search,
   AlertTriangle,
   ArrowDownLeft,
   ArrowUpRight,
   RefreshCw,
   Building2,
   FileSpreadsheet,
+  CheckCircle2,
 } from 'lucide-react';
 import { inventoryApi, projectsApi } from '../services/api';
 import { useNotification } from '../context/NotificationContext';
@@ -17,20 +17,19 @@ import { Input } from '../components/common/Input';
 import { Select } from '../components/common/Select';
 import { Modal } from '../components/common/Modal';
 import { DataTable } from '../components/common/DataTable';
+import { PageHeader } from '../components/common/PageHeader';
+import { FilterBar } from '../components/common/FilterBar';
 import { formatINR } from '../utils/formatters';
 
 const CATEGORIES = [
-  'Paint',
+  'Interior Paint',
+  'Exterior Paint',
   'Primer',
   'Wall Putty',
   'Enamel & Luster',
-  'Distemper',
   'Wood Polish & Varnish',
-  'Brushes & Rollers',
-  'Sandpaper & Abrasives',
-  'Protective Equipment',
+  'Tools & Accessories',
   'Consumables & Solvents',
-  'Scaffolding & Tools',
 ];
 
 const BRANDS = [
@@ -38,20 +37,18 @@ const BRANDS = [
   'Berger Paints',
   'Dulux',
   'Nerolac',
-  'Birla Opus',
+  'Birla White',
   'Dr. Fixit',
   'MRF Vapocure',
-  '3M',
   'Other',
 ];
 
-const UNITS = ['Liters', 'Kilograms', 'Pieces', 'Rolls', 'Packets', 'Sheets', 'Sets'];
+const UNITS = ['Liters', 'Kilograms', 'Pieces', 'Rolls', 'Packets', 'Boxes'];
 
 export const InventoryPage = () => {
   const { addToast } = useNotification();
 
   const [materials, setMaterials] = useState([]);
-  const [suppliers, setSuppliers] = useState([]);
   const [projects, setProjects] = useState([]);
   const [pagination, setPagination] = useState({ page: 1, limit: 30, total: 0 });
   const [isLoading, setIsLoading] = useState(true);
@@ -59,34 +56,31 @@ export const InventoryPage = () => {
   // Filters
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('');
-  const [brandFilter, setBrandFilter] = useState('');
   const [lowStockOnly, setLowStockOnly] = useState(false);
 
-  // Modal 1: Register Material
-  const [isMaterialModalOpen, setIsMaterialModalOpen] = useState(false);
+  // Modals
+  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [isIssueModalOpen, setIsIssueModalOpen] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // Add material form
   const [materialForm, setMaterialForm] = useState({
     name: '',
-    sku: '',
-    category: 'Paint',
+    category: 'Interior Paint',
     brand: 'Asian Paints',
     unit: 'Liters',
     currentStock: '20',
     reorderLevel: '10',
-    purchasePrice: '400',
-    storageLocation: 'Trichy Central Godown',
+    unitCost: '340',
   });
 
-  // Modal 2: Stock Movement
-  const [isMovementModalOpen, setIsMovementModalOpen] = useState(false);
-  const [selectedMaterial, setSelectedMaterial] = useState(null);
-  const [movementForm, setMovementForm] = useState({
-    movementType: 'Purchase',
-    quantity: '10',
-    unitPrice: '',
+  // Issue stock form
+  const [issueForm, setIssueForm] = useState({
+    materialId: '',
     projectId: '',
+    quantity: '5',
     notes: '',
   });
-  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const fetchMaterials = async (page = 1) => {
     setIsLoading(true);
@@ -96,26 +90,21 @@ export const InventoryPage = () => {
         limit: 30,
         search,
         category: categoryFilter,
-        brand: brandFilter,
         lowStockOnly,
       });
       setMaterials(res.data || []);
       setPagination(res.pagination || { page: 1, limit: 30, total: 0 });
     } catch (err) {
-      addToast(err.message || 'Failed to load materials', 'error');
+      addToast(err.message || 'Failed to load materials inventory', 'error');
     } finally {
       setIsLoading(false);
     }
   };
 
-  const loadDependencies = async () => {
+  const loadProjects = async () => {
     try {
-      const [sRes, pRes] = await Promise.all([
-        inventoryApi.listSuppliers().catch(() => ({ data: [] })),
-        projectsApi.list({ limit: 100 }).catch(() => ({ data: [] })),
-      ]);
-      setSuppliers(sRes.data || []);
-      setProjects(pRes.data || []);
+      const res = await projectsApi.list({ limit: 100, status: 'In Progress' });
+      setProjects(res.data || []);
     } catch (err) {
       console.error(err);
     }
@@ -123,21 +112,34 @@ export const InventoryPage = () => {
 
   useEffect(() => {
     fetchMaterials(1);
-    loadDependencies();
-  }, [categoryFilter, brandFilter, lowStockOnly]);
+    loadProjects();
+  }, [categoryFilter, lowStockOnly]);
 
   const handleCreateMaterial = async (e) => {
     e.preventDefault();
     setIsSubmitting(true);
     try {
       await inventoryApi.createMaterial({
-        ...materialForm,
+        name: materialForm.name,
+        category: materialForm.category,
+        brand: materialForm.brand,
+        unit: materialForm.unit,
         currentStock: Number(materialForm.currentStock) || 0,
         reorderLevel: Number(materialForm.reorderLevel) || 10,
-        purchasePrice: Number(materialForm.purchasePrice) || 0,
+        unitCost: Number(materialForm.unitCost) || 0,
       });
-      addToast('Material item added to godown catalog');
-      setIsMaterialModalOpen(false);
+
+      addToast('Material item added to Central Godown');
+      setIsAddModalOpen(false);
+      setMaterialForm({
+        name: '',
+        category: 'Interior Paint',
+        brand: 'Asian Paints',
+        unit: 'Liters',
+        currentStock: '20',
+        reorderLevel: '10',
+        unitCost: '340',
+      });
       fetchMaterials(1);
     } catch (err) {
       addToast(err.message || 'Failed to add material', 'error');
@@ -146,38 +148,28 @@ export const InventoryPage = () => {
     }
   };
 
-  const handleOpenMovementModal = (mat) => {
-    setSelectedMaterial(mat);
-    setMovementForm({
-      movementType: 'Issue to Project',
-      quantity: '5',
-      unitPrice: mat.purchasePrice,
-      projectId: '',
-      notes: '',
-    });
-    setIsMovementModalOpen(true);
-  };
-
-  const handleSaveMovement = async (e) => {
+  const handleIssueStock = async (e) => {
     e.preventDefault();
-    if (!selectedMaterial) return;
+    if (!issueForm.materialId || !issueForm.projectId) {
+      addToast('Please select both material and project site', 'warning');
+      return;
+    }
 
     setIsSubmitting(true);
     try {
-      await inventoryApi.recordMovement({
-        materialId: selectedMaterial._id,
-        movementType: movementForm.movementType,
-        quantity: Number(movementForm.quantity),
-        unitPrice: Number(movementForm.unitPrice) || selectedMaterial.purchasePrice,
-        projectId: movementForm.projectId || undefined,
-        notes: movementForm.notes,
+      await inventoryApi.issueToSite({
+        materialId: issueForm.materialId,
+        projectId: issueForm.projectId,
+        quantity: Number(issueForm.quantity) || 1,
+        notes: issueForm.notes,
       });
 
-      addToast(`Stock ledger updated for ${selectedMaterial.name}`);
-      setIsMovementModalOpen(false);
-      fetchMaterials(pagination.page);
+      addToast('Paint & materials successfully dispatched to site');
+      setIsIssueModalOpen(false);
+      setIssueForm({ materialId: '', projectId: '', quantity: '5', notes: '' });
+      fetchMaterials(1);
     } catch (err) {
-      addToast(err.message || 'Failed to record movement', 'error');
+      addToast(err.message || 'Failed to issue materials', 'error');
     } finally {
       setIsSubmitting(false);
     }
@@ -185,38 +177,40 @@ export const InventoryPage = () => {
 
   const columns = [
     {
-      header: 'Item & SKU',
+      header: 'SKU & Product Name',
       render: (m) => (
         <div>
-          <span className="font-bold text-slate-900">{m.name}</span>
-          <div className="text-[11px] text-slate-500 mt-0.5">
-            SKU: <span className="font-semibold text-slate-700">{m.sku}</span> • {m.storageLocation}
+          <div className="font-bold text-slate-900">{m.name}</div>
+          <div className="text-[11px] text-slate-400 mt-0.5">
+            SKU: {m.sku || 'MAT-XXXX'} • Brand: {m.brand}
           </div>
         </div>
       ),
     },
     {
-      header: 'Category / Brand',
+      header: 'Category',
       render: (m) => (
-        <div className="text-xs">
-          <span className="font-semibold text-slate-800">{m.category}</span>
-          <span className="text-slate-400 block text-[11px]">{m.brand}</span>
-        </div>
+        <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700">
+          {m.category}
+        </span>
       ),
     },
     {
-      header: 'Available Stock',
+      header: 'Godown Stock',
       render: (m) => {
-        const isLow = m.currentStock <= m.reorderLevel;
+        const isLow = (m.currentStock || 0) <= (m.reorderLevel || 10);
         return (
-          <div className="text-xs">
-            <span className={`font-black text-sm ${isLow ? 'text-rose-600' : 'text-slate-900'}`}>
+          <div className="flex items-center gap-2">
+            <span
+              className={`font-bold text-xs ${
+                isLow ? 'text-rose-700' : 'text-slate-900'
+              }`}
+            >
               {m.currentStock} {m.unit}
             </span>
             {isLow && (
-              <span className="flex items-center gap-1 text-[10px] font-bold text-rose-500 mt-0.5">
-                <AlertTriangle className="w-3 h-3" />
-                Low Stock (Reorder at {m.reorderLevel})
+              <span className="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
+                Low Stock
               </span>
             )}
           </div>
@@ -224,132 +218,133 @@ export const InventoryPage = () => {
       },
     },
     {
-      header: 'Unit Cost',
+      header: 'Reorder Level',
+      align: 'right',
       render: (m) => (
-        <span className="text-xs font-bold text-slate-900">
-          {formatINR(m.purchasePrice)} / {m.unit}
+        <span className="text-slate-500 text-xs">
+          {m.reorderLevel} {m.unit}
         </span>
       ),
     },
     {
-      header: 'Actions',
+      header: 'Unit Cost',
+      align: 'right',
       render: (m) => (
-        <button
-          onClick={() => handleOpenMovementModal(m)}
-          className="px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-100 flex items-center gap-1"
-        >
-          <RefreshCw className="w-3 h-3 text-brand-600" />
-          <span>Move Stock</span>
-        </button>
+        <span className="text-slate-600 font-medium text-xs">
+          {formatINR(m.unitCost)}
+        </span>
+      ),
+    },
+    {
+      header: 'Stock Asset Value',
+      align: 'right',
+      render: (m) => (
+        <span className="font-bold text-slate-900 text-xs">
+          {formatINR((m.currentStock || 0) * (m.unitCost || 0))}
+        </span>
       ),
     },
   ];
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
-            Materials & Stock Inventory
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-            Godown stock balances, paint procurement records, site dispatch ledgers, and low-stock alerts
-          </p>
-        </div>
+      <PageHeader
+        title="Paints, Materials & Central Godown"
+        subtitle="Manage paint barrels, primers, wall putty bags, thinners, and track immutable stock movement ledger."
+        breadcrumbs={[{ label: 'Inventory' }]}
+        actions={
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              icon={ArrowUpRight}
+              onClick={() => setIsIssueModalOpen(true)}
+            >
+              Issue to Site
+            </Button>
+            <Button
+              variant="primary"
+              size="sm"
+              icon={Plus}
+              onClick={() => setIsAddModalOpen(true)}
+            >
+              Add Material
+            </Button>
+          </div>
+        }
+      />
 
-        <Button variant="primary" size="sm" icon={Plus} onClick={() => setIsMaterialModalOpen(true)}>
-          Register Material
-        </Button>
-      </div>
-
-      {/* Filter and Search Bar */}
-      <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-3">
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            fetchMaterials(1);
-          }}
-          className="flex-1 flex items-center gap-2 max-w-md"
-        >
-          <Input
-            placeholder="Search material by name or SKU..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            icon={Search}
+      <FilterBar
+        search={search}
+        onSearchChange={(val) => {
+          setSearch(val);
+          if (val === '') fetchMaterials(1);
+        }}
+        searchPlaceholder="Search product name or brand..."
+        statusFilter={categoryFilter}
+        onStatusChange={(val) => setCategoryFilter(val === 'all' ? '' : val)}
+        statusOptions={[
+          { label: 'All Categories', value: 'all' },
+          { label: 'Interior Emulsions', value: 'Interior Paint' },
+          { label: 'Exterior Coatings', value: 'Exterior Paint' },
+          { label: 'Primers & Undercoats', value: 'Primer' },
+          { label: 'Wall Putty', value: 'Wall Putty' },
+        ]}
+        onReset={() => {
+          setSearch('');
+          setCategoryFilter('');
+          setLowStockOnly(false);
+          fetchMaterials(1);
+        }}
+      >
+        <label className="flex items-center gap-1.5 text-xs text-slate-600 cursor-pointer ml-1 select-none">
+          <input
+            type="checkbox"
+            checked={lowStockOnly}
+            onChange={(e) => setLowStockOnly(e.target.checked)}
+            className="rounded text-brand-600 focus:ring-brand-500/20"
           />
-          <Button type="submit" variant="secondary" size="md">
-            Search
-          </Button>
-        </form>
+          <span className="font-semibold text-rose-600">Low Stock Reorders Only</span>
+        </label>
+      </FilterBar>
 
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="w-44">
-            <Select
-              placeholder="All Categories"
-              value={categoryFilter}
-              onChange={(e) => setCategoryFilter(e.target.value)}
-              options={CATEGORIES}
-            />
-          </div>
-
-          <div className="w-36">
-            <Select
-              placeholder="All Brands"
-              value={brandFilter}
-              onChange={(e) => setBrandFilter(e.target.value)}
-              options={BRANDS}
-            />
-          </div>
-
-          <label className="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer select-none">
-            <input
-              type="checkbox"
-              checked={lowStockOnly}
-              onChange={(e) => setLowStockOnly(e.target.checked)}
-              className="w-4 h-4 text-rose-600 rounded border-slate-300 focus:ring-rose-500"
-            />
-            <span className="text-rose-700 font-bold">Low Stock Only</span>
-          </label>
-        </div>
-      </div>
-
-      {/* Table */}
       <DataTable
         columns={columns}
         data={materials}
         isLoading={isLoading}
+        emptyMessage="No material inventory found"
+        emptySubtext="Add paint barrels or tools to Central Godown using the button above."
         pagination={pagination}
-        onPageChange={(p) => fetchMaterials(p)}
-        emptyMessage="No material inventory found."
+        onPageChange={(page) => fetchMaterials(page)}
       />
 
-      {/* Register Material Modal */}
+      {/* Modal 1: Register Material Item */}
       <Modal
-        isOpen={isMaterialModalOpen}
-        onClose={() => setIsMaterialModalOpen(false)}
-        title="Add Material to Inventory Catalog"
-        subtitle="Record product specifications, brand, reorder threshold, and unit cost"
+        isOpen={isAddModalOpen}
+        onClose={() => setIsAddModalOpen(false)}
+        maxWidth="max-w-lg"
+        title="Add Material to Godown Stock"
+        subtitle="Catalog paint, primer, or consumables into inventory"
       >
         <form onSubmit={handleCreateMaterial} className="space-y-4">
           <Input
-            label="Material Name & Description"
-            placeholder="e.g. Asian Paints Apex Ultima Exterior White"
+            label="Product Name"
+            placeholder="e.g. Asian Paints Apex Ultima Protek (White)"
             value={materialForm.name}
             onChange={(e) => setMaterialForm({ ...materialForm, name: e.target.value })}
             required
           />
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <Input
-              label="SKU Code"
-              placeholder="e.g. MAT-EXT-001"
-              value={materialForm.sku}
-              onChange={(e) => setMaterialForm({ ...materialForm, sku: e.target.value })}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <Select
+              label="Material Category"
+              value={materialForm.category}
+              onChange={(e) => setMaterialForm({ ...materialForm, category: e.target.value })}
+              options={CATEGORIES}
               required
             />
             <Select
-              label="Brand"
+              label="Manufacturer Brand"
               value={materialForm.brand}
               onChange={(e) => setMaterialForm({ ...materialForm, brand: e.target.value })}
               options={BRANDS}
@@ -357,129 +352,123 @@ export const InventoryPage = () => {
             />
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <Select
-              label="Category"
-              value={materialForm.category}
-              onChange={(e) => setMaterialForm({ ...materialForm, category: e.target.value })}
-              options={CATEGORIES}
-              required
-            />
-            <Select
-              label="Unit of Measurement"
+              label="Unit of Measure"
               value={materialForm.unit}
               onChange={(e) => setMaterialForm({ ...materialForm, unit: e.target.value })}
               options={UNITS}
               required
             />
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <Input
-              label="Initial Current Stock"
+              label="Initial Stock"
               type="number"
               value={materialForm.currentStock}
               onChange={(e) => setMaterialForm({ ...materialForm, currentStock: e.target.value })}
               required
             />
             <Input
-              label="Reorder Alert Level"
+              label="Reorder Alert"
               type="number"
               value={materialForm.reorderLevel}
               onChange={(e) => setMaterialForm({ ...materialForm, reorderLevel: e.target.value })}
               required
             />
-            <Input
-              label="Purchase Price (₹/unit)"
-              type="number"
-              value={materialForm.purchasePrice}
-              onChange={(e) => setMaterialForm({ ...materialForm, purchasePrice: e.target.value })}
-              required
-            />
           </div>
 
           <Input
-            label="Storage Location"
-            value={materialForm.storageLocation}
-            onChange={(e) => setMaterialForm({ ...materialForm, storageLocation: e.target.value })}
+            label="Average Unit Purchase Cost (₹)"
+            type="number"
+            value={materialForm.unitCost}
+            onChange={(e) => setMaterialForm({ ...materialForm, unitCost: e.target.value })}
+            required
           />
 
-          <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
-            <Button type="button" variant="outline" onClick={() => setIsMaterialModalOpen(false)}>
+          <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setIsAddModalOpen(false)}
+            >
               Cancel
             </Button>
-            <Button type="submit" variant="primary" isLoading={isSubmitting}>
-              Save Material
+            <Button type="submit" variant="primary" size="sm" isLoading={isSubmitting}>
+              Add to Inventory
             </Button>
           </div>
         </form>
       </Modal>
 
-      {/* Record Stock Movement Modal */}
+      {/* Modal 2: Issue Stock to Site */}
       <Modal
-        isOpen={isMovementModalOpen}
-        onClose={() => setIsMovementModalOpen(false)}
-        title={`Record Stock Movement: ${selectedMaterial?.name}`}
-        subtitle={`Current available balance: ${selectedMaterial?.currentStock} ${selectedMaterial?.unit}`}
+        isOpen={isIssueModalOpen}
+        onClose={() => setIsIssueModalOpen(false)}
+        maxWidth="max-w-lg"
+        title="Issue Materials to Painting Site"
+        subtitle="Deduct stock from Godown and charge material cost to active project"
       >
-        <form onSubmit={handleSaveMovement} className="space-y-4">
+        <form onSubmit={handleIssueStock} className="space-y-4">
           <Select
-            label="Movement Type"
-            value={movementForm.movementType}
-            onChange={(e) => setMovementForm({ ...movementForm, movementType: e.target.value })}
-            options={['Issue to Project', 'Purchase', 'Return from Project', 'Wastage', 'Damaged']}
+            label="Select Material"
+            value={issueForm.materialId}
+            onChange={(e) => setIssueForm({ ...issueForm, materialId: e.target.value })}
+            required
+          >
+            <option value="">Choose item from Godown...</option>
+            {materials.map((m) => (
+              <option key={m._id} value={m._id}>
+                {m.name} (Stock: {m.currentStock} {m.unit})
+              </option>
+            ))}
+          </Select>
+
+          <Select
+            label="Destination Project Site"
+            value={issueForm.projectId}
+            onChange={(e) => setIssueForm({ ...issueForm, projectId: e.target.value })}
+            required
+          >
+            <option value="">Choose active contract site...</option>
+            {projects.map((p) => (
+              <option key={p._id} value={p._id}>
+                {p.title} ({p.siteAddress?.area || 'Trichy'})
+              </option>
+            ))}
+          </Select>
+
+          <Input
+            label="Quantity to Issue"
+            type="number"
+            value={issueForm.quantity}
+            onChange={(e) => setIssueForm({ ...issueForm, quantity: e.target.value })}
             required
           />
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <Input
-              label={`Quantity (${selectedMaterial?.unit || 'Units'})`}
-              type="number"
-              value={movementForm.quantity}
-              onChange={(e) => setMovementForm({ ...movementForm, quantity: e.target.value })}
-              required
-            />
-            <Input
-              label="Unit Cost (₹)"
-              type="number"
-              value={movementForm.unitPrice}
-              onChange={(e) => setMovementForm({ ...movementForm, unitPrice: e.target.value })}
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 mb-1">
+              Dispatch Purpose / Notes
+            </label>
+            <textarea
+              rows={2}
+              placeholder="e.g. Issued for living room second coat finish."
+              value={issueForm.notes}
+              onChange={(e) => setIssueForm({ ...issueForm, notes: e.target.value })}
+              className="w-full text-xs rounded-xl border border-slate-200 p-2.5 text-slate-800"
             />
           </div>
 
-          {['Issue to Project', 'Return from Project'].includes(movementForm.movementType) && (
-            <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1.5">
-                Target Project Site
-              </label>
-              <select
-                value={movementForm.projectId}
-                onChange={(e) => setMovementForm({ ...movementForm, projectId: e.target.value })}
-                className="w-full rounded-lg border border-slate-300 p-2 text-xs font-bold text-slate-800 bg-white"
-              >
-                <option value="">Select Site...</option>
-                {projects.map((p) => (
-                  <option key={p._id} value={p._id}>
-                    {p.title} ({p.siteAddress?.area || 'Trichy'})
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
-
-          <Input
-            label="Reason / Ledger Notes"
-            placeholder="e.g. Dispatched to Thillai Nagar site for living room 2nd coat..."
-            value={movementForm.notes}
-            onChange={(e) => setMovementForm({ ...movementForm, notes: e.target.value })}
-          />
-
-          <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
-            <Button type="button" variant="outline" onClick={() => setIsMovementModalOpen(false)}>
+          <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setIsIssueModalOpen(false)}
+            >
               Cancel
             </Button>
-            <Button type="submit" variant="primary" isLoading={isSubmitting}>
-              Confirm Ledger Movement
+            <Button type="submit" variant="primary" size="sm" isLoading={isSubmitting}>
+              Confirm Material Dispatch
             </Button>
           </div>
         </form>

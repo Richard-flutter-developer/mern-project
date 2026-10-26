@@ -3,12 +3,12 @@ import { Link } from 'react-router-dom';
 import {
   HardHat,
   Plus,
-  Search,
   Phone,
   UserCheck,
   Calendar,
   Briefcase,
   Shield,
+  Coins,
 } from 'lucide-react';
 import { workersApi, authApi } from '../services/api';
 import { useNotification } from '../context/NotificationContext';
@@ -17,7 +17,9 @@ import { Input } from '../components/common/Input';
 import { Select } from '../components/common/Select';
 import { Modal } from '../components/common/Modal';
 import { DataTable } from '../components/common/DataTable';
-import { formatINR, formatDate } from '../utils/formatters';
+import { PageHeader } from '../components/common/PageHeader';
+import { FilterBar } from '../components/common/FilterBar';
+import { formatINR, formatDate, formatPhone } from '../utils/formatters';
 
 const TRADES = [
   'Master Painter',
@@ -79,8 +81,10 @@ export const WorkforcePage = () => {
 
   const loadSupervisors = async () => {
     try {
-      const res = await authApi.listUsers().catch(() => ({ data: [] }));
-      setSupervisors((res.data || []).filter((u) => u.role === 'supervisor' || u.role === 'owner'));
+      const res = await authApi.listUsers();
+      setSupervisors(
+        (res.data || []).filter((u) => u.role === 'supervisor' || u.role === 'owner')
+      );
     } catch (err) {
       console.error(err);
     }
@@ -100,7 +104,7 @@ export const WorkforcePage = () => {
         phone: formData.phone,
         trade: formData.trade,
         employmentStatus: formData.employmentStatus,
-        dailyWage: Number(formData.dailyWage) || 0,
+        dailyWage: Number(formData.dailyWage) || 900,
         assignedSupervisor: formData.assignedSupervisor || undefined,
         emergencyContact: {
           name: formData.emergencyName,
@@ -109,7 +113,7 @@ export const WorkforcePage = () => {
         notes: formData.notes,
       });
 
-      addToast('Worker enrolled successfully');
+      addToast('Worker profile added to contractor roster');
       setIsModalOpen(false);
       setFormData({
         name: '',
@@ -124,7 +128,7 @@ export const WorkforcePage = () => {
       });
       fetchWorkers(1);
     } catch (err) {
-      addToast(err.message || 'Failed to register worker', 'error');
+      addToast(err.message || 'Failed to create worker', 'error');
     } finally {
       setIsSubmitting(false);
     }
@@ -132,59 +136,55 @@ export const WorkforcePage = () => {
 
   const columns = [
     {
-      header: 'Worker ID & Name',
+      header: 'Worker Name',
       render: (w) => (
         <div>
-          <span className="font-bold text-slate-900">{w.name}</span>
-          <div className="text-[11px] text-slate-500 mt-0.5">
-            ID: <span className="font-semibold text-brand-700">{w.workerId}</span> • Joined {formatDate(w.joiningDate)}
-          </div>
+          <div className="font-bold text-slate-900">{w.name}</div>
+          <div className="text-[11px] text-slate-400 mt-0.5">{w.workerId || 'WRK-XXXX'}</div>
         </div>
       ),
     },
     {
-      header: 'Trade Skill',
+      header: 'Skill Trade',
       render: (w) => (
-        <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-100 text-slate-800">
-          {w.trade}
+        <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-brand-50 text-brand-800 border border-brand-200/60">
+          {w.trade || w.skillCategory || 'Painter'}
         </span>
       ),
     },
     {
-      header: 'Phone',
+      header: 'Mobile Contact',
       render: (w) => (
-        <span className="text-xs font-semibold text-slate-800 flex items-center gap-1.5">
-          <Phone className="w-3.5 h-3.5 text-brand-600" />
-          <span>{w.phone}</span>
-        </span>
+        <a
+          href={`tel:${w.phone}`}
+          className="text-xs text-slate-700 hover:text-brand-700 font-medium flex items-center gap-1"
+        >
+          <Phone className="w-3.5 h-3.5 text-slate-400" />
+          <span>{formatPhone(w.phone)}</span>
+        </a>
       ),
     },
     {
-      header: 'Pay Policy / Wage',
+      header: 'Daily Wage Rate',
+      align: 'right',
       render: (w) => (
-        <div className="text-xs">
-          <span className="font-bold text-slate-900">{formatINR(w.dailyWage)} / day</span>
-          <span className="text-slate-400 block text-[10px]">{w.employmentStatus}</span>
-        </div>
-      ),
-    },
-    {
-      header: 'Assigned Supervisor',
-      render: (w) => (
-        <span className="text-xs text-slate-600">
-          {w.assignedSupervisor?.name || 'Central Roster'}
+        <span className="font-bold text-slate-900 text-xs">
+          {formatINR(w.dailyWage || w.dailyWageRate)} / day
         </span>
       ),
     },
     {
       header: 'Status',
+      align: 'center',
       render: (w) => (
         <span
-          className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-            w.isActive ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-100 text-slate-500'
+          className={`px-2.5 py-0.5 rounded-full text-xs font-semibold ${
+            w.isActive !== false
+              ? 'bg-emerald-50 text-emerald-700 border border-emerald-200/70'
+              : 'bg-slate-100 text-slate-500 border border-slate-200'
           }`}
         >
-          {w.isActive ? 'Active' : 'Inactive'}
+          {w.isActive !== false ? 'Active Roster' : 'Inactive'}
         </span>
       ),
     },
@@ -192,173 +192,144 @@ export const WorkforcePage = () => {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
-            Workforce & Painter Directory
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-            Manage painting craftsmen, putty specialists, polishers, helpers, and daily wage structures
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <Link to="/attendance">
-            <Button variant="outline" size="sm" icon={Calendar}>
-              Daily Attendance
+      <PageHeader
+        title="Workforce & Field Crew Directory"
+        subtitle="Manage master painters, texture specialists, wood polishers, and helper daily wage rates across Trichy sites."
+        breadcrumbs={[{ label: 'Workforce' }]}
+        actions={
+          <div className="flex items-center gap-2">
+            <Link to="/attendance">
+              <Button variant="outline" size="sm" icon={Calendar}>
+                Daily Attendance Muster
+              </Button>
+            </Link>
+            <Button
+              variant="primary"
+              size="sm"
+              icon={Plus}
+              onClick={() => setIsModalOpen(true)}
+            >
+              Add Worker
             </Button>
-          </Link>
-          <Button variant="primary" size="sm" icon={Plus} onClick={() => setIsModalOpen(true)}>
-            Enroll Worker
-          </Button>
-        </div>
-      </div>
+          </div>
+        }
+      />
 
-      {/* Filter and Search Bar */}
-      <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-3">
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            fetchWorkers(1);
-          }}
-          className="flex-1 flex items-center gap-2 max-w-md"
-        >
-          <Input
-            placeholder="Search by worker name, ID, or phone..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            icon={Search}
-          />
-          <Button type="submit" variant="secondary" size="md">
-            Search
-          </Button>
-        </form>
+      <FilterBar
+        search={search}
+        onSearchChange={(val) => {
+          setSearch(val);
+          if (val === '') fetchWorkers(1);
+        }}
+        searchPlaceholder="Search painter name, skill, or phone..."
+        statusFilter={tradeFilter}
+        onStatusChange={(val) => setTradeFilter(val === 'all' ? '' : val)}
+        statusOptions={[
+          { label: 'All Trades', value: 'all' },
+          { label: 'Master Painters', value: 'Master Painter' },
+          { label: 'Polish Specialists', value: 'Wood Polisher' },
+          { label: 'Helpers', value: 'Helper' },
+        ]}
+        onReset={() => {
+          setSearch('');
+          setTradeFilter('');
+          fetchWorkers(1);
+        }}
+      />
 
-        <div className="w-52">
-          <Select
-            placeholder="All Trade Skills"
-            value={tradeFilter}
-            onChange={(e) => setTradeFilter(e.target.value)}
-            options={TRADES}
-          />
-        </div>
-      </div>
-
-      {/* Table */}
       <DataTable
         columns={columns}
         data={workers}
         isLoading={isLoading}
+        emptyMessage="No workers found"
+        emptySubtext="Add skilled painters or site helpers using the button above."
         pagination={pagination}
-        onPageChange={(p) => fetchWorkers(p)}
-        emptyMessage="No workers found matching criteria."
+        onPageChange={(page) => fetchWorkers(page)}
       />
 
-      {/* Enroll Worker Modal */}
+      {/* Add Worker Modal */}
       <Modal
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
-        title="Enroll New Painter / Tradesperson"
-        subtitle="Add worker profile with skill category and approved daily wage rate"
+        maxWidth="max-w-lg"
+        title="Register Worker onto Roster"
+        subtitle="Add master painter or helper with standardized daily wage"
       >
         <form onSubmit={handleCreateWorker} className="space-y-4">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <Input
+            label="Worker Full Name"
+            placeholder="e.g. R. Anbarasan"
+            value={formData.name}
+            onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+            required
+          />
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <Input
-              label="Worker Full Name"
-              placeholder="e.g. Mani Arumugam"
-              value={formData.name}
-              onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-              required
-            />
-            <Input
-              label="Contact Phone"
-              placeholder="+91 97890 xxxxx"
+              label="Mobile Phone"
+              placeholder="+91 98424 xxxxx"
               value={formData.phone}
               onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
               required
             />
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Select
-              label="Trade / Skill Specialization"
+              label="Skill Trade Category"
               value={formData.trade}
               onChange={(e) => setFormData({ ...formData, trade: e.target.value })}
               options={TRADES}
               required
             />
-            <Select
-              label="Employment Status"
-              value={formData.employmentStatus}
-              onChange={(e) => setFormData({ ...formData, employmentStatus: e.target.value })}
-              options={['Daily Wage', 'Contract', 'Full-Time']}
-              required
-            />
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <Input
-              label="Daily Approved Wage (₹/day)"
+              label="Standard Daily Wage Rate (₹)"
               type="number"
-              placeholder="e.g. 1000"
+              placeholder="e.g. 950"
               value={formData.dailyWage}
               onChange={(e) => setFormData({ ...formData, dailyWage: e.target.value })}
               required
             />
-            <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1.5">
-                Assigned Supervisor
-              </label>
-              <select
-                value={formData.assignedSupervisor}
-                onChange={(e) => setFormData({ ...formData, assignedSupervisor: e.target.value })}
-                className="w-full rounded-lg border border-slate-300 p-2 text-xs font-bold text-slate-800 bg-white"
-              >
-                <option value="">Central Roster (Unassigned)</option>
-                {supervisors.map((s) => (
-                  <option key={s._id} value={s._id}>
-                    {s.name} ({s.role})
-                  </option>
-                ))}
-              </select>
-            </div>
+            <Select
+              label="Assigned Supervisor"
+              value={formData.assignedSupervisor}
+              onChange={(e) => setFormData({ ...formData, assignedSupervisor: e.target.value })}
+            >
+              <option value="">Unassigned...</option>
+              {supervisors.map((s) => (
+                <option key={s._id} value={s._id}>
+                  {s.name} ({s.role})
+                </option>
+              ))}
+            </Select>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <Input
               label="Emergency Contact Name"
-              placeholder="Relative / Spouse name"
+              placeholder="e.g. K. Valli (Spouse)"
               value={formData.emergencyName}
               onChange={(e) => setFormData({ ...formData, emergencyName: e.target.value })}
             />
             <Input
-              label="Emergency Phone"
-              placeholder="+91 xxxxx xxxxx"
+              label="Emergency Contact Phone"
+              placeholder="+91 98424 xxxxx"
               value={formData.emergencyPhone}
               onChange={(e) => setFormData({ ...formData, emergencyPhone: e.target.value })}
             />
           </div>
 
-          <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1.5">
-              Notes / Address Details
-            </label>
-            <textarea
-              rows={2}
-              className="w-full rounded-lg border border-slate-300 p-2.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500"
-              placeholder="e.g. Expert in teakwood polishing and Asian Paints PU luxury finish..."
-              value={formData.notes}
-              onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
-            />
-          </div>
-
-          <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
-            <Button type="button" variant="outline" onClick={() => setIsModalOpen(false)}>
+          <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setIsModalOpen(false)}
+            >
               Cancel
             </Button>
-            <Button type="submit" variant="primary" isLoading={isSubmitting}>
-              Enroll Worker
+            <Button type="submit" variant="primary" size="sm" isLoading={isSubmitting}>
+              Add to Roster
             </Button>
           </div>
         </form>

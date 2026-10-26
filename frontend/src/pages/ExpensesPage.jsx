@@ -3,12 +3,10 @@ import { useSearchParams } from 'react-router-dom';
 import {
   Receipt,
   Plus,
-  Search,
   CheckCircle,
   XCircle,
-  Filter,
-  DollarSign,
   TrendingDown,
+  Building,
 } from 'lucide-react';
 import { expensesApi, projectsApi } from '../services/api';
 import { useNotification } from '../context/NotificationContext';
@@ -19,6 +17,8 @@ import { Select } from '../components/common/Select';
 import { Modal } from '../components/common/Modal';
 import { StatusBadge } from '../components/common/StatusBadge';
 import { DataTable } from '../components/common/DataTable';
+import { PageHeader } from '../components/common/PageHeader';
+import { FilterBar } from '../components/common/FilterBar';
 import { formatDate, formatINR } from '../utils/formatters';
 
 const EXPENSE_CATEGORIES = [
@@ -28,7 +28,6 @@ const EXPENSE_CATEGORIES = [
   'Transport & Fuel',
   'Food & Refreshments',
   'Site Utilities',
-  'Marketing & Sales',
   'Office & Admin',
   'Miscellaneous',
 ];
@@ -60,13 +59,13 @@ export const ExpensesPage = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formData, setFormData] = useState({
-    date: new Date().toISOString().split('T')[0],
-    projectId: searchParams.get('projectId') || '',
+    description: '',
     category: 'Materials',
     amount: '',
-    payee: '',
+    projectId: searchParams.get('projectId') || '',
     paymentMethod: 'UPI / GPay',
-    referenceNumber: '',
+    vendorName: '',
+    date: new Date().toISOString().split('T')[0],
     notes: '',
   });
 
@@ -76,10 +75,10 @@ export const ExpensesPage = () => {
       const res = await expensesApi.list({
         page,
         limit: 25,
-        category: categoryFilter,
-        projectId: projectFilter,
-        approvalStatus: approvalFilter,
         search,
+        category: categoryFilter,
+        projectId: projectFilter || undefined,
+        status: approvalFilter,
       });
       setExpenses(res.data || []);
       setPagination(res.pagination || { page: 1, limit: 25, total: 0 });
@@ -92,7 +91,7 @@ export const ExpensesPage = () => {
 
   const loadProjects = async () => {
     try {
-      const res = await projectsApi.list({ limit: 100 });
+      const res = await projectsApi.list({ limit: 100, status: 'In Progress' });
       setProjects(res.data || []);
     } catch (err) {
       console.error(err);
@@ -109,20 +108,26 @@ export const ExpensesPage = () => {
     setIsSubmitting(true);
     try {
       await expensesApi.create({
-        ...formData,
-        amount: Number(formData.amount),
+        description: formData.description,
+        category: formData.category,
+        amount: Number(formData.amount) || 0,
         projectId: formData.projectId || undefined,
+        paymentMethod: formData.paymentMethod,
+        vendorName: formData.vendorName,
+        date: formData.date,
+        notes: formData.notes,
       });
-      addToast('Expense recorded successfully');
+
+      addToast('Expense voucher recorded successfully');
       setIsModalOpen(false);
       setFormData({
-        date: new Date().toISOString().split('T')[0],
-        projectId: '',
+        description: '',
         category: 'Materials',
         amount: '',
-        payee: '',
+        projectId: '',
         paymentMethod: 'UPI / GPay',
-        referenceNumber: '',
+        vendorName: '',
+        date: new Date().toISOString().split('T')[0],
         notes: '',
       });
       fetchExpenses(1);
@@ -133,194 +138,173 @@ export const ExpensesPage = () => {
     }
   };
 
-  const handleApprove = async (id, approvalStatus) => {
+  const handleApprove = async (expenseId) => {
     try {
-      await expensesApi.update(id, { approvalStatus });
-      addToast(`Expense marked as ${approvalStatus}`);
+      await expensesApi.approve(expenseId);
+      addToast('Expense voucher approved');
       fetchExpenses(pagination.page);
     } catch (err) {
-      addToast(err.message || 'Failed to update expense approval', 'error');
+      addToast(err.message || 'Failed to approve expense', 'error');
     }
   };
 
   const columns = [
     {
-      header: 'Date & Category',
+      header: 'Voucher # & Scope',
       render: (e) => (
         <div>
-          <span className="font-bold text-slate-900">{formatDate(e.date)}</span>
-          <div className="text-xs text-brand-700 font-semibold mt-0.5">{e.category}</div>
+          <div className="font-bold text-slate-900">{e.expenseNumber}</div>
+          <div className="text-[11px] text-slate-500 mt-0.5">{e.description}</div>
         </div>
       ),
     },
     {
-      header: 'Payee / Supplier',
+      header: 'Category',
       render: (e) => (
-        <div className="text-xs">
-          <span className="font-bold text-slate-900 block">{e.payee}</span>
-          <span className="text-slate-400">Ref: {e.referenceNumber || 'N/A'}</span>
-        </div>
+        <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700">
+          {e.category}
+        </span>
       ),
     },
     {
-      header: 'Site Attribution',
+      header: 'Project Site',
       render: (e) => (
-        <span className="text-xs text-slate-700">
+        <span className="text-xs font-medium text-slate-800">
           {e.projectId?.title || 'General Contractor Overhead'}
         </span>
       ),
     },
     {
-      header: 'Payment Method',
-      accessor: 'paymentMethod',
-      cellClassName: 'text-xs text-slate-600',
+      header: 'Payment Mode',
+      render: (e) => (
+        <span className="text-slate-600 text-xs">
+          {e.paymentMethod || 'UPI / GPay'}
+        </span>
+      ),
     },
     {
       header: 'Amount',
+      align: 'right',
       render: (e) => (
-        <span className="font-black text-sm text-slate-950">{formatINR(e.amount)}</span>
+        <span className="font-bold text-slate-900 text-xs">
+          {formatINR(e.amount)}
+        </span>
       ),
     },
     {
       header: 'Approval',
-      render: (e) => <StatusBadge status={e.approvalStatus} />,
+      render: (e) => (
+        <StatusBadge
+          status={e.isApproved ? 'Approved' : 'Pending Approval'}
+          size="xs"
+        />
+      ),
+    },
+    {
+      header: 'Date',
+      render: (e) => (
+        <span className="text-slate-600 text-xs">{formatDate(e.date)}</span>
+      ),
     },
     {
       header: 'Action',
-      render: (e) => (
-        <div>
-          {hasRole('owner') && e.approvalStatus === 'Pending Approval' ? (
-            <div className="flex items-center gap-1.5">
-              <button
-                onClick={() => handleApprove(e._id, 'Approved')}
-                className="px-2 py-1 rounded bg-emerald-50 text-emerald-700 hover:bg-emerald-100 font-bold text-[11px]"
-              >
-                Approve
-              </button>
-              <button
-                onClick={() => handleApprove(e._id, 'Rejected')}
-                className="px-2 py-1 rounded bg-rose-50 text-rose-700 hover:bg-rose-100 font-bold text-[11px]"
-              >
-                Reject
-              </button>
-            </div>
-          ) : (
-            <span className="text-xs text-slate-400">—</span>
-          )}
-        </div>
-      ),
+      align: 'right',
+      render: (e) =>
+        hasRole('owner') && !e.isApproved ? (
+          <Button
+            variant="outline"
+            size="xs"
+            onClick={() => handleApprove(e._id)}
+          >
+            Approve
+          </Button>
+        ) : null,
     },
   ];
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
-            Expenses & Outflow Accounting
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-            Track site material purchases, daily labor wage disbursements, equipment rentals, and overheads
-          </p>
-        </div>
-
-        <Button variant="primary" size="sm" icon={Plus} onClick={() => setIsModalOpen(true)}>
-          Record Expense
-        </Button>
-      </div>
-
-      {/* Filter and Search Bar */}
-      <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex flex-wrap items-center gap-3">
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            fetchExpenses(1);
-          }}
-          className="flex-1 min-w-[240px] flex items-center gap-2"
-        >
-          <Input
-            placeholder="Search payee or voucher reference..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            icon={Search}
-          />
-          <Button type="submit" variant="secondary" size="md">
-            Search
-          </Button>
-        </form>
-
-        <div className="w-48">
-          <Select
-            placeholder="All Categories"
-            value={categoryFilter}
-            onChange={(e) => setCategoryFilter(e.target.value)}
-            options={EXPENSE_CATEGORIES}
-          />
-        </div>
-
-        <div className="w-52">
-          <select
-            value={projectFilter}
-            onChange={(e) => setProjectFilter(e.target.value)}
-            className="w-full rounded-lg border border-slate-300 p-2 text-xs font-bold text-slate-800 bg-white"
+      <PageHeader
+        title="Direct Expenses & Purchases"
+        subtitle="Track site-specific paint store purchases, scaffolding rentals, sprayer fuel, and operational disbursements."
+        breadcrumbs={[{ label: 'Expenses' }]}
+        actions={
+          <Button
+            variant="primary"
+            size="sm"
+            icon={Plus}
+            onClick={() => setIsModalOpen(true)}
           >
-            <option value="">All Project Sites</option>
-            {projects.map((p) => (
-              <option key={p._id} value={p._id}>
-                {p.title}
-              </option>
-            ))}
-          </select>
-        </div>
+            Record Expense
+          </Button>
+        }
+      />
 
-        <div className="w-40">
-          <Select
-            placeholder="All Approvals"
-            value={approvalFilter}
-            onChange={(e) => setApprovalFilter(e.target.value)}
-            options={['Pending Approval', 'Approved', 'Rejected']}
-          />
-        </div>
-      </div>
+      <FilterBar
+        search={search}
+        onSearchChange={(val) => {
+          setSearch(val);
+          if (val === '') fetchExpenses(1);
+        }}
+        searchPlaceholder="Search voucher or vendor..."
+        statusFilter={categoryFilter}
+        onStatusChange={(val) => setCategoryFilter(val === 'all' ? '' : val)}
+        statusOptions={[
+          { label: 'All Categories', value: 'all' },
+          { label: 'Materials', value: 'Materials' },
+          { label: 'Labor Wages', value: 'Labor Wages' },
+          { label: 'Rental', value: 'Equipment & Scaffolding Rental' },
+          { label: 'Fuel & Transport', value: 'Transport & Fuel' },
+        ]}
+        onReset={() => {
+          setSearch('');
+          setCategoryFilter('');
+          setProjectFilter('');
+          fetchExpenses(1);
+        }}
+      >
+        <select
+          value={projectFilter}
+          onChange={(e) => setProjectFilter(e.target.value)}
+          className="text-xs rounded-xl border border-slate-200/90 py-2 px-3 bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
+        >
+          <option value="">All Projects...</option>
+          {projects.map((p) => (
+            <option key={p._id} value={p._id}>
+              {p.title}
+            </option>
+          ))}
+        </select>
+      </FilterBar>
 
-      {/* Table */}
       <DataTable
         columns={columns}
         data={expenses}
         isLoading={isLoading}
+        emptyMessage="No expense vouchers found"
+        emptySubtext="Record your first site expenditure voucher using the button above."
         pagination={pagination}
-        onPageChange={(p) => fetchExpenses(p)}
-        emptyMessage="No expenses found matching filters."
+        onPageChange={(page) => fetchExpenses(page)}
       />
 
       {/* Record Expense Modal */}
       <Modal
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
-        title="Record Project / Business Expense"
-        subtitle="Log bill payment, wage disbursement, or material purchase voucher"
+        maxWidth="max-w-lg"
+        title="Record Site Expense Voucher"
+        subtitle="Log material purchase, equipment rental, or fuel expense"
       >
         <form onSubmit={handleCreateExpense} className="space-y-4">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <Input
-              label="Expense Date"
-              type="date"
-              value={formData.date}
-              onChange={(e) => setFormData({ ...formData, date: e.target.value })}
-              required
-            />
-            <Input
-              label="Amount (₹)"
-              type="number"
-              placeholder="e.g. 15000"
-              value={formData.amount}
-              onChange={(e) => setFormData({ ...formData, amount: e.target.value })}
-              required
-            />
-          </div>
+          <Input
+            label="Expense Description"
+            placeholder="e.g. Scaffolding pipe rental for 2 weeks at Thillai Nagar"
+            value={formData.description}
+            onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+            required
+          />
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <Select
               label="Expense Category"
               value={formData.category}
@@ -328,68 +312,65 @@ export const ExpensesPage = () => {
               options={EXPENSE_CATEGORIES}
               required
             />
-            <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1.5">
-                Related Painting Project Site
-              </label>
-              <select
-                value={formData.projectId}
-                onChange={(e) => setFormData({ ...formData, projectId: e.target.value })}
-                className="w-full rounded-lg border border-slate-300 p-2 text-xs font-bold text-slate-800 bg-white"
-              >
-                <option value="">General Overhead / Godown</option>
-                {projects.map((p) => (
-                  <option key={p._id} value={p._id}>
-                    {p.title} ({p.siteAddress?.area || 'Trichy'})
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Input
-              label="Payee / Supplier Name"
-              placeholder="e.g. Asian Paints Dealership / Tempo Rental"
-              value={formData.payee}
-              onChange={(e) => setFormData({ ...formData, payee: e.target.value })}
+              label="Total Amount (₹)"
+              type="number"
+              placeholder="e.g. 4500"
+              value={formData.amount}
+              onChange={(e) => setFormData({ ...formData, amount: e.target.value })}
               required
             />
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <Select
-              label="Payment Method"
+              label="Project Site Allocation"
+              value={formData.projectId}
+              onChange={(e) => setFormData({ ...formData, projectId: e.target.value })}
+            >
+              <option value="">General Overhead (Not project-specific)</option>
+              {projects.map((p) => (
+                <option key={p._id} value={p._id}>
+                  {p.title} ({p.siteAddress?.area || 'Trichy'})
+                </option>
+              ))}
+            </Select>
+
+            <Select
+              label="Payment Channel"
               value={formData.paymentMethod}
               onChange={(e) => setFormData({ ...formData, paymentMethod: e.target.value })}
               options={PAYMENT_METHODS}
+            />
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <Input
+              label="Vendor / Store Name"
+              placeholder="e.g. Trichy Paint House"
+              value={formData.vendorName}
+              onChange={(e) => setFormData({ ...formData, vendorName: e.target.value })}
+            />
+            <Input
+              label="Expense Date"
+              type="date"
+              value={formData.date}
+              onChange={(e) => setFormData({ ...formData, date: e.target.value })}
               required
             />
           </div>
 
-          <Input
-            label="Transaction Reference / Voucher #"
-            placeholder="e.g. UPI UTR or Cash Voucher #091"
-            value={formData.referenceNumber}
-            onChange={(e) => setFormData({ ...formData, referenceNumber: e.target.value })}
-          />
-
-          <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1.5">
-              Expense Notes
-            </label>
-            <textarea
-              rows={2}
-              className="w-full rounded-lg border border-slate-300 p-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500"
-              placeholder="e.g. 50 liters Apex Ultima delivered to site..."
-              value={formData.notes}
-              onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
-            />
-          </div>
-
-          <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
-            <Button type="button" variant="outline" onClick={() => setIsModalOpen(false)}>
+          <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setIsModalOpen(false)}
+            >
               Cancel
             </Button>
-            <Button type="submit" variant="primary" isLoading={isSubmitting}>
-              Record Expense
+            <Button type="submit" variant="primary" size="sm" isLoading={isSubmitting}>
+              Record Voucher
             </Button>
           </div>
         </form>

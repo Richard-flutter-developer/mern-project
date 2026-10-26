@@ -3,12 +3,10 @@ import { Link, useSearchParams } from 'react-router-dom';
 import {
   CreditCard,
   Plus,
-  Search,
-  Printer,
-  Calendar,
-  AlertCircle,
   Coins,
   ArrowRight,
+  AlertCircle,
+  Building,
 } from 'lucide-react';
 import { invoicesApi, paymentsApi, projectsApi, customersApi } from '../services/api';
 import { useNotification } from '../context/NotificationContext';
@@ -18,6 +16,8 @@ import { Select } from '../components/common/Select';
 import { Modal } from '../components/common/Modal';
 import { StatusBadge } from '../components/common/StatusBadge';
 import { DataTable } from '../components/common/DataTable';
+import { PageHeader } from '../components/common/PageHeader';
+import { FilterBar } from '../components/common/FilterBar';
 import { formatDate, formatINR } from '../utils/formatters';
 
 export const InvoicesPage = () => {
@@ -98,49 +98,52 @@ export const InvoicesPage = () => {
 
   const handleCreateInvoice = async (e) => {
     e.preventDefault();
-    if (!invoiceForm.customerId || !invoiceForm.projectId) {
-      addToast('Please select both a customer and project', 'error');
+    if (!invoiceForm.customerId) {
+      addToast('Please select a customer', 'warning');
       return;
     }
 
     setIsSubmitting(true);
     try {
-      const amount = Number(invoiceForm.amount) || 0;
+      const subtotal = Number(invoiceForm.amount) || 0;
+      const taxRate = Number(invoiceForm.taxRatePercent) || 18;
+      const taxAmount = (subtotal * taxRate) / 100;
+      const totalAmount = subtotal + taxAmount;
+
       await invoicesApi.create({
         customerId: invoiceForm.customerId,
-        projectId: invoiceForm.projectId,
+        projectId: invoiceForm.projectId || undefined,
         dueDate: invoiceForm.dueDate,
-        lineItems: [
+        items: [
           {
             description: invoiceForm.description,
-            quantity: 1,
-            unit: 'Milestone',
-            unitPrice: amount,
-            amount,
+            amount: subtotal,
           },
         ],
-        taxRatePercent: Number(invoiceForm.taxRatePercent) || 18,
+        subtotal,
+        taxAmount,
+        totalAmount,
         notes: invoiceForm.notes,
       });
 
-      addToast('Invoice created and balance initialized');
+      addToast('Milestone tax invoice issued');
       setIsInvoiceModalOpen(false);
       fetchInvoices(1);
     } catch (err) {
-      addToast(err.message || 'Failed to create invoice', 'error');
+      addToast(err.message || 'Failed to issue invoice', 'error');
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  const handleOpenPaymentModal = (invoice) => {
+  const openPaymentModal = (invoice) => {
     setSelectedInvoice(invoice);
     setPaymentForm({
-      amount: invoice.balanceDue > 0 ? invoice.balanceDue : invoice.totalAmount,
+      amount: String(invoice.balanceDue > 0 ? invoice.balanceDue : invoice.totalAmount),
       date: new Date().toISOString().split('T')[0],
       paymentMethod: 'UPI / GPay',
       transactionReference: '',
-      notes: `Settlement for Invoice #${invoice.invoiceNumber}`,
+      notes: '',
     });
     setIsPaymentModalOpen(true);
   };
@@ -152,18 +155,15 @@ export const InvoicesPage = () => {
     setIsSubmitting(true);
     try {
       await paymentsApi.record({
-        paymentType: 'Customer Inflow',
-        customerId: selectedInvoice.customerId?._id || selectedInvoice.customerId,
-        projectId: selectedInvoice.projectId?._id || selectedInvoice.projectId,
         invoiceId: selectedInvoice._id,
-        amount: Number(paymentForm.amount),
-        date: paymentForm.date,
+        amount: Number(paymentForm.amount) || 0,
+        paymentDate: paymentForm.date,
         paymentMethod: paymentForm.paymentMethod,
         transactionReference: paymentForm.transactionReference,
         notes: paymentForm.notes,
       });
 
-      addToast(`Payment of ₹${paymentForm.amount} collected and applied to Invoice #${selectedInvoice.invoiceNumber}`);
+      addToast('Client payment recorded and applied to invoice');
       setIsPaymentModalOpen(false);
       fetchInvoices(pagination.page);
     } catch (err) {
@@ -175,41 +175,41 @@ export const InvoicesPage = () => {
 
   const columns = [
     {
-      header: 'Invoice #',
+      header: 'Invoice # & Description',
       render: (inv) => (
         <div>
-          <Link to={`/invoices/${inv._id}`} className="font-bold text-brand-600 hover:underline">
+          <Link
+            to={`/invoices/${inv._id}`}
+            className="font-bold text-slate-900 hover:text-brand-700 transition-colors"
+          >
             {inv.invoiceNumber}
           </Link>
-          <div className="text-[11px] text-slate-500 mt-0.5">
-            Issued: {formatDate(inv.issueDate)}
+          <div className="text-[11px] text-slate-400 mt-0.5 truncate max-w-[240px]">
+            {inv.items?.[0]?.description || 'Milestone Stage Payment'}
           </div>
         </div>
       ),
     },
     {
-      header: 'Customer / Project',
+      header: 'Customer & Site',
       render: (inv) => (
         <div>
-          <span className="font-bold text-slate-900 block">{inv.customerId?.name || 'Customer'}</span>
-          <span className="text-xs text-slate-500">{inv.projectId?.title || 'Painting Site'}</span>
+          <div className="font-semibold text-slate-800 text-xs">
+            {inv.customerId?.name || 'Customer'}
+          </div>
+          <div className="text-[11px] text-slate-400 mt-0.5">
+            {inv.projectId?.title || 'Contract Site'}
+          </div>
         </div>
       ),
     },
     {
-      header: 'Due Date',
-      render: (inv) => {
-        const isPast = new Date(inv.dueDate) < new Date() && inv.balanceDue > 0;
-        return (
-          <div className={`text-xs ${isPast ? 'text-rose-600 font-bold' : 'text-slate-600'}`}>
-            {formatDate(inv.dueDate)}
-            {isPast && <span className="block text-[10px] text-rose-500">Overdue</span>}
-          </div>
-        );
-      },
+      header: 'Status',
+      render: (inv) => <StatusBadge status={inv.status} size="xs" />,
     },
     {
-      header: 'Total Bill',
+      header: 'Total Billed',
+      align: 'right',
       render: (inv) => (
         <span className="font-bold text-slate-900 text-xs">
           {formatINR(inv.totalAmount)}
@@ -217,192 +217,181 @@ export const InvoicesPage = () => {
       ),
     },
     {
-      header: 'Amount Paid',
-      render: (inv) => (
-        <span className="text-xs font-semibold text-emerald-700">
-          {formatINR(inv.amountPaid)}
-        </span>
-      ),
-    },
-    {
       header: 'Balance Due',
-      render: (inv) => (
-        <span className={`text-xs font-bold ${inv.balanceDue > 0 ? 'text-rose-600' : 'text-slate-400'}`}>
-          {formatINR(inv.balanceDue)}
-        </span>
-      ),
-    },
-    {
-      header: 'Status',
-      render: (inv) => <StatusBadge status={inv.status} />,
-    },
-    {
-      header: 'Actions',
-      render: (inv) => (
-        <div className="flex items-center gap-2">
-          {inv.balanceDue > 0 && (
-            <button
-              onClick={() => handleOpenPaymentModal(inv)}
-              className="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 hover:bg-emerald-100 font-bold text-xs flex items-center gap-1 border border-emerald-200"
-            >
-              <Coins className="w-3.5 h-3.5 text-emerald-600" />
-              <span>Collect</span>
-            </button>
-          )}
-          <Link
-            to={`/invoices/${inv._id}`}
-            className="p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50"
-            title="View & Print"
+      align: 'right',
+      render: (inv) => {
+        const bal = inv.balanceDue ?? (inv.totalAmount - (inv.paidAmount || 0));
+        return (
+          <span
+            className={`font-bold text-xs ${
+              bal > 0 ? 'text-amber-700' : 'text-emerald-700'
+            }`}
           >
-            <Printer className="w-3.5 h-3.5" />
-          </Link>
-        </div>
-      ),
+            {formatINR(bal)}
+          </span>
+        );
+      },
+    },
+    {
+      header: 'Due Date',
+      render: (inv) => {
+        const isPast =
+          inv.status !== 'Paid' &&
+          new Date(inv.dueDate) < new Date(new Date().setHours(0, 0, 0, 0));
+        return (
+          <div className={isPast ? 'text-rose-600 font-bold text-xs' : 'text-slate-600 text-xs'}>
+            {formatDate(inv.dueDate)}
+            {isPast && <span className="block text-[10px] text-rose-500">Overdue</span>}
+          </div>
+        );
+      },
+    },
+    {
+      header: 'Action',
+      align: 'right',
+      render: (inv) => {
+        const bal = inv.balanceDue ?? (inv.totalAmount - (inv.paidAmount || 0));
+        return (
+          <div className="flex items-center justify-end gap-1.5">
+            {bal > 0 && (
+              <Button
+                variant="outline"
+                size="xs"
+                icon={Coins}
+                onClick={() => openPaymentModal(inv)}
+              >
+                Collect
+              </Button>
+            )}
+            <Link
+              to={`/invoices/${inv._id}`}
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors shadow-xs"
+            >
+              <span>View</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+        );
+      },
     },
   ];
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
-            Invoices, Collections & Payments
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-            Issue GST tax invoices to clients, log milestone payments, track overdue receivables, and print receipts
-          </p>
-        </div>
-
-        <Button variant="primary" size="sm" icon={Plus} onClick={() => setIsInvoiceModalOpen(true)}>
-          Generate Invoice
-        </Button>
-      </div>
-
-      {/* Filter and Search Bar */}
-      <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex flex-wrap items-center gap-3">
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            fetchInvoices(1);
-          }}
-          className="flex-1 min-w-[240px] flex items-center gap-2"
-        >
-          <Input
-            placeholder="Search by invoice number..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            icon={Search}
-          />
-          <Button type="submit" variant="secondary" size="md">
-            Search
+      <PageHeader
+        title="Billing, Invoices & Client Receipts"
+        subtitle="Generate GST milestone tax invoices, collect GPay/NEFT client receipts, and manage outstanding receivable balances."
+        breadcrumbs={[{ label: 'Invoices' }]}
+        actions={
+          <Button
+            variant="primary"
+            size="sm"
+            icon={Plus}
+            onClick={() => setIsInvoiceModalOpen(true)}
+          >
+            Issue Invoice
           </Button>
-        </form>
+        }
+      />
 
-        <div className="w-48">
-          <Select
-            placeholder="All Statuses"
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            options={['Issued', 'Partially Paid', 'Paid', 'Overdue', 'Draft', 'Cancelled']}
-          />
-        </div>
-
-        <label className="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer select-none">
+      <FilterBar
+        search={search}
+        onSearchChange={(val) => {
+          setSearch(val);
+          if (val === '') fetchInvoices(1);
+        }}
+        searchPlaceholder="Search invoice # or customer..."
+        statusFilter={statusFilter}
+        onStatusChange={(val) => setStatusFilter(val === 'all' ? '' : val)}
+        statusOptions={[
+          { label: 'All Invoices', value: 'all' },
+          { label: 'Unpaid', value: 'Issued' },
+          { label: 'Partially Paid', value: 'Partially Paid' },
+          { label: 'Paid in Full', value: 'Paid' },
+        ]}
+        onReset={() => {
+          setSearch('');
+          setStatusFilter('');
+          setOverdueOnly(false);
+          fetchInvoices(1);
+        }}
+      >
+        <label className="flex items-center gap-1.5 text-xs text-slate-600 cursor-pointer ml-1 select-none">
           <input
             type="checkbox"
             checked={overdueOnly}
             onChange={(e) => setOverdueOnly(e.target.checked)}
-            className="w-4 h-4 text-rose-600 rounded border-slate-300 focus:ring-rose-500"
+            className="rounded text-brand-600 focus:ring-brand-500/20"
           />
-          <span className="text-rose-700 font-bold">Overdue Invoices Only</span>
+          <span className="font-semibold text-rose-600">Overdue Payments</span>
         </label>
-      </div>
+      </FilterBar>
 
-      {/* Table */}
       <DataTable
         columns={columns}
         data={invoices}
         isLoading={isLoading}
+        emptyMessage="No billing invoices found"
+        emptySubtext="Issue your first milestone tax invoice using the button above."
         pagination={pagination}
-        onPageChange={(p) => fetchInvoices(p)}
-        emptyMessage="No customer invoices found."
+        onPageChange={(page) => fetchInvoices(page)}
       />
 
-      {/* Generate Invoice Modal */}
+      {/* Modal 1: Create Milestone Invoice */}
       <Modal
         isOpen={isInvoiceModalOpen}
         onClose={() => setIsInvoiceModalOpen(false)}
-        title="Generate Milestone Tax Invoice"
-        subtitle="Prepare GST billing document for customer milestone collection"
+        maxWidth="max-w-lg"
+        title="Issue Milestone Tax Invoice"
+        subtitle="Generate formal GST invoice against painting project stage"
       >
         <form onSubmit={handleCreateInvoice} className="space-y-4">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1.5">
-                Customer <span className="text-rose-500">*</span>
-              </label>
-              <select
-                value={invoiceForm.customerId}
-                onChange={(e) => setInvoiceForm({ ...invoiceForm, customerId: e.target.value })}
-                className="w-full rounded-lg border border-slate-300 p-2 text-xs font-bold text-slate-800 bg-white"
-                required
-              >
-                <option value="">Select Customer...</option>
-                {customers.map((c) => (
-                  <option key={c._id} value={c._id}>
-                    {c.name} ({c.phone})
-                  </option>
-                ))}
-              </select>
-            </div>
+          <Select
+            label="Select Customer"
+            value={invoiceForm.customerId}
+            onChange={(e) => setInvoiceForm({ ...invoiceForm, customerId: e.target.value })}
+            required
+          >
+            <option value="">Choose client...</option>
+            {customers.map((c) => (
+              <option key={c._id} value={c._id}>
+                {c.name} ({c.phone})
+              </option>
+            ))}
+          </Select>
 
-            <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1.5">
-                Project Site <span className="text-rose-500">*</span>
-              </label>
-              <select
-                value={invoiceForm.projectId}
-                onChange={(e) => setInvoiceForm({ ...invoiceForm, projectId: e.target.value })}
-                className="w-full rounded-lg border border-slate-300 p-2 text-xs font-bold text-slate-800 bg-white"
-                required
-              >
-                <option value="">Select Project Site...</option>
-                {projects.map((p) => (
-                  <option key={p._id} value={p._id}>
-                    {p.title} ({p.siteAddress?.area || 'Trichy'})
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
+          <Select
+            label="Associated Project Site"
+            value={invoiceForm.projectId}
+            onChange={(e) => setInvoiceForm({ ...invoiceForm, projectId: e.target.value })}
+          >
+            <option value="">Select contract site...</option>
+            {projects.map((p) => (
+              <option key={p._id} value={p._id}>
+                {p.title} ({p.siteAddress?.area || 'Trichy'})
+              </option>
+            ))}
+          </Select>
 
           <Input
             label="Milestone Billing Description"
-            placeholder="e.g. Stage 2 Primer & First Coat Milestone (50%)"
+            placeholder="e.g. Stage 1 Advance (40%) on commencement"
             value={invoiceForm.description}
             onChange={(e) => setInvoiceForm({ ...invoiceForm, description: e.target.value })}
             required
           />
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <Input
-              label="Milestone Amount (₹)"
+              label="Taxable Amount (₹)"
               type="number"
-              placeholder="e.g. 120000"
+              placeholder="e.g. 100000"
               value={invoiceForm.amount}
               onChange={(e) => setInvoiceForm({ ...invoiceForm, amount: e.target.value })}
               required
             />
             <Input
-              label="GST Tax Rate (%)"
-              type="number"
-              value={invoiceForm.taxRatePercent}
-              onChange={(e) => setInvoiceForm({ ...invoiceForm, taxRatePercent: e.target.value })}
-              required
-            />
-            <Input
-              label="Payment Due Date"
+              label="Due Date"
               type="date"
               value={invoiceForm.dueDate}
               onChange={(e) => setInvoiceForm({ ...invoiceForm, dueDate: e.target.value })}
@@ -410,42 +399,50 @@ export const InvoicesPage = () => {
             />
           </div>
 
-          <Input
-            label="Special Billing Notes"
-            placeholder="e.g. Please transfer to SBI account or scan UPI QR code on invoice..."
-            value={invoiceForm.notes}
-            onChange={(e) => setInvoiceForm({ ...invoiceForm, notes: e.target.value })}
-          />
-
-          <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
-            <Button type="button" variant="outline" onClick={() => setIsInvoiceModalOpen(false)}>
+          <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setIsInvoiceModalOpen(false)}
+            >
               Cancel
             </Button>
-            <Button type="submit" variant="primary" isLoading={isSubmitting}>
-              Issue Invoice
+            <Button type="submit" variant="primary" size="sm" isLoading={isSubmitting}>
+              Issue Tax Invoice
             </Button>
           </div>
         </form>
       </Modal>
 
-      {/* Collect Payment Modal */}
+      {/* Modal 2: Collect Payment */}
       <Modal
         isOpen={isPaymentModalOpen}
         onClose={() => setIsPaymentModalOpen(false)}
-        title={`Collect Payment: Invoice #${selectedInvoice?.invoiceNumber}`}
-        subtitle={`Remaining balance due: ${formatINR(selectedInvoice?.balanceDue)}`}
+        maxWidth="max-w-md"
+        title="Record Client Payment Receipt"
+        subtitle={`Apply payment to Invoice ${selectedInvoice?.invoiceNumber}`}
       >
         <form onSubmit={handleRecordPayment} className="space-y-4">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <Input
-              label="Collection Amount (₹)"
-              type="number"
-              value={paymentForm.amount}
-              onChange={(e) => setPaymentForm({ ...paymentForm, amount: e.target.value })}
-              required
+          <Input
+            label="Payment Amount Received (₹)"
+            type="number"
+            value={paymentForm.amount}
+            onChange={(e) => setPaymentForm({ ...paymentForm, amount: e.target.value })}
+            required
+          />
+
+          <div className="grid grid-cols-2 gap-3">
+            <Select
+              label="Payment Channel"
+              value={paymentForm.paymentMethod}
+              onChange={(e) =>
+                setPaymentForm({ ...paymentForm, paymentMethod: e.target.value })
+              }
+              options={['UPI / GPay', 'Cash', 'Bank Transfer (NEFT/IMPS)', 'Cheque']}
             />
             <Input
-              label="Receipt Date"
+              label="Payment Date"
               type="date"
               value={paymentForm.date}
               onChange={(e) => setPaymentForm({ ...paymentForm, date: e.target.value })}
@@ -453,34 +450,26 @@ export const InvoicesPage = () => {
             />
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <Select
-              label="Payment Method"
-              value={paymentForm.paymentMethod}
-              onChange={(e) => setPaymentForm({ ...paymentForm, paymentMethod: e.target.value })}
-              options={['UPI / GPay', 'Bank Transfer (NEFT/IMPS)', 'Cash', 'Cheque']}
-              required
-            />
-            <Input
-              label="Transaction UTR / Reference #"
-              placeholder="e.g. UPI Ref ID / Cheque No"
-              value={paymentForm.transactionReference}
-              onChange={(e) => setPaymentForm({ ...paymentForm, transactionReference: e.target.value })}
-            />
-          </div>
-
           <Input
-            label="Payment Notes"
-            value={paymentForm.notes}
-            onChange={(e) => setPaymentForm({ ...paymentForm, notes: e.target.value })}
+            label="Transaction Ref / Cheque No."
+            placeholder="e.g. UPI Ref 3284910284"
+            value={paymentForm.transactionReference}
+            onChange={(e) =>
+              setPaymentForm({ ...paymentForm, transactionReference: e.target.value })
+            }
           />
 
-          <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
-            <Button type="button" variant="outline" onClick={() => setIsPaymentModalOpen(false)}>
+          <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setIsPaymentModalOpen(false)}
+            >
               Cancel
             </Button>
-            <Button type="submit" variant="primary" isLoading={isSubmitting}>
-              Verify & Apply Payment
+            <Button type="submit" variant="primary" size="sm" isLoading={isSubmitting}>
+              Verify & Record Payment
             </Button>
           </div>
         </form>

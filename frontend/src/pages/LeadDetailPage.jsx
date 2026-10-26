@@ -14,6 +14,8 @@ import {
   Briefcase,
   AlertCircle,
   Sparkles,
+  MessageSquare,
+  FileSpreadsheet,
 } from 'lucide-react';
 import { leadsApi } from '../services/api';
 import { useNotification } from '../context/NotificationContext';
@@ -22,8 +24,9 @@ import { Button } from '../components/common/Button';
 import { Input } from '../components/common/Input';
 import { Select } from '../components/common/Select';
 import { Modal } from '../components/common/Modal';
+import { PageHeader } from '../components/common/PageHeader';
 import { LoadingSpinner } from '../components/common/LoadingSpinner';
-import { formatDate, formatDateTime, formatINR } from '../utils/formatters';
+import { formatDate, formatDateTime, formatINR, formatPhone } from '../utils/formatters';
 
 const LEAD_STAGES = [
   'New',
@@ -146,9 +149,13 @@ export const LeadDetailPage = () => {
       };
 
       const res = await leadsApi.convert(id, payload);
-      addToast('Opportunity successfully won & converted into Customer and Project!');
+      addToast('Opportunity won! Converted into Project.');
       setIsConvertModalOpen(false);
-      navigate(`/projects/${res.data.project._id}`);
+      if (res.data?.project?._id) {
+        navigate(`/projects/${res.data.project._id}`);
+      } else {
+        navigate('/projects');
+      }
     } catch (err) {
       addToast(err.message || 'Failed to convert lead', 'error');
     } finally {
@@ -157,15 +164,23 @@ export const LeadDetailPage = () => {
   };
 
   if (isLoading) {
-    return <LoadingSpinner label="Loading lead CRM file..." size="lg" className="min-h-[50vh]" />;
+    return (
+      <LoadingSpinner
+        label="Loading customer enquiry workspace..."
+        size="lg"
+        className="min-h-[60vh]"
+      />
+    );
   }
 
   if (!lead) {
     return (
-      <div className="bg-white rounded-2xl p-8 border border-slate-200 text-center">
-        <p className="text-slate-500 font-bold">Lead record not found</p>
-        <Link to="/leads">
-          <Button variant="outline" size="sm" className="mt-4">
+      <div className="bg-white rounded-2xl p-8 border border-slate-200 text-center max-w-md mx-auto my-12">
+        <AlertCircle className="w-8 h-8 text-rose-500 mx-auto mb-2" />
+        <h3 className="text-base font-bold text-slate-800">Lead Record Not Found</h3>
+        <p className="text-xs text-slate-500 mt-1">This enquiry may have been removed or merged.</p>
+        <Link to="/leads" className="inline-block mt-4">
+          <Button variant="outline" size="sm" icon={ArrowLeft}>
             Back to Leads
           </Button>
         </Link>
@@ -173,292 +188,220 @@ export const LeadDetailPage = () => {
     );
   }
 
-  const isConverted = !!lead.convertedCustomerId;
-
   return (
     <div className="space-y-6">
-      {/* Navigation and Actions */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <Link
-            to="/leads"
-            className="p-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-100 hover:text-slate-900"
-          >
-            <ArrowLeft className="w-5 h-5" />
-          </Link>
-          <div>
-            <div className="flex items-center gap-2.5">
-              <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
-                {lead.customerName}
-              </h1>
-              <StatusBadge status={lead.status} />
-            </div>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Source: <span className="font-semibold text-slate-700">{lead.leadSource}</span> • Registered {formatDate(lead.createdAt)}
-            </p>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            icon={Plus}
-            onClick={() => setIsActivityModalOpen(true)}
-          >
-            Log Activity
-          </Button>
-
-          {!isConverted ? (
+      {/* Top Header */}
+      <PageHeader
+        title={lead.customerName}
+        subtitle={`Enquiry ${lead.leadNumber} • Logged on ${formatDate(lead.createdAt)}`}
+        breadcrumbs={[{ label: 'Leads', to: '/leads' }, { label: lead.customerName }]}
+        badge={<StatusBadge status={lead.status} size="sm" />}
+        actions={
+          <div className="flex items-center gap-2">
             <Button
-              variant="primary"
+              variant="outline"
               size="sm"
-              icon={Sparkles}
-              onClick={() => setIsConvertModalOpen(true)}
+              icon={Plus}
+              onClick={() => setIsActivityModalOpen(true)}
             >
-              Convert to Customer & Project
+              Log Interaction
             </Button>
-          ) : (
-            <Link to={`/projects/${lead.convertedProjectId?._id || lead.convertedProjectId}`}>
-              <Button variant="secondary" size="sm" icon={Briefcase}>
-                View Active Project
+            <Link to={`/quotations?action=new&leadId=${lead._id}`}>
+              <Button variant="outline" size="sm" icon={FileSpreadsheet}>
+                Create Quotation
               </Button>
             </Link>
-          )}
+            {lead.status !== 'Won' && (
+              <Button
+                variant="primary"
+                size="sm"
+                icon={Briefcase}
+                onClick={() => setIsConvertModalOpen(true)}
+              >
+                Convert to Contract
+              </Button>
+            )}
+          </div>
+        }
+      />
+
+      {/* Interactive Pipeline Stage Stepper */}
+      <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-xs">
+        <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-2.5">
+          Sales Pipeline Progress
+        </p>
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
+          {LEAD_STAGES.map((stg, i) => {
+            const isCurrent = lead.status === stg;
+            const isCompleted =
+              LEAD_STAGES.indexOf(lead.status) > i && lead.status !== 'Lost';
+            const isLost = lead.status === 'Lost' && stg === 'Lost';
+
+            return (
+              <button
+                key={stg}
+                onClick={() => handleStageChange(stg)}
+                className={`flex-1 min-w-[130px] p-2 rounded-xl text-xs font-medium text-center border transition-all ${
+                  isCurrent
+                    ? 'bg-brand-600 text-white font-bold border-brand-700 shadow-xs'
+                    : isCompleted
+                    ? 'bg-emerald-50 text-emerald-800 border-emerald-200/80'
+                    : isLost
+                    ? 'bg-rose-600 text-white font-bold border-rose-700'
+                    : 'bg-slate-50 text-slate-600 border-slate-200/80 hover:bg-slate-100 hover:text-slate-900'
+                }`}
+              >
+                <span>{stg}</span>
+              </button>
+            );
+          })}
         </div>
       </div>
 
-      {/* Main Grid */}
+      {/* Main Two-Column Layout */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Left Column (2 Cols): Details & Scope */}
+        {/* Left Column (2 Cols wide on desktop): Scope, Details & Specs */}
         <div className="lg:col-span-2 space-y-6">
-          {/* Card 1: Enquiry Details */}
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-6">
-            <div className="flex items-center justify-between pb-4 border-b border-slate-100 mb-5">
-              <h3 className="text-sm font-bold uppercase tracking-wider text-slate-800">
-                Site & Enquiry Details
-              </h3>
-              <div className="flex items-center gap-2">
-                <span className="text-xs text-slate-500 font-semibold">Pipeline Stage:</span>
-                <select
-                  value={lead.status}
-                  onChange={(e) => handleStageChange(e.target.value)}
-                  className="rounded-lg border border-slate-300 text-xs font-bold text-slate-800 px-2.5 py-1.5 bg-slate-50"
-                  disabled={isConverted}
-                >
-                  {LEAD_STAGES.map((s) => (
-                    <option key={s} value={s}>
-                      {s}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
+          {/* Customer & Site Details Card */}
+          <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5">
+            <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wide border-b border-slate-100 pb-3 mb-4">
+              Site & Contact Specifications
+            </h3>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 text-sm">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
               <div>
-                <p className="text-xs font-semibold text-slate-400 uppercase">Contact Phone</p>
-                <p className="font-bold text-slate-900 mt-0.5 flex items-center gap-1.5">
-                  <Phone className="w-3.5 h-3.5 text-brand-600" />
-                  <span>{lead.phone}</span>
-                </p>
+                <p className="text-slate-400 text-[11px] font-medium">Customer Name</p>
+                <p className="text-slate-900 font-bold text-sm mt-0.5">{lead.customerName}</p>
               </div>
 
               <div>
-                <p className="text-xs font-semibold text-slate-400 uppercase">Email Address</p>
-                <p className="font-bold text-slate-900 mt-0.5 flex items-center gap-1.5">
-                  <Mail className="w-3.5 h-3.5 text-slate-400" />
-                  <span>{lead.email || 'Not provided'}</span>
-                </p>
+                <p className="text-slate-400 text-[11px] font-medium">Primary Contact</p>
+                <div className="flex items-center gap-2 mt-0.5">
+                  <a
+                    href={`tel:${lead.phone}`}
+                    className="font-bold text-brand-700 hover:underline flex items-center gap-1"
+                  >
+                    <Phone className="w-3.5 h-3.5" />
+                    <span>{formatPhone(lead.phone)}</span>
+                  </a>
+                  {lead.email && (
+                    <a
+                      href={`mailto:${lead.email}`}
+                      className="text-slate-500 hover:text-slate-800"
+                      title={lead.email}
+                    >
+                      <Mail className="w-3.5 h-3.5" />
+                    </a>
+                  )}
+                </div>
               </div>
 
               <div>
-                <p className="text-xs font-semibold text-slate-400 uppercase">Site Location</p>
-                <p className="font-bold text-slate-900 mt-0.5 flex items-center gap-1.5">
-                  <MapPin className="w-3.5 h-3.5 text-rose-500" />
+                <p className="text-slate-400 text-[11px] font-medium">Trichy Area & Landmark</p>
+                <p className="text-slate-800 font-semibold mt-0.5 flex items-center gap-1">
+                  <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                   <span>
                     {lead.siteAddress?.street ? `${lead.siteAddress.street}, ` : ''}
-                    {lead.siteAddress?.area || 'Trichy'}, Trichy, Tamil Nadu
+                    {lead.siteAddress?.area || 'Trichy'}
                   </span>
                 </p>
               </div>
 
               <div>
-                <p className="text-xs font-semibold text-slate-400 uppercase">Property Type</p>
-                <p className="font-bold text-slate-900 mt-0.5 flex items-center gap-1.5">
-                  <Building className="w-3.5 h-3.5 text-slate-500" />
-                  <span>{lead.propertyType}</span>
+                <p className="text-slate-400 text-[11px] font-medium">Property Category</p>
+                <p className="text-slate-800 font-semibold mt-0.5">{lead.propertyType}</p>
+              </div>
+
+              <div>
+                <p className="text-slate-400 text-[11px] font-medium">Approx. Area</p>
+                <p className="text-slate-900 font-bold mt-0.5">
+                  {lead.estimatedAreaSqFt ? `${lead.estimatedAreaSqFt} sq ft` : 'Not Measured'}
                 </p>
               </div>
 
               <div>
-                <p className="text-xs font-semibold text-slate-400 uppercase">Estimated Budget</p>
-                <p className="text-base font-bold text-brand-600 mt-0.5">
-                  {formatINR(lead.estimatedBudget)}
-                </p>
-              </div>
-
-              <div>
-                <p className="text-xs font-semibold text-slate-400 uppercase">Estimated Paint Area</p>
-                <p className="font-bold text-slate-900 mt-0.5">
-                  {lead.estimatedAreaSqFt ? `${lead.estimatedAreaSqFt} sq ft` : 'To be measured'}
+                <p className="text-slate-400 text-[11px] font-medium">Indicative Budget</p>
+                <p className="text-emerald-700 font-bold text-sm mt-0.5">
+                  {lead.estimatedBudget ? formatINR(lead.estimatedBudget) : 'Pending Estimation'}
                 </p>
               </div>
             </div>
 
-            {/* Scope tags */}
+            {/* Scope Tags */}
             <div className="mt-5 pt-4 border-t border-slate-100">
-              <p className="text-xs font-semibold text-slate-400 uppercase mb-2">
-                Painting Requirements
-              </p>
-              <div className="flex flex-wrap gap-2">
-                {lead.paintingRequirements && lead.paintingRequirements.length > 0 ? (
-                  lead.paintingRequirements.map((req, i) => (
-                    <span
-                      key={i}
-                      className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-brand-50 text-brand-800 border border-brand-200"
-                    >
-                      {req}
-                    </span>
-                  ))
-                ) : (
-                  <span className="text-xs text-slate-400">Standard painting scope</span>
-                )}
+              <p className="text-slate-400 text-[11px] font-medium mb-2">Scope of Services Requested</p>
+              <div className="flex flex-wrap gap-1.5">
+                {(lead.paintingRequirements || []).map((req, i) => (
+                  <span
+                    key={i}
+                    className="px-2.5 py-1 rounded-xl text-xs font-semibold bg-brand-50 text-brand-800 border border-brand-200/60"
+                  >
+                    {req}
+                  </span>
+                ))}
               </div>
             </div>
 
-            {/* Notes */}
             {lead.notes && (
-              <div className="mt-4 pt-4 border-t border-slate-100">
-                <p className="text-xs font-semibold text-slate-400 uppercase mb-1">Enquiry Notes</p>
-                <p className="text-xs text-slate-600 bg-slate-50 p-3 rounded-xl border border-slate-100 whitespace-pre-line">
-                  {lead.notes}
-                </p>
+              <div className="mt-4 p-3 rounded-xl bg-slate-50 border border-slate-100 text-xs text-slate-600">
+                <span className="font-semibold text-slate-800">Initial Notes: </span>
+                {lead.notes}
               </div>
             )}
           </div>
+        </div>
 
-          {/* Card 2: CRM Activity History */}
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-6">
-            <div className="flex items-center justify-between pb-4 border-b border-slate-100 mb-5">
-              <div>
-                <h3 className="text-sm font-bold uppercase tracking-wider text-slate-800">
-                  Follow-up Calls & Interaction Timeline
+        {/* Right Column (1 Col wide): Interaction Timeline */}
+        <div className="space-y-6">
+          <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+              <div className="flex items-center gap-2">
+                <MessageSquare className="w-4 h-4 text-brand-600" />
+                <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wide">
+                  Interaction History
                 </h3>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  Complete history of phone calls, site measurements, meetings, and quotations
-                </p>
               </div>
               <Button
-                variant="outline"
-                size="sm"
+                variant="ghost"
+                size="xs"
                 icon={Plus}
                 onClick={() => setIsActivityModalOpen(true)}
               >
-                Log Entry
+                Log
               </Button>
             </div>
 
-            <div className="space-y-4">
+            <div className="mt-4 space-y-3.5 max-h-[500px] overflow-y-auto pr-1 scrollbar-none">
               {activities.length === 0 ? (
                 <p className="text-xs text-slate-400 py-6 text-center italic">
-                  No interaction activities logged yet. Click "Log Entry" to record a call or meeting.
+                  No interactions recorded yet. Click "Log" to add a call or site note.
                 </p>
               ) : (
                 activities.map((act) => (
-                  <div key={act._id} className="flex gap-3.5 text-xs">
-                    <div className="w-8 h-8 rounded-full bg-brand-50 border border-brand-200 flex items-center justify-center text-brand-700 shrink-0 mt-0.5">
-                      <Phone className="w-3.5 h-3.5" />
+                  <div
+                    key={act._id}
+                    className="p-3 rounded-xl bg-slate-50/80 border border-slate-100 text-xs"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="font-bold text-slate-800">{act.activityType}</span>
+                      <span className="text-[10px] text-slate-400">
+                        {formatDateTime(act.createdAt)}
+                      </span>
                     </div>
-                    <div className="flex-1 bg-slate-50 p-3.5 rounded-xl border border-slate-100">
-                      <div className="flex items-center justify-between">
-                        <span className="font-bold text-slate-900">{act.activityType}</span>
-                        <span className="text-[11px] text-slate-400">
-                          {formatDateTime(act.createdAt)}
-                        </span>
-                      </div>
-                      <p className="text-slate-700 mt-1 whitespace-pre-line">{act.notes}</p>
-                      {act.outcome && (
-                        <p className="mt-1.5 text-slate-500 font-semibold text-[11px]">
-                          Outcome: {act.outcome}
-                        </p>
-                      )}
-                      <div className="mt-2 text-[10px] text-slate-400 flex items-center justify-between">
-                        <span>Logged by: {act.performedBy?.name || 'User'}</span>
-                        {act.scheduledNextDate && (
-                          <span className="text-brand-600 font-semibold">
-                            Next Call: {formatDate(act.scheduledNextDate)}
-                          </span>
-                        )}
-                      </div>
-                    </div>
+                    {act.notes && (
+                      <p className="text-slate-600 mt-1 leading-relaxed text-[11px]">
+                        {act.notes}
+                      </p>
+                    )}
+                    {act.outcome && (
+                      <p className="mt-1 text-[10px] text-slate-500 font-medium">
+                        Outcome: <span className="text-slate-700">{act.outcome}</span>
+                      </p>
+                    )}
                   </div>
                 ))
               )}
             </div>
-          </div>
-        </div>
-
-        {/* Right Column (1 Col): Next Action & Conversion State */}
-        <div className="space-y-6">
-          {/* Conversion Status Banner */}
-          {isConverted ? (
-            <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-5 text-emerald-900 shadow-xs">
-              <div className="flex items-center gap-2 font-bold text-sm">
-                <CheckCircle className="w-5 h-5 text-emerald-600" />
-                <span>Opportunity Won & Converted</span>
-              </div>
-              <p className="text-xs text-emerald-700 mt-2">
-                This enquiry was successfully transformed into customer record and active painting project.
-              </p>
-              <div className="mt-4 pt-3 border-t border-emerald-200/60 flex flex-col gap-2">
-                <Link
-                  to={`/projects/${lead.convertedProjectId?._id || lead.convertedProjectId}`}
-                  className="w-full text-center py-2 px-3 rounded-xl bg-emerald-600 text-white font-bold text-xs hover:bg-emerald-700 transition-colors shadow-xs"
-                >
-                  Open Work Order / Project
-                </Link>
-                <Link
-                  to={`/customers/${lead.convertedCustomerId?._id || lead.convertedCustomerId}`}
-                  className="w-full text-center py-2 px-3 rounded-xl bg-white border border-emerald-300 text-emerald-800 font-bold text-xs hover:bg-emerald-100/50 transition-colors"
-                >
-                  Open Customer Profile
-                </Link>
-              </div>
-            </div>
-          ) : (
-            <div className="bg-brand-50/70 border border-brand-200 rounded-2xl p-5 shadow-xs">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-brand-950">
-                Ready to Start Painting?
-              </h4>
-              <p className="text-xs text-brand-800 mt-1">
-                Convert this won lead into an official customer profile and project work order with 1 click.
-              </p>
-              <Button
-                variant="primary"
-                size="sm"
-                className="w-full mt-4"
-                onClick={() => setIsConvertModalOpen(true)}
-              >
-                Convert to Project
-              </Button>
-            </div>
-          )}
-
-          {/* Next Follow-up Reminder */}
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-5">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">
-              Next Action Deadline
-            </h4>
-            <div className="flex items-center gap-2.5 text-sm font-bold text-slate-800">
-              <Calendar className="w-4 h-4 text-brand-600" />
-              <span>
-                {lead.nextFollowUpDate ? formatDate(lead.nextFollowUpDate) : 'No follow-up set'}
-              </span>
-            </div>
-            <p className="text-xs text-slate-500 mt-1">
-              Sales rep assigned: {lead.assignedSalesperson?.name || 'Owner'}
-            </p>
           </div>
         </div>
       </div>
@@ -467,12 +410,13 @@ export const LeadDetailPage = () => {
       <Modal
         isOpen={isActivityModalOpen}
         onClose={() => setIsActivityModalOpen(false)}
-        title="Log Follow-Up Call / Site Visit"
-        subtitle={`Record client discussion for ${lead.customerName}`}
+        maxWidth="max-w-md"
+        title="Log Customer Interaction"
+        subtitle="Record telephone conversation, WhatsApp message, or on-site inspection notes"
       >
         <form onSubmit={handleAddActivity} className="space-y-4">
           <Select
-            label="Activity Type"
+            label="Interaction Channel"
             value={activityForm.activityType}
             onChange={(e) => setActivityForm({ ...activityForm, activityType: e.target.value })}
             options={ACTIVITY_TYPES}
@@ -480,39 +424,37 @@ export const LeadDetailPage = () => {
           />
 
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1.5">
-              Call / Meeting Discussion Notes <span className="text-rose-500">*</span>
+            <label className="block text-xs font-semibold text-slate-700 mb-1">
+              Discussion Notes & Findings <span className="text-rose-500">*</span>
             </label>
             <textarea
-              rows={4}
-              className="w-full rounded-lg border border-slate-300 p-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500"
-              placeholder="e.g. Called customer regarding color catalogue. Customer requested meeting on Sunday morning to finalize exterior weatherproofing shades..."
+              rows={3}
+              required
+              placeholder="e.g. Discussed color choices (Royale Play metallic vs subtle matte). Client wants quote by tomorrow."
               value={activityForm.notes}
               onChange={(e) => setActivityForm({ ...activityForm, notes: e.target.value })}
-              required
+              className="w-full text-xs rounded-xl border border-slate-200/90 p-3 text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-600"
             />
           </div>
 
           <Input
-            label="Outcome / Decision"
-            placeholder="e.g. Site visit confirmed for Sunday 10 AM"
+            label="Call Outcome / Next Action"
+            placeholder="e.g. Schedule site visit on Saturday 10 AM"
             value={activityForm.outcome}
             onChange={(e) => setActivityForm({ ...activityForm, outcome: e.target.value })}
           />
 
-          <Input
-            label="Schedule Next Follow-Up Date"
-            type="date"
-            value={activityForm.scheduledNextDate}
-            onChange={(e) => setActivityForm({ ...activityForm, scheduledNextDate: e.target.value })}
-          />
-
-          <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
-            <Button type="button" variant="outline" onClick={() => setIsActivityModalOpen(false)}>
+          <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setIsActivityModalOpen(false)}
+            >
               Cancel
             </Button>
-            <Button type="submit" variant="primary" isLoading={isSubmittingActivity}>
-              Save Activity
+            <Button type="submit" variant="primary" size="sm" isLoading={isSubmittingActivity}>
+              Record Interaction
             </Button>
           </div>
         </form>
@@ -522,58 +464,67 @@ export const LeadDetailPage = () => {
       <Modal
         isOpen={isConvertModalOpen}
         onClose={() => setIsConvertModalOpen(false)}
-        title="Convert Won Opportunity to Active Project"
-        subtitle="Generates Customer record and work order without duplicating data"
+        maxWidth="max-w-md"
+        title="Convert Opportunity into Project"
+        subtitle="Formalize this agreed contract and create execution workspace"
       >
         <form onSubmit={handleConvertLead} className="space-y-4">
           <Input
-            label="Project Title"
+            label="Project Contract Title"
             value={convertForm.projectTitle}
             onChange={(e) => setConvertForm({ ...convertForm, projectTitle: e.target.value })}
             required
           />
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="grid grid-cols-2 gap-3">
             <Input
-              label="Agreed Project Revenue (₹)"
-              type="number"
-              value={convertForm.agreedAmount}
-              onChange={(e) => setConvertForm({ ...convertForm, agreedAmount: e.target.value })}
-              required
-            />
-            <Input
-              label="Expenditure Budget (₹)"
-              type="number"
-              value={convertForm.budgetAmount}
-              onChange={(e) => setConvertForm({ ...convertForm, budgetAmount: e.target.value })}
-              helperText="Estimated cost for materials, wages & rentals"
-              required
-            />
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <Input
-              label="Target Start Date"
+              label="Start Date"
               type="date"
               value={convertForm.startDate}
               onChange={(e) => setConvertForm({ ...convertForm, startDate: e.target.value })}
               required
             />
             <Input
-              label="Expected Completion Date"
+              label="Target Finish Date"
               type="date"
               value={convertForm.expectedCompletionDate}
-              onChange={(e) => setConvertForm({ ...convertForm, expectedCompletionDate: e.target.value })}
+              onChange={(e) =>
+                setConvertForm({ ...convertForm, expectedCompletionDate: e.target.value })
+              }
               required
             />
           </div>
 
-          <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
-            <Button type="button" variant="outline" onClick={() => setIsConvertModalOpen(false)}>
+          <div className="grid grid-cols-2 gap-3">
+            <Input
+              label="Agreed Contract Value (₹)"
+              type="number"
+              placeholder="e.g. 185000"
+              value={convertForm.agreedAmount}
+              onChange={(e) => setConvertForm({ ...convertForm, agreedAmount: e.target.value })}
+              required
+            />
+            <Input
+              label="Target Budget Ceiling (₹)"
+              type="number"
+              placeholder="e.g. 135000"
+              value={convertForm.budgetAmount}
+              onChange={(e) => setConvertForm({ ...convertForm, budgetAmount: e.target.value })}
+              required
+            />
+          </div>
+
+          <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setIsConvertModalOpen(false)}
+            >
               Cancel
             </Button>
-            <Button type="submit" variant="primary" isLoading={isConverting}>
-              Confirm & Launch Project
+            <Button type="submit" variant="primary" size="sm" isLoading={isConverting}>
+              Confirm Contract Won
             </Button>
           </div>
         </form>
