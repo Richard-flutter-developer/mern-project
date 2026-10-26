@@ -1,0 +1,125 @@
+const mongoose = require('mongoose');
+
+const milestoneSchema = new mongoose.Schema({
+  title: { type: String, required: true },
+  targetDate: { type: Date },
+  isCompleted: { type: Boolean, default: false },
+  completedAt: { type: Date },
+  weightPercentage: { type: Number, default: 0 },
+});
+
+const completionChecklistSchema = new mongoose.Schema({
+  task: { type: String, required: true },
+  isCompleted: { type: Boolean, default: false },
+  completedAt: { type: Date },
+  notes: { type: String },
+});
+
+const projectSchema = new mongoose.Schema({
+  projectNumber: {
+    type: String,
+    required: true,
+    unique: true,
+    trim: true,
+  },
+  title: {
+    type: String,
+    required: [true, 'Project title is required'],
+    trim: true,
+  },
+  customerId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Customer',
+    required: true,
+  },
+  quotationId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Quotation',
+  },
+  siteAddress: {
+    street: String,
+    area: { type: String, required: true },
+    city: { type: String, default: 'Trichy' },
+    state: { type: String, default: 'Tamil Nadu' },
+    pincode: String,
+  },
+  propertyType: {
+    type: String,
+    default: 'Residential Independent House',
+  },
+  scopeOfWork: [{
+    type: String,
+  }],
+  startDate: {
+    type: Date,
+    required: [true, 'Project start date is required'],
+  },
+  expectedCompletionDate: {
+    type: Date,
+    required: [true, 'Expected completion date is required'],
+  },
+  actualCompletionDate: {
+    type: Date,
+  },
+  agreedAmount: {
+    type: Number,
+    required: true,
+    min: 0,
+  },
+  budgetAmount: {
+    type: Number,
+    required: true,
+    min: 0,
+  },
+  supervisorId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'User',
+  },
+  assignedWorkers: [{
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Worker',
+  }],
+  status: {
+    type: String,
+    enum: ['Draft', 'Planned', 'Scheduled', 'In Progress', 'On Hold', 'Delayed', 'Completed', 'Cancelled'],
+    default: 'Planned',
+  },
+  priority: {
+    type: String,
+    enum: ['Low', 'Medium', 'High', 'Urgent'],
+    default: 'Medium',
+  },
+  progressPercentage: {
+    type: Number,
+    default: 0,
+    min: 0,
+    max: 100,
+  },
+  milestones: [milestoneSchema],
+  completionChecklist: [completionChecklistSchema],
+  delayReason: {
+    type: String,
+    trim: true,
+  },
+  correctiveAction: {
+    type: String,
+    trim: true,
+  },
+  notes: {
+    type: String,
+    trim: true,
+  },
+  createdBy: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'User',
+  },
+}, {
+  timestamps: true,
+});
+
+projectSchema.index({ customerId: 1 });
+projectSchema.index({ supervisorId: 1 });
+projectSchema.index({ status: 1 });
+projectSchema.index({ expectedCompletionDate: 1 });
+
+module.exports = mongoose.model('Project', projectSchema);

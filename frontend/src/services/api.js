@@ -1,0 +1,156 @@
+import axios from 'axios';
+
+const api = axios.create({
+  baseURL: '/api',
+  headers: {
+    'Content-Type': 'application/json',
+  },
+});
+
+// Request interceptor to attach JWT token
+api.interceptors.request.use(
+  (config) => {
+    const token = localStorage.getItem('paint_auth_token');
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
+    return config;
+  },
+  (error) => Promise.reject(error)
+);
+
+// Response interceptor to handle errors gracefully
+api.interceptors.response.use(
+  (response) => response.data,
+  (error) => {
+    if (error.response && error.response.status === 401) {
+      // Clear token if expired/invalid
+      localStorage.removeItem('paint_auth_token');
+      localStorage.removeItem('paint_auth_user');
+      if (window.location.pathname !== '/login' && window.location.pathname !== '/setup-admin') {
+        window.location.href = '/login';
+      }
+    }
+    const message = error.response?.data?.message || error.message || 'An error occurred';
+    const errors = error.response?.data?.errors || null;
+    return Promise.reject({ message, errors, status: error.response?.status });
+  }
+);
+
+export const authApi = {
+  login: (data) => api.post('/auth/login', data),
+  setupAdmin: (data) => api.post('/auth/setup-admin', data),
+  getMe: () => api.get('/auth/me'),
+  changePassword: (data) => api.post('/auth/change-password', data),
+  listUsers: () => api.get('/auth/users'),
+  createUser: (data) => api.post('/auth/users', data),
+  updateUser: (id, data) => api.patch(`/auth/users/${id}`, data),
+};
+
+export const dashboardApi = {
+  getOverview: () => api.get('/dashboard/overview'),
+};
+
+export const customersApi = {
+  list: (params) => api.get('/customers', { params }),
+  getById: (id) => api.get(`/customers/${id}`),
+  create: (data) => api.post('/customers', data),
+  update: (id, data) => api.patch(`/customers/${id}`, data),
+  delete: (id) => api.delete(`/customers/${id}`),
+};
+
+export const leadsApi = {
+  list: (params) => api.get('/leads', { params }),
+  getById: (id) => api.get(`/leads/${id}`),
+  create: (data) => api.post('/leads', data),
+  update: (id, data) => api.patch(`/leads/${id}`, data),
+  addActivity: (id, data) => api.post(`/leads/${id}/activities`, data),
+  convert: (id, data) => api.post(`/leads/${id}/convert`, data),
+};
+
+export const quotationsApi = {
+  list: (params) => api.get('/quotations', { params }),
+  getById: (id) => api.get(`/quotations/${id}`),
+  create: (data) => api.post('/quotations', data),
+  update: (id, data) => api.patch(`/quotations/${id}`, data),
+  convertToProject: (id, data) => api.post(`/quotations/${id}/convert-to-project`, data),
+};
+
+export const projectsApi = {
+  list: (params) => api.get('/projects', { params }),
+  getById: (id) => api.get(`/projects/${id}`),
+  create: (data) => api.post('/projects', data),
+  update: (id, data) => api.patch(`/projects/${id}`, data),
+  delete: (id) => api.delete(`/projects/${id}`),
+};
+
+export const dailyReportsApi = {
+  list: (params) => api.get('/daily-work-reports', { params }),
+  getById: (id) => api.get(`/daily-work-reports/${id}`),
+  create: (data) => api.post('/daily-work-reports', data),
+  review: (id, data) => api.patch(`/daily-work-reports/${id}/review`, data),
+};
+
+export const workersApi = {
+  list: (params) => api.get('/workers', { params }),
+  getById: (id) => api.get(`/workers/${id}`),
+  create: (data) => api.post('/workers', data),
+  update: (id, data) => api.patch(`/workers/${id}`, data),
+};
+
+export const attendanceApi = {
+  list: (params) => api.get('/attendance', { params }),
+  record: (data) => api.post('/attendance', data),
+  bulkRecord: (data) => api.post('/attendance/bulk', data),
+  getMonthlySummary: (params) => api.get('/attendance/monthly-summary', { params }),
+};
+
+export const inventoryApi = {
+  listMaterials: (params) => api.get('/inventory', { params }),
+  getMaterialById: (id) => api.get(`/inventory/${id}`),
+  createMaterial: (data) => api.post('/inventory', data),
+  updateMaterial: (id, data) => api.patch(`/inventory/${id}`, data),
+  recordMovement: (data) => api.post('/inventory/movements', data),
+  listSuppliers: () => api.get('/inventory/suppliers'),
+  createSupplier: (data) => api.post('/inventory/suppliers', data),
+};
+
+export const expensesApi = {
+  list: (params) => api.get('/expenses', { params }),
+  create: (data) => api.post('/expenses', data),
+  update: (id, data) => api.patch(`/expenses/${id}`, data),
+  delete: (id) => api.delete(`/expenses/${id}`),
+};
+
+export const invoicesApi = {
+  list: (params) => api.get('/invoices', { params }),
+  getById: (id) => api.get(`/invoices/${id}`),
+  create: (data) => api.post('/invoices', data),
+  update: (id, data) => api.patch(`/invoices/${id}`, data),
+};
+
+export const paymentsApi = {
+  list: (params) => api.get('/payments', { params }),
+  record: (data) => api.post('/payments', data),
+  updateStatus: (id, data) => api.patch(`/payments/${id}/status`, data),
+};
+
+export const reportsApi = {
+  getProfitability: (params) => api.get('/reports/profitability', { params }),
+  getMaterialConsumption: () => api.get('/reports/material-consumption'),
+  getLeadConversion: () => api.get('/reports/lead-conversion'),
+};
+
+export const notificationsApi = {
+  list: () => api.get('/notifications'),
+  markRead: (id) => api.patch(`/notifications/${id}/read`),
+  markAllRead: () => api.post('/notifications/mark-all-read'),
+};
+
+export const settingsApi = {
+  get: () => api.get('/settings'),
+  update: (data) => api.patch('/settings', data),
+  getAuditLogs: (params) => api.get('/settings/audit-logs', { params }),
+};
+
+export default api;

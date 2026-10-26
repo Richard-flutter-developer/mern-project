@@ -1,0 +1,75 @@
+const mongoose = require('mongoose');
+
+const expenseSchema = new mongoose.Schema({
+  date: {
+    type: Date,
+    required: [true, 'Expense date is required'],
+    default: Date.now,
+  },
+  projectId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Project',
+  },
+  category: {
+    type: String,
+    enum: [
+      'Materials',
+      'Labor Wages',
+      'Equipment & Scaffolding Rental',
+      'Transport & Fuel',
+      'Food & Refreshments',
+      'Site Utilities',
+      'Marketing & Sales',
+      'Office & Admin',
+      'Miscellaneous',
+    ],
+    required: true,
+  },
+  amount: {
+    type: Number,
+    required: [true, 'Amount is required'],
+    min: [0.01, 'Expense amount must be greater than zero'],
+  },
+  payee: {
+    type: String,
+    required: [true, 'Payee or supplier is required'],
+    trim: true,
+  },
+  paymentMethod: {
+    type: String,
+    enum: ['Cash', 'UPI / GPay', 'Bank Transfer (NEFT/IMPS)', 'Cheque'],
+    default: 'UPI / GPay',
+  },
+  referenceNumber: {
+    type: String,
+    trim: true,
+  },
+  receiptUrl: {
+    type: String,
+  },
+  notes: {
+    type: String,
+    trim: true,
+  },
+  recordedBy: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'User',
+  },
+  approvalStatus: {
+    type: String,
+    enum: ['Pending Approval', 'Approved', 'Rejected'],
+    default: 'Approved',
+  },
+  approvedBy: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'User',
+  },
+}, {
+  timestamps: true,
+});
+
+expenseSchema.index({ projectId: 1, date: -1 });
+expenseSchema.index({ category: 1 });
+expenseSchema.index({ approvalStatus: 1 });
+
+module.exports = mongoose.model('Expense', expenseSchema);
