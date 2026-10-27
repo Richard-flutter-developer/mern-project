@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
-import { Plus, Phone, Mail, MapPin, Briefcase, ArrowRight, UserPlus } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import { Plus, Phone, Mail, MapPin, Briefcase, ArrowRight, Eye, UserPlus, Edit2, Trash2 } from 'lucide-react';
 import { customersApi } from '../services/api';
 import { useNotification } from '../context/NotificationContext';
 import { useAuth } from '../context/AuthContext';
 import { Button } from '../components/common/Button';
+import { ActionMenu } from '../components/common/ActionMenu';
 import { Input } from '../components/common/Input';
 import { Select } from '../components/common/Select';
 import { Modal } from '../components/common/Modal';
@@ -14,6 +15,7 @@ import { FilterBar } from '../components/common/FilterBar';
 import { formatDate, formatPhone, formatINR, TRICHY_AREAS } from '../utils/formatters';
 
 export const CustomersPage = () => {
+  const navigate = useNavigate();
   const { addToast } = useNotification();
   const { hasRole } = useAuth();
   const [customers, setCustomers] = useState([]);
@@ -34,6 +36,83 @@ export const CustomersPage = () => {
     gstNumber: '',
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // Edit Customer Modal State
+  const [editingCustomer, setEditingCustomer] = useState(null);
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [isUpdating, setIsUpdating] = useState(false);
+  const [isDeletingId, setIsDeletingId] = useState(null);
+  const [editFormData, setEditFormData] = useState({
+    name: '',
+    phone: '',
+    email: '',
+    area: 'Thillai Nagar',
+    street: '',
+    alternatePhone: '',
+    customerType: 'Residential',
+    gstNumber: '',
+  });
+
+  const openEditCustomerModal = (customer) => {
+    setEditingCustomer(customer);
+    setEditFormData({
+      name: customer.name || '',
+      phone: customer.phone || '',
+      email: customer.email || '',
+      area: customer.address?.area || 'Thillai Nagar',
+      street: customer.address?.street || '',
+      alternatePhone: customer.alternatePhone || '',
+      customerType: customer.customerType || 'Residential',
+      gstNumber: customer.gstNumber || '',
+    });
+    setIsEditModalOpen(true);
+  };
+
+  const handleUpdateCustomer = async (e) => {
+    e.preventDefault();
+    if (!editingCustomer) return;
+    setIsUpdating(true);
+    try {
+      await customersApi.update(editingCustomer._id, {
+        name: editFormData.name,
+        phone: editFormData.phone,
+        email: editFormData.email,
+        alternatePhone: editFormData.alternatePhone,
+        customerType: editFormData.customerType,
+        gstNumber: editFormData.gstNumber,
+        address: {
+          street: editFormData.street,
+          area: editFormData.area,
+          city: 'Trichy',
+          state: 'Tamil Nadu',
+        },
+      });
+      addToast(`Customer "${editFormData.name}" updated successfully`);
+      setIsEditModalOpen(false);
+      setEditingCustomer(null);
+      fetchCustomers(pagination.page || 1);
+    } catch (err) {
+      addToast(err.message || 'Failed to update customer', 'error');
+    } finally {
+      setIsUpdating(false);
+    }
+  };
+
+  const handleDeleteCustomer = async (customer) => {
+    if (!window.confirm(`Are you sure you want to delete customer "${customer.name}"?`)) {
+      return;
+    }
+    setIsDeletingId(customer._id);
+    try {
+      await customersApi.delete(customer._id);
+      addToast(`Customer "${customer.name}" removed successfully`);
+      fetchCustomers(pagination.page || 1);
+    } catch (err) {
+      addToast(err.message || 'Failed to delete customer', 'error');
+    } finally {
+      setIsDeletingId(null);
+    }
+  };
 
   const fetchCustomers = async (page = 1) => {
     setIsLoading(true);
@@ -97,9 +176,11 @@ export const CustomersPage = () => {
         <div>
           <Link
             to={`/customers/${row._id}`}
-            className="font-bold text-slate-900 hover:text-brand-700 transition-colors"
+            className="font-bold text-slate-900 hover:text-brand-600 transition-colors inline-flex items-center gap-1 group/cust"
+            title="Click to view customer profile & project history"
           >
-            {row.name}
+            <span className="group-hover/cust:underline">{row.name}</span>
+            <ArrowRight className="w-3.5 h-3.5 text-slate-400 group-hover/cust:text-brand-600 group-hover/cust:translate-x-0.5 transition-all shrink-0" />
           </Link>
           <div className="text-[11px] text-slate-400 flex items-center gap-2 mt-0.5">
             <span className="capitalize font-semibold text-slate-600">
@@ -161,15 +242,42 @@ export const CustomersPage = () => {
     {
       header: 'Action',
       align: 'right',
-      render: (row) => (
-        <Link
-          to={`/customers/${row._id}`}
-          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:border-slate-300 transition-colors shadow-xs"
-        >
-          <span>Profile</span>
-          <ArrowRight className="w-3.5 h-3.5" />
-        </Link>
-      ),
+      render: (row) => {
+        const menuItems = [
+          {
+            label: 'View Profile',
+            icon: Eye,
+            onClick: () => navigate(`/customers/${row._id}`),
+          },
+        ];
+
+        if (hasRole('owner', 'supervisor', 'accountant')) {
+          menuItems.push({
+            label: 'Edit Customer',
+            icon: Edit2,
+            onClick: () => openEditCustomerModal(row),
+          });
+        }
+
+        if (hasRole('owner')) {
+          menuItems.push(
+            { divider: true },
+            {
+              label: isDeletingId === row._id ? 'Deleting...' : 'Delete Customer',
+              icon: Trash2,
+              variant: 'danger',
+              disabled: isDeletingId === row._id,
+              onClick: () => handleDeleteCustomer(row),
+            }
+          );
+        }
+
+        return (
+          <div className="flex items-center justify-end">
+            <ActionMenu items={menuItems} />
+          </div>
+        );
+      },
     },
   ];
 
@@ -214,6 +322,7 @@ export const CustomersPage = () => {
         emptySubtext="Register your first customer profile using the button above."
         pagination={pagination}
         onPageChange={(page) => fetchCustomers(page)}
+        onRowClick={(c) => navigate(`/customers/${c._id}`)}
       />
 
       {/* New Customer Modal */}
@@ -303,6 +412,96 @@ export const CustomersPage = () => {
           </div>
         </form>
       </Modal>
+
+      {/* Edit Customer Modal */}
+      {editingCustomer && (
+        <Modal
+          isOpen={isEditModalOpen}
+          onClose={() => {
+            setIsEditModalOpen(false);
+            setEditingCustomer(null);
+          }}
+          maxWidth="max-w-lg"
+          title={`Edit Customer: ${editingCustomer.name}`}
+          subtitle="Update customer contact numbers, area location, or billing details"
+        >
+          <form onSubmit={handleUpdateCustomer} className="space-y-4">
+            <Input
+              label="Customer / Business Name"
+              value={editFormData.name}
+              onChange={(e) => setEditFormData({ ...editFormData, name: e.target.value })}
+              required
+            />
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <Input
+                label="Primary Phone"
+                value={editFormData.phone}
+                onChange={(e) => setEditFormData({ ...editFormData, phone: e.target.value })}
+                required
+              />
+              <Input
+                label="Alternate Phone"
+                value={editFormData.alternatePhone}
+                onChange={(e) => setEditFormData({ ...editFormData, alternatePhone: e.target.value })}
+              />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <Input
+                label="Billing Email"
+                type="email"
+                value={editFormData.email}
+                onChange={(e) => setEditFormData({ ...editFormData, email: e.target.value })}
+              />
+              <Select
+                label="Customer Segment"
+                value={editFormData.customerType}
+                onChange={(e) => setEditFormData({ ...editFormData, customerType: e.target.value })}
+                options={['Residential', 'Commercial', 'Builder', 'Institutional']}
+              />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <Select
+                label="Trichy Area"
+                value={editFormData.area}
+                onChange={(e) => setEditFormData({ ...editFormData, area: e.target.value })}
+                options={TRICHY_AREAS}
+                required
+              />
+              <Input
+                label="GST Number (Optional)"
+                value={editFormData.gstNumber}
+                onChange={(e) => setEditFormData({ ...editFormData, gstNumber: e.target.value })}
+              />
+            </div>
+
+            <Input
+              label="Street Address / Site Location"
+              value={editFormData.street}
+              onChange={(e) => setEditFormData({ ...editFormData, street: e.target.value })}
+            />
+
+            <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setIsEditModalOpen(false);
+                  setEditingCustomer(null);
+                }}
+              >
+                Cancel
+              </Button>
+              <Button type="submit" variant="primary" size="sm" isLoading={isUpdating}>
+                Save Changes
+              </Button>
+            </div>
+          </form>
+        </Modal>
+      )}
     </div>
   );
 };

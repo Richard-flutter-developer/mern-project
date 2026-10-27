@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams, useNavigate } from 'react-router-dom';
 import {
   Plus,
   PhoneCall,
@@ -7,16 +7,20 @@ import {
   Building,
   UserCheck,
   ArrowRight,
+  Eye,
   Kanban,
   Table as TableIcon,
   MapPin,
   Clock,
   Sparkles,
+  Edit2,
+  Trash2,
 } from 'lucide-react';
 import { leadsApi } from '../services/api';
 import { useNotification } from '../context/NotificationContext';
 import { useAuth } from '../context/AuthContext';
 import { Button } from '../components/common/Button';
+import { ActionMenu } from '../components/common/ActionMenu';
 import { Input } from '../components/common/Input';
 import { Select } from '../components/common/Select';
 import { Modal } from '../components/common/Modal';
@@ -69,6 +73,7 @@ const LEAD_SOURCES = [
 
 export const LeadsPage = () => {
   const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
   const { addToast } = useNotification();
   const { hasRole } = useAuth();
 
@@ -99,6 +104,92 @@ export const LeadsPage = () => {
     notes: '',
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // Edit Lead Modal State
+  const [editingLead, setEditingLead] = useState(null);
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [isUpdating, setIsUpdating] = useState(false);
+  const [isDeletingId, setIsDeletingId] = useState(null);
+  const [editFormData, setEditFormData] = useState({
+    customerName: '',
+    phone: '',
+    email: '',
+    area: 'Thillai Nagar',
+    street: '',
+    propertyType: 'Residential Independent House',
+    status: 'New',
+    estimatedBudget: '',
+    estimatedAreaSqFt: '',
+    nextFollowUpDate: '',
+    notes: '',
+  });
+
+  const openEditLeadModal = (row) => {
+    setEditingLead(row);
+    setEditFormData({
+      customerName: row.customerName || '',
+      phone: row.phone || '',
+      email: row.email || '',
+      area: row.siteAddress?.area || 'Thillai Nagar',
+      street: row.siteAddress?.street || '',
+      propertyType: row.propertyType || 'Residential Independent House',
+      status: row.status || 'New',
+      estimatedBudget: String(row.estimatedBudget || ''),
+      estimatedAreaSqFt: String(row.estimatedAreaSqFt || ''),
+      nextFollowUpDate: row.nextFollowUpDate ? new Date(row.nextFollowUpDate).toISOString().split('T')[0] : '',
+      notes: row.notes || '',
+    });
+    setIsEditModalOpen(true);
+  };
+
+  const handleUpdateLead = async (e) => {
+    e.preventDefault();
+    if (!editingLead) return;
+    setIsUpdating(true);
+    try {
+      await leadsApi.update(editingLead._id, {
+        customerName: editFormData.customerName,
+        phone: editFormData.phone,
+        email: editFormData.email,
+        siteAddress: {
+          area: editFormData.area,
+          street: editFormData.street,
+          city: 'Trichy',
+          state: 'Tamil Nadu',
+        },
+        propertyType: editFormData.propertyType,
+        status: editFormData.status,
+        estimatedBudget: Number(editFormData.estimatedBudget) || undefined,
+        estimatedAreaSqFt: Number(editFormData.estimatedAreaSqFt) || undefined,
+        nextFollowUpDate: editFormData.nextFollowUpDate || undefined,
+        notes: editFormData.notes,
+      });
+      addToast(`Enquiry for "${editFormData.customerName}" updated successfully`);
+      setIsEditModalOpen(false);
+      setEditingLead(null);
+      fetchLeads(pagination.page || 1);
+    } catch (err) {
+      addToast(err.message || 'Failed to update lead', 'error');
+    } finally {
+      setIsUpdating(false);
+    }
+  };
+
+  const handleDeleteLead = async (row) => {
+    if (!window.confirm(`Are you sure you want to delete enquiry for "${row.customerName}" (${row.leadNumber})?`)) {
+      return;
+    }
+    setIsDeletingId(row._id);
+    try {
+      await leadsApi.delete(row._id);
+      addToast(`Enquiry "${row.leadNumber}" deleted successfully`);
+      fetchLeads(pagination.page || 1);
+    } catch (err) {
+      addToast(err.message || 'Failed to delete lead', 'error');
+    } finally {
+      setIsDeletingId(null);
+    }
+  };
 
   const fetchLeads = async (page = 1) => {
     setIsLoading(true);
@@ -190,9 +281,11 @@ export const LeadsPage = () => {
         <div>
           <Link
             to={`/leads/${row._id}`}
-            className="font-bold text-slate-900 hover:text-brand-700 transition-colors"
+            className="font-bold text-slate-900 hover:text-brand-600 transition-colors inline-flex items-center gap-1 group/lead"
+            title="Click to view enquiry pipeline & activity notes"
           >
-            {row.customerName}
+            <span className="group-hover/lead:underline">{row.customerName}</span>
+            <ArrowRight className="w-3.5 h-3.5 text-slate-400 group-hover/lead:text-brand-600 group-hover/lead:translate-x-0.5 transition-all shrink-0" />
           </Link>
           <div className="text-[11px] text-slate-400 flex items-center gap-2 mt-0.5">
             <span className="font-semibold text-slate-600">{row.leadNumber}</span>
@@ -268,15 +361,42 @@ export const LeadsPage = () => {
     {
       header: 'Action',
       align: 'right',
-      render: (row) => (
-        <Link
-          to={`/leads/${row._id}`}
-          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:border-slate-300 transition-colors shadow-xs"
-        >
-          <span>Manage</span>
-          <ArrowRight className="w-3.5 h-3.5" />
-        </Link>
-      ),
+      render: (row) => {
+        const menuItems = [
+          {
+            label: 'View Enquiry Details',
+            icon: Eye,
+            onClick: () => navigate(`/leads/${row._id}`),
+          },
+        ];
+
+        if (hasRole('owner', 'supervisor')) {
+          menuItems.push({
+            label: 'Edit Enquiry',
+            icon: Edit2,
+            onClick: () => openEditLeadModal(row),
+          });
+        }
+
+        if (hasRole('owner')) {
+          menuItems.push(
+            { divider: true },
+            {
+              label: isDeletingId === row._id ? 'Deleting...' : 'Delete Enquiry',
+              icon: Trash2,
+              variant: 'danger',
+              disabled: isDeletingId === row._id,
+              onClick: () => handleDeleteLead(row),
+            }
+          );
+        }
+
+        return (
+          <div className="flex items-center justify-end">
+            <ActionMenu items={menuItems} />
+          </div>
+        );
+      },
     },
   ];
 
@@ -358,7 +478,7 @@ export const LeadsPage = () => {
             type="checkbox"
             checked={overdueOnly}
             onChange={(e) => setOverdueOnly(e.target.checked)}
-            className="rounded text-brand-600 focus:ring-brand-500/20"
+            className="rounded text-neutral-900 focus:ring-neutral-900/20"
           />
           <span className="font-semibold text-rose-600">Overdue Follow-ups</span>
         </label>
@@ -374,6 +494,7 @@ export const LeadsPage = () => {
           emptySubtext="Try adjusting your search criteria or register a new enquiry."
           pagination={pagination}
           onPageChange={(page) => fetchLeads(page)}
+          onRowClick={(lead) => navigate(`/leads/${lead._id}`)}
         />
       ) : (
         /* Kanban Pipeline View */
@@ -569,6 +690,125 @@ export const LeadsPage = () => {
           </div>
         </form>
       </Modal>
+
+      {/* Edit Lead Modal */}
+      {editingLead && (
+        <Modal
+          isOpen={isEditModalOpen}
+          onClose={() => {
+            setIsEditModalOpen(false);
+            setEditingLead(null);
+          }}
+          maxWidth="max-w-xl"
+          title={`Edit Enquiry: ${editingLead.leadNumber}`}
+          subtitle="Update customer enquiry details, budget, property type, or follow-up status"
+        >
+          <form onSubmit={handleUpdateLead} className="space-y-4">
+            <Input
+              label="Customer Name"
+              value={editFormData.customerName}
+              onChange={(e) => setEditFormData({ ...editFormData, customerName: e.target.value })}
+              required
+            />
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <Input
+                label="Contact Phone"
+                value={editFormData.phone}
+                onChange={(e) => setEditFormData({ ...editFormData, phone: e.target.value })}
+                required
+              />
+              <Input
+                label="Email (Optional)"
+                type="email"
+                value={editFormData.email}
+                onChange={(e) => setEditFormData({ ...editFormData, email: e.target.value })}
+              />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <Select
+                label="Trichy Area"
+                value={editFormData.area}
+                onChange={(e) => setEditFormData({ ...editFormData, area: e.target.value })}
+                options={TRICHY_AREAS}
+                required
+              />
+              <Input
+                label="Street Address / Site"
+                value={editFormData.street}
+                onChange={(e) => setEditFormData({ ...editFormData, street: e.target.value })}
+              />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <Select
+                label="Property Type"
+                value={editFormData.propertyType}
+                onChange={(e) => setEditFormData({ ...editFormData, propertyType: e.target.value })}
+                options={PROPERTY_TYPES}
+              />
+              <Select
+                label="Pipeline Stage / Status"
+                value={editFormData.status}
+                onChange={(e) => setEditFormData({ ...editFormData, status: e.target.value })}
+                options={LEAD_STAGES}
+              />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <Input
+                label="Estimated Area (Sq. Ft)"
+                type="number"
+                value={editFormData.estimatedAreaSqFt}
+                onChange={(e) => setEditFormData({ ...editFormData, estimatedAreaSqFt: e.target.value })}
+              />
+              <Input
+                label="Estimated Budget (₹)"
+                type="number"
+                value={editFormData.estimatedBudget}
+                onChange={(e) => setEditFormData({ ...editFormData, estimatedBudget: e.target.value })}
+              />
+            </div>
+
+            <Input
+              label="Next Scheduled Follow-up Date"
+              type="date"
+              value={editFormData.nextFollowUpDate}
+              onChange={(e) => setEditFormData({ ...editFormData, nextFollowUpDate: e.target.value })}
+            />
+
+            <div>
+              <label className="block text-xs font-semibold text-neutral-700 mb-1">
+                Enquiry Notes & Interaction History
+              </label>
+              <textarea
+                rows={2}
+                value={editFormData.notes}
+                onChange={(e) => setEditFormData({ ...editFormData, notes: e.target.value })}
+                className="w-full text-xs rounded-xl border border-neutral-200 p-3 text-neutral-800 focus:outline-none focus:ring-2 focus:ring-neutral-900/10 focus:border-neutral-900"
+              />
+            </div>
+
+            <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setIsEditModalOpen(false);
+                  setEditingLead(null);
+                }}
+              >
+                Cancel
+              </Button>
+              <Button type="submit" variant="primary" size="sm" isLoading={isUpdating}>
+                Save Changes
+              </Button>
+            </div>
+          </form>
+        </Modal>
+      )}
     </div>
   );
 };

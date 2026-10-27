@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { StatusBadge } from '../common/StatusBadge';
 import { formatINR, formatDate } from '../../utils/formatters';
 import { ArrowUpRight, AlertCircle, Briefcase } from 'lucide-react';
 
 export const ProjectHealthTable = ({ projects = [] }) => {
+  const navigate = useNavigate();
   const [filter, setFilter] = useState('all');
 
   const filteredProjects = projects.filter((p) => {
@@ -14,18 +15,18 @@ export const ProjectHealthTable = ({ projects = [] }) => {
   });
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+    <div className="bg-white rounded-2xl border border-neutral-100/90 shadow-card-clean overflow-hidden">
       {/* Table Header & Controls */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-5 py-4 border-b border-slate-100 bg-slate-50/50">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-6 py-4.5 border-b border-neutral-100">
         <div>
           <div className="flex items-center gap-2">
-            <Briefcase className="w-4 h-4 text-brand-600" />
-            <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wide">
-              Active Painting Contracts & Delivery Health
+            <Briefcase className="w-4 h-4 text-neutral-800" />
+            <h3 className="text-xs font-bold text-neutral-900 uppercase tracking-wide">
+              Active Contracts & Delivery Health
             </h3>
           </div>
-          <p className="text-[11px] text-slate-500 mt-0.5">
-            Budget compliance, timeline status, and profitability tracking per site
+          <p className="text-[11px] text-neutral-400 mt-0.5 font-medium">
+            Timeline status, budget compliance, and profitability tracking per site
           </p>
         </div>
 
@@ -33,20 +34,20 @@ export const ProjectHealthTable = ({ projects = [] }) => {
         <div className="flex items-center gap-1.5 self-start sm:self-auto">
           <button
             onClick={() => setFilter('all')}
-            className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-colors ${
+            className={`px-3 py-1 rounded-full text-xs font-semibold transition-colors ${
               filter === 'all'
-                ? 'bg-slate-900 text-white font-semibold'
-                : 'text-slate-500 hover:text-slate-800 hover:bg-slate-100'
+                ? 'bg-neutral-900 text-white shadow-xs'
+                : 'text-neutral-500 hover:text-neutral-800 hover:bg-neutral-100'
             }`}
           >
             All ({projects.length})
           </button>
           <button
             onClick={() => setFilter('delayed')}
-            className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-colors ${
+            className={`px-3 py-1 rounded-full text-xs font-semibold transition-colors ${
               filter === 'delayed'
-                ? 'bg-rose-600 text-white font-semibold'
-                : 'text-slate-500 hover:text-rose-700 hover:bg-rose-50'
+                ? 'bg-rose-600 text-white shadow-xs'
+                : 'text-neutral-500 hover:text-rose-700 hover:bg-rose-50'
             }`}
           >
             At Risk
@@ -87,7 +88,9 @@ export const ProjectHealthTable = ({ projects = [] }) => {
                 return (
                   <tr
                     key={p.id || p._id}
-                    className="hover:bg-slate-50/60 transition-colors"
+                    onClick={() => navigate(`/projects/${p.id || p._id}`)}
+                    title="Click row to view project contract details"
+                    className="hover:bg-neutral-50/90 cursor-pointer transition-colors"
                   >
                     <td className="px-5 py-3">
                       <div className="font-bold text-slate-900 truncate max-w-[200px] sm:max-w-[260px]">

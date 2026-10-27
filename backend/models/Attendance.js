@@ -32,6 +32,10 @@ const attendanceSchema = new mongoose.Schema({
     min: 0,
     max: 24,
   },
+  dailyWage: {
+    type: Number,
+    min: 0,
+  },
   recordedBy: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'User',

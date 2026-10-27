@@ -34,14 +34,14 @@ export const PageHeader = ({
         )}
 
         <div className="flex items-center gap-2.5 flex-wrap">
-          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
+          <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-neutral-900">
             {title}
           </h1>
           {badge && <div>{badge}</div>}
         </div>
 
         {subtitle && (
-          <p className="text-xs text-slate-500 mt-1 max-w-2xl leading-relaxed">
+          <p className="text-xs text-neutral-400 mt-1 max-w-2xl font-medium leading-relaxed">
             {subtitle}
           </p>
         )}

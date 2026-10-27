@@ -115,6 +115,21 @@ const projectSchema = new mongoose.Schema({
   },
 }, {
   timestamps: true,
+  toJSON: { virtuals: true },
+  toObject: { virtuals: true },
+});
+
+// Virtual aliases for backward/cross-layer compatibility
+projectSchema.virtual('completionPercent').get(function () {
+  return this.progressPercentage !== undefined ? this.progressPercentage : 0;
+});
+
+projectSchema.virtual('contractValue').get(function () {
+  return this.agreedAmount !== undefined ? this.agreedAmount : 0;
+});
+
+projectSchema.virtual('expectedEndDate').get(function () {
+  return this.expectedCompletionDate;
 });
 
 projectSchema.index({ customerId: 1 });
@@ -123,3 +138,4 @@ projectSchema.index({ status: 1 });
 projectSchema.index({ expectedCompletionDate: 1 });
 
 module.exports = mongoose.model('Project', projectSchema);
+

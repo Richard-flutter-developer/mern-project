@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams, useNavigate } from 'react-router-dom';
 import {
   Plus,
   CalendarCheck2,
@@ -9,14 +9,17 @@ import {
   Clock,
   HardHat,
   Package,
-  Calendar,
   ArrowRight,
+  Eye,
   ShieldCheck,
+  Edit2,
+  Trash2,
 } from 'lucide-react';
 import { dailyReportsApi, projectsApi, inventoryApi, workersApi } from '../services/api';
 import { useNotification } from '../context/NotificationContext';
 import { useAuth } from '../context/AuthContext';
 import { Button } from '../components/common/Button';
+import { ActionMenu } from '../components/common/ActionMenu';
 import { Input } from '../components/common/Input';
 import { Select } from '../components/common/Select';
 import { Modal } from '../components/common/Modal';
@@ -28,6 +31,7 @@ import { formatDate } from '../utils/formatters';
 
 export const DailyReportsPage = () => {
   const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
   const { addToast } = useNotification();
   const { hasRole } = useAuth();
 
@@ -57,9 +61,75 @@ export const DailyReportsPage = () => {
     siteConditions: 'Clear sunny weather, good ventilation for paint drying',
     safetyNotes: 'Safety harness and face masks used',
     delaysEncountered: '',
-    issuesRequiringOwnerApproval: '',
     assignedWorkers: [],
   });
+
+  // Edit Report Modal State
+  const [editingReport, setEditingReport] = useState(null);
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [isUpdating, setIsUpdating] = useState(false);
+  const [isDeletingId, setIsDeletingId] = useState(null);
+  const [editFormData, setEditFormData] = useState({
+    workCompletedSummary: '',
+    workRemainingSummary: '',
+    hoursWorked: 8,
+    delaysEncountered: '',
+    safetyNotes: '',
+    status: 'Pending Verification',
+  });
+
+  const openEditReportModal = (r) => {
+    setEditingReport(r);
+    setEditFormData({
+      workCompletedSummary: r.workCompletedSummary || r.workDescription || '',
+      workRemainingSummary: r.workRemainingSummary || '',
+      hoursWorked: r.hoursWorked || 8,
+      delaysEncountered: r.delaysEncountered || r.issuesOrDelays || '',
+      safetyNotes: r.safetyNotes || '',
+      status: r.status || 'Pending Verification',
+    });
+    setIsEditModalOpen(true);
+  };
+
+  const handleUpdateReport = async (e) => {
+    e.preventDefault();
+    if (!editingReport) return;
+    setIsUpdating(true);
+    try {
+      await dailyReportsApi.update(editingReport._id, {
+        workCompletedSummary: editFormData.workCompletedSummary,
+        workRemainingSummary: editFormData.workRemainingSummary,
+        hoursWorked: Number(editFormData.hoursWorked) || 8,
+        delaysEncountered: editFormData.delaysEncountered,
+        safetyNotes: editFormData.safetyNotes,
+        status: editFormData.status,
+      });
+      addToast('Daily work report updated successfully');
+      setIsEditModalOpen(false);
+      setEditingReport(null);
+      fetchReports(pagination.page || 1);
+    } catch (err) {
+      addToast(err.message || 'Failed to update report', 'error');
+    } finally {
+      setIsUpdating(false);
+    }
+  };
+
+  const handleDeleteReport = async (r) => {
+    if (!window.confirm(`Are you sure you want to delete report for ${formatDate(r.reportDate || r.workDate)}?`)) {
+      return;
+    }
+    setIsDeletingId(r._id);
+    try {
+      await dailyReportsApi.delete(r._id);
+      addToast('Daily report deleted successfully');
+      fetchReports(pagination.page || 1);
+    } catch (err) {
+      addToast(err.message || 'Failed to delete report', 'error');
+    } finally {
+      setIsDeletingId(null);
+    }
+  };
 
   const fetchReports = async (page = 1) => {
     setIsLoading(true);
@@ -153,9 +223,11 @@ export const DailyReportsPage = () => {
         <div>
           <Link
             to={`/daily-reports/${r._id}`}
-            className="font-bold text-slate-900 hover:text-brand-700 transition-colors"
+            className="font-bold text-slate-900 hover:text-brand-600 transition-colors inline-flex items-center gap-1 group/log"
+            title="Click to view daily work report details"
           >
-            {formatDate(r.reportDate || r.workDate)}
+            <span className="group-hover/log:underline">{formatDate(r.reportDate || r.workDate)}</span>
+            <ArrowRight className="w-3.5 h-3.5 text-slate-400 group-hover/log:text-brand-600 group-hover/log:translate-x-0.5 transition-all shrink-0" />
           </Link>
           <div className="text-[11px] text-slate-400 mt-0.5">
             By {r.supervisorId?.name || r.createdBy?.name || 'Site Supervisor'}
@@ -226,15 +298,42 @@ export const DailyReportsPage = () => {
     {
       header: 'Action',
       align: 'right',
-      render: (r) => (
-        <Link
-          to={`/daily-reports/${r._id}`}
-          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:border-slate-300 transition-colors shadow-xs"
-        >
-          <span>Inspect</span>
-          <ArrowRight className="w-3.5 h-3.5" />
-        </Link>
-      ),
+      render: (r) => {
+        const menuItems = [
+          {
+            label: 'View Detailed Log',
+            icon: Eye,
+            onClick: () => navigate(`/daily-reports/${r._id}`),
+          },
+        ];
+
+        if (hasRole('owner', 'supervisor')) {
+          menuItems.push({
+            label: 'Edit Daily Log',
+            icon: Edit2,
+            onClick: () => openEditReportModal(r),
+          });
+        }
+
+        if (hasRole('owner')) {
+          menuItems.push(
+            { divider: true },
+            {
+              label: isDeletingId === r._id ? 'Deleting...' : 'Delete Daily Log',
+              icon: Trash2,
+              variant: 'danger',
+              disabled: isDeletingId === r._id,
+              onClick: () => handleDeleteReport(r),
+            }
+          );
+        }
+
+        return (
+          <div className="flex items-center justify-end">
+            <ActionMenu items={menuItems} />
+          </div>
+        );
+      },
     },
   ];
 
@@ -303,6 +402,7 @@ export const DailyReportsPage = () => {
         emptySubtext="Field supervisors can submit today's work summary using the button above."
         pagination={pagination}
         onPageChange={(page) => fetchReports(page)}
+        onRowClick={(rpt) => navigate(`/daily-reports/${rpt._id}`)}
       />
 
       {/* Supervisor Daily Report Entry Modal (Optimized for Mobile & Tablet) */}
@@ -416,6 +516,116 @@ export const DailyReportsPage = () => {
           </div>
         </form>
       </Modal>
+
+      {/* Edit Daily Report Modal */}
+      {editingReport && (
+        <Modal
+          isOpen={isEditModalOpen}
+          onClose={() => {
+            setIsEditModalOpen(false);
+            setEditingReport(null);
+          }}
+          maxWidth="max-w-lg"
+          title={`Edit Daily Report: ${formatDate(editingReport.reportDate || editingReport.workDate)}`}
+          subtitle="Update progress summary, site issues, worker hours, or verification status"
+        >
+          <form onSubmit={handleUpdateReport} className="space-y-4">
+            <div>
+              <label className="block text-xs font-semibold text-neutral-700 mb-1">
+                Work Accomplished Summary
+              </label>
+              <textarea
+                rows={3}
+                value={editFormData.workCompletedSummary}
+                onChange={(e) =>
+                  setEditFormData({ ...editFormData, workCompletedSummary: e.target.value })
+                }
+                className="w-full text-xs rounded-xl border border-neutral-200 p-3 text-neutral-800 focus:outline-none focus:ring-2 focus:ring-neutral-900/10 focus:border-neutral-900"
+                required
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-neutral-700 mb-1">
+                Remaining Work Scope
+              </label>
+              <textarea
+                rows={2}
+                value={editFormData.workRemainingSummary}
+                onChange={(e) =>
+                  setEditFormData({ ...editFormData, workRemainingSummary: e.target.value })
+                }
+                className="w-full text-xs rounded-xl border border-neutral-200 p-3 text-neutral-800 focus:outline-none focus:ring-2 focus:ring-neutral-900/10 focus:border-neutral-900"
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-3.5">
+              <Input
+                label="Hours Worked"
+                type="number"
+                value={editFormData.hoursWorked}
+                onChange={(e) =>
+                  setEditFormData({ ...editFormData, hoursWorked: e.target.value })
+                }
+              />
+              <Select
+                label="Verification Status"
+                value={editFormData.status}
+                onChange={(e) =>
+                  setEditFormData({ ...editFormData, status: e.target.value })
+                }
+                options={['Pending Verification', 'Verified', 'Approved', 'Rejected']}
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-neutral-700 mb-1">
+                Delays / Site Issues Encountered
+              </label>
+              <textarea
+                rows={2}
+                value={editFormData.delaysEncountered}
+                onChange={(e) =>
+                  setEditFormData({ ...editFormData, delaysEncountered: e.target.value })
+                }
+                placeholder="e.g. Rain halted exterior primer coating for 2 hours..."
+                className="w-full text-xs rounded-xl border border-neutral-200 p-3 text-neutral-800 focus:outline-none focus:ring-2 focus:ring-neutral-900/10 focus:border-neutral-900"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-neutral-700 mb-1">
+                Safety Measures / PPE Observations
+              </label>
+              <textarea
+                rows={2}
+                value={editFormData.safetyNotes}
+                onChange={(e) =>
+                  setEditFormData({ ...editFormData, safetyNotes: e.target.value })
+                }
+                className="w-full text-xs rounded-xl border border-neutral-200 p-3 text-neutral-800 focus:outline-none focus:ring-2 focus:ring-neutral-900/10 focus:border-neutral-900"
+              />
+            </div>
+
+            <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setIsEditModalOpen(false);
+                  setEditingReport(null);
+                }}
+              >
+                Cancel
+              </Button>
+              <Button type="submit" variant="primary" size="sm" isLoading={isUpdating}>
+                Save Changes
+              </Button>
+            </div>
+          </form>
+        </Modal>
+      )}
     </div>
   );
 };

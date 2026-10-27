@@ -44,14 +44,14 @@ export const Input = React.forwardRef(
           <input
             ref={ref}
             id={inputId}
-            className={`block w-full rounded-xl border text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-offset-0 transition-all ${
+            className={`block w-full rounded-2xl border text-neutral-900 placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-offset-0 transition-all ${
               sizes[size] || sizes.md
             } ${Icon ? 'pl-9' : 'pl-3.5'} ${
               RightIcon ? 'pr-9' : 'pr-3.5'
             } ${
               error
                 ? 'border-rose-300 focus:border-rose-500 focus:ring-rose-500/20 bg-rose-50/20'
-                : 'border-slate-200/90 hover:border-slate-300 focus:border-brand-600 focus:ring-brand-500/20 bg-white'
+                : 'border-neutral-200 hover:border-neutral-300 focus:border-neutral-900 focus:ring-neutral-900/10 bg-white'
             } ${className}`}
             {...props}
           />

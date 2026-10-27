@@ -218,7 +218,7 @@ export const AttendancePage = () => {
                 <button
                   type="button"
                   onClick={() => handleMarkAll('Present')}
-                  className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 transition-colors"
+                  className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-800 hover:bg-emerald-100 border border-emerald-300/40 transition-colors"
                 >
                   All Present
                 </button>

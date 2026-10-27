@@ -85,6 +85,11 @@ const login = async (req, res, next) => {
       return errorResponse(res, 'Invalid credentials entered.', null, 401);
     }
 
+    // Restrict access strictly to business owner role only
+    if (user.role !== 'owner') {
+      return errorResponse(res, 'Access restricted to Business Owners only. Other staff roles are not authorized to log in.', null, 403);
+    }
+
     user.lastLogin = new Date();
     await user.save({ validateBeforeSave: false });
 

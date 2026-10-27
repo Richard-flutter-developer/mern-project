@@ -67,7 +67,7 @@ export const RevenueCostChart = ({
 
         {/* Quick summary chips */}
         <div className="flex items-center gap-2">
-          <span className="text-[11px] px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 font-semibold border border-emerald-200/60">
+          <span className="text-[11px] px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 font-semibold border border-emerald-300/40">
             Collected: {formatINR(revenue)}
           </span>
           <span className="text-[11px] px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-semibold border border-slate-200/60">
@@ -92,7 +92,7 @@ export const RevenueCostChart = ({
             />
             <Tooltip content={<CustomTooltip />} />
             <Legend wrapperStyle={{ fontSize: 11, paddingTop: 10 }} />
-            <Bar dataKey="Collected Cash" fill="#0d9488" radius={[6, 6, 0, 0]} maxBarSize={60} />
+            <Bar dataKey="Collected Cash" fill="#2563eb" radius={[6, 6, 0, 0]} maxBarSize={60} />
             <Bar dataKey="Site Expenses" fill="#f59e0b" radius={[6, 6, 0, 0]} maxBarSize={60} />
             <Bar dataKey="Pending Receivables" fill="#f43f5e" radius={[6, 6, 0, 0]} maxBarSize={60} />
           </BarChart>

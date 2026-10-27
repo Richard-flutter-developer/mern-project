@@ -45,7 +45,7 @@ const expenseSchema = new mongoose.Schema({
   },
   paymentMethod: {
     type: String,
-    enum: ['Cash', 'UPI / GPay', 'Bank Transfer (NEFT/IMPS)', 'Cheque'],
+    enum: ['Cash', 'UPI / GPay', 'Bank Transfer (NEFT/IMPS)', 'Cheque', 'Credit / Supplier Account'],
     default: 'UPI / GPay',
   },
   referenceNumber: {
@@ -54,6 +54,23 @@ const expenseSchema = new mongoose.Schema({
   },
   receiptUrl: {
     type: String,
+  },
+  stockMovementId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'StockMovement',
+  },
+  materialId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Material',
+  },
+  quantity: {
+    type: Number,
+  },
+  unit: {
+    type: String,
+  },
+  unitPrice: {
+    type: Number,
   },
   notes: {
     type: String,

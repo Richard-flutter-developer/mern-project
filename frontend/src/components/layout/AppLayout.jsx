@@ -7,9 +7,10 @@ export const AppLayout = () => {
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [isCollapsed, setIsCollapsed] = useState(() => {
     try {
-      return localStorage.getItem('paint_sidebar_collapsed') === 'true';
+      const saved = localStorage.getItem('paint_sidebar_collapsed');
+      return saved !== null ? saved === 'true' : true;
     } catch {
-      return false;
+      return true;
     }
   });
 
@@ -26,28 +27,28 @@ export const AppLayout = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 flex">
-      {/* Sidebar Navigation */}
-      <Sidebar
-        isOpen={mobileSidebarOpen}
-        onClose={() => setMobileSidebarOpen(false)}
-        isCollapsed={isCollapsed}
-        onToggleCollapse={toggleCollapse}
-      />
-
-      {/* Main Content Area */}
-      <div
-        className={`flex-1 flex flex-col min-w-0 transition-all duration-200 ease-in-out ${
-          isCollapsed ? 'lg:pl-20' : 'lg:pl-64'
-        }`}
-      >
-        <TopNavbar
-          onOpenSidebar={() => setMobileSidebarOpen(true)}
-          isSidebarCollapsed={isCollapsed}
+    <div className="h-screen h-[100dvh] max-h-screen w-screen overflow-hidden p-2 sm:p-3 lg:p-4 flex justify-center items-center">
+      {/* Master Tablet Shell Enclosure - Responsive Screen Size Only (Never overflows window) */}
+      <div className="w-full max-w-[1720px] h-full max-h-full bg-[#141517] rounded-[2rem] sm:rounded-[2.5rem] p-2 sm:p-3 lg:p-3.5 shadow-canvas flex flex-col lg:flex-row gap-2 sm:gap-3 lg:gap-3.5 relative overflow-hidden">
+        {/* Dark Left Sidebar Built Directly in the Frame - Scrollable internally */}
+        <Sidebar
+          isOpen={mobileSidebarOpen}
+          onClose={() => setMobileSidebarOpen(false)}
+          isCollapsed={isCollapsed}
+          onToggleCollapse={toggleCollapse}
         />
-        <main className="flex-1 p-4 sm:p-6 md:p-8 max-w-7xl w-full mx-auto">
-          <Outlet />
-        </main>
+
+        {/* Pure White Rounded Content Body Card - Contained in black surface, Body scrollable internally */}
+        <div className="bg-white rounded-[1.75rem] sm:rounded-[2rem] flex-1 min-w-0 min-h-0 h-full max-h-full flex flex-col shadow-sm overflow-hidden">
+          <TopNavbar
+            onOpenSidebar={() => setMobileSidebarOpen(true)}
+            isSidebarCollapsed={isCollapsed}
+          />
+          {/* Scrollable Body Content inside the white container */}
+          <main className="flex-1 min-h-0 p-4 sm:p-6 lg:p-7 w-full max-w-[1600px] mx-auto overflow-y-auto">
+            <Outlet />
+          </main>
+        </div>
       </div>
     </div>
   );

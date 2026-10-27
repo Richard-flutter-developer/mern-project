@@ -30,6 +30,7 @@ import { ReportsPage } from './pages/ReportsPage';
 import { NotificationsPage } from './pages/NotificationsPage';
 import { UsersPage } from './pages/UsersPage';
 import { SettingsPage } from './pages/SettingsPage';
+import { PaintLoader } from './components/common/PaintLoader';
 
 // Protected Route wrapper
 const ProtectedRoute = ({ children, allowedRoles }) => {
@@ -37,14 +38,12 @@ const ProtectedRoute = ({ children, allowedRoles }) => {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-950">
-        <div className="flex flex-col items-center gap-4">
-          <div className="w-10 h-10 border-4 border-brand-500 border-t-transparent rounded-full animate-spin" />
-          <p className="text-slate-400 text-xs font-semibold uppercase tracking-wider">
-            Verifying Session...
-          </p>
-        </div>
-      </div>
+      <PaintLoader
+        fullScreen
+        theme="dark"
+        label="Verifying Session..."
+        sublabel="Trichy Royal Painting Contractors"
+      />
     );
   }
 
@@ -82,20 +81,19 @@ const ProtectedRoute = ({ children, allowedRoles }) => {
   return children;
 };
 
-// Public Route (redirects to home if already logged in)
+// Public Route
 const PublicRoute = ({ children }) => {
-  const { isAuthenticated, isLoading } = useAuth();
+  const { isLoading } = useAuth();
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-950">
-        <div className="w-8 h-8 border-4 border-brand-500 border-t-transparent rounded-full animate-spin" />
-      </div>
+      <PaintLoader
+        fullScreen
+        theme="dark"
+        label="Loading Workspace..."
+        sublabel="Trichy Royal Painting Contractors"
+      />
     );
-  }
-
-  if (isAuthenticated) {
-    return <Navigate to="/" replace />;
   }
 
   return children;

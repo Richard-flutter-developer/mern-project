@@ -5,7 +5,7 @@ import { AlertTriangle, Clock, ArrowRight, ShieldAlert, CheckCircle2 } from 'luc
 export const AttentionAlerts = ({ items = [] }) => {
   if (!items || items.length === 0) {
     return (
-      <div className="bg-emerald-50/50 border border-emerald-200/70 rounded-2xl p-4 flex items-center justify-between shadow-xs">
+      <div className="bg-emerald-50/50 border border-emerald-300/40 rounded-2xl p-4 flex items-center justify-between shadow-xs">
         <div className="flex items-center gap-3">
           <div className="w-8 h-8 rounded-xl bg-emerald-100/80 flex items-center justify-center text-emerald-700 shrink-0">
             <CheckCircle2 className="w-4.5 h-4.5 stroke-[2.2]" />

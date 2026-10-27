@@ -18,8 +18,10 @@ import { DataTable } from '../components/common/DataTable';
 import { PageHeader } from '../components/common/PageHeader';
 import { LoadingSpinner } from '../components/common/LoadingSpinner';
 import { formatINR, formatPercent, formatDate } from '../utils/formatters';
+import { useNavigate } from 'react-router-dom';
 
 export const ReportsPage = () => {
+  const navigate = useNavigate();
   const { addToast } = useNotification();
   const [activeTab, setActiveTab] = useState('profitability'); // profitability, materials, leads
 
@@ -142,7 +144,14 @@ export const ReportsPage = () => {
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {(profitabilityData.projects || []).map((p, idx) => (
-                  <tr key={idx} className="hover:bg-slate-50/50">
+                  <tr
+                    key={idx}
+                    onClick={() => (p._id || p.id) && navigate(`/projects/${p._id || p.id}`)}
+                    title={p._id || p.id ? 'Click row to view project contract details' : undefined}
+                    className={`transition-colors ${
+                      p._id || p.id ? 'hover:bg-neutral-50/90 cursor-pointer' : 'hover:bg-slate-50/50'
+                    }`}
+                  >
                     <td className="px-5 py-3 font-bold text-slate-900">{p.title}</td>
                     <td className="px-4 py-3 text-right font-medium text-slate-800">
                       {formatINR(p.agreedAmount)}

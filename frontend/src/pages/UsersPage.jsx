@@ -5,16 +5,18 @@ import {
   Mail,
   Phone,
   User,
-  Lock,
   Edit2,
   Trash2,
   CheckCircle,
   XCircle,
+  ArrowRight,
+  Eye,
 } from 'lucide-react';
 import { authApi } from '../services/api';
 import { useNotification } from '../context/NotificationContext';
 import { useAuth } from '../context/AuthContext';
 import { Button } from '../components/common/Button';
+import { ActionMenu } from '../components/common/ActionMenu';
 import { Input } from '../components/common/Input';
 import { Select } from '../components/common/Select';
 import { Modal } from '../components/common/Modal';
@@ -136,8 +138,15 @@ export const UsersPage = () => {
     {
       header: 'Staff Member',
       render: (u) => (
-        <div>
-          <div className="font-bold text-slate-900">{u.name}</div>
+        <div
+          onClick={() => openEditModal(u)}
+          className="cursor-pointer group/user"
+          title="Click to view & edit staff member profile"
+        >
+          <div className="font-bold text-slate-900 group-hover/user:text-brand-600 transition-colors inline-flex items-center gap-1">
+            <span className="group-hover/user:underline">{u.name}</span>
+            <ArrowRight className="w-3.5 h-3.5 text-slate-400 group-hover/user:text-brand-600 group-hover/user:translate-x-0.5 transition-all shrink-0" />
+          </div>
           <div className="text-[11px] text-slate-400 mt-0.5">{u.email}</div>
         </div>
       ),
@@ -147,7 +156,7 @@ export const UsersPage = () => {
       render: (u) => {
         const roleStyles = {
           owner: 'bg-brand-50 text-brand-800 border-brand-200/80',
-          supervisor: 'bg-sky-50 text-sky-800 border-sky-200/80',
+          supervisor: 'bg-blue-50 text-blue-800 border-blue-200/80',
           accountant: 'bg-amber-50 text-amber-800 border-amber-200/80',
           worker: 'bg-slate-100 text-slate-700 border-slate-200',
         };
@@ -179,7 +188,7 @@ export const UsersPage = () => {
           <span
             className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${
               isActive
-                ? 'bg-emerald-50 text-emerald-700 border border-emerald-200/70'
+                ? 'bg-emerald-50 text-emerald-800 border border-emerald-300/40'
                 : 'bg-rose-50 text-rose-700 border border-rose-200'
             }`}
           >
@@ -197,31 +206,34 @@ export const UsersPage = () => {
     {
       header: 'Actions',
       align: 'right',
-      render: (u) => (
-        <div className="flex items-center justify-end gap-1.5">
-          <Button
-            variant="ghost"
-            size="xs"
-            icon={Edit2}
-            onClick={() => openEditModal(u)}
-            title="Edit User"
-          >
-            Edit
-          </Button>
-          {u._id !== currentUser?.id && u._id !== currentUser?._id && (
-            <Button
-              variant="ghost"
-              size="xs"
-              icon={Trash2}
-              className="text-rose-600 hover:text-rose-700 hover:bg-rose-50"
-              onClick={() => handleDeleteUser(u)}
-              title="Delete User"
-            >
-              Delete
-            </Button>
-          )}
-        </div>
-      ),
+      render: (u) => {
+        const isSelf = u._id === currentUser?.id || u._id === currentUser?._id;
+        const menuItems = [
+          {
+            label: 'Edit Staff Account',
+            icon: Edit2,
+            onClick: () => openEditModal(u),
+          },
+        ];
+
+        if (!isSelf) {
+          menuItems.push(
+            { divider: true },
+            {
+              label: 'Delete Account',
+              icon: Trash2,
+              variant: 'danger',
+              onClick: () => handleDeleteUser(u),
+            }
+          );
+        }
+
+        return (
+          <div className="flex items-center justify-end">
+            <ActionMenu items={menuItems} />
+          </div>
+        );
+      },
     },
   ];
 
@@ -248,6 +260,7 @@ export const UsersPage = () => {
         data={users}
         isLoading={isLoading}
         emptyMessage="No staff accounts found"
+        onRowClick={(u) => openEditModal(u)}
       />
 
       {/* Create User Modal */}

@@ -16,6 +16,7 @@ export const Tabs = ({
           return (
             <button
               key={tab.id}
+              id={`tab-${tab.id}`}
               onClick={() => onChange(tab.id)}
               className={`inline-flex items-center gap-2 py-3 px-1 border-b-2 font-medium text-xs whitespace-nowrap transition-all ${
                 isActive

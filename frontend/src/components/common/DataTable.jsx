@@ -19,12 +19,12 @@ export const DataTable = ({
 
   return (
     <div
-      className={`w-full bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden flex flex-col ${className}`}
+      className={`w-full bg-white rounded-2xl border border-neutral-100/90 shadow-card-clean overflow-hidden flex flex-col ${className}`}
     >
       <div className="overflow-x-auto w-full">
-        <table className="w-full text-left text-xs text-slate-600 border-collapse">
+        <table className="w-full text-left text-xs text-neutral-700 border-collapse">
           <thead
-            className={`bg-slate-50/80 border-b border-slate-200/80 text-[11px] font-semibold text-slate-500 uppercase tracking-wider ${
+            className={`bg-neutral-50/60 border-b border-neutral-100 text-[11px] font-bold text-neutral-400 uppercase tracking-wider ${
               stickyHeader ? 'sticky top-0 z-10 backdrop-blur-sm' : ''
             }`}
           >
@@ -74,9 +74,15 @@ export const DataTable = ({
               data.map((row, rowIdx) => (
                 <tr
                   key={row._id || row.id || rowIdx}
-                  onClick={() => onRowClick && onRowClick(row)}
+                  onClick={(e) => {
+                    if (e.target.closest('button, a, input, select, textarea, [data-prevent-row-click]')) {
+                      return;
+                    }
+                    if (onRowClick) onRowClick(row, e);
+                  }}
+                  title={onRowClick ? 'Click row to view details' : undefined}
                   className={`transition-colors ${
-                    onRowClick ? 'cursor-pointer hover:bg-slate-50/80' : 'hover:bg-slate-50/50'
+                    onRowClick ? 'cursor-pointer hover:bg-neutral-50/90 group/row' : 'hover:bg-slate-50/50'
                   }`}
                 >
                   {columns.map((col, colIdx) => (

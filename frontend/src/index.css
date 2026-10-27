@@ -3,24 +3,31 @@
 @tailwind utilities;
 
 @layer base {
-  html {
+  html, body {
     @apply antialiased scroll-smooth;
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    height: 100%;
+    overflow: hidden;
   }
 
   body {
-    @apply font-sans bg-slate-50 text-slate-800 text-sm selection:bg-brand-500 selection:text-white;
+    @apply font-sans text-neutral-800 text-sm antialiased selection:bg-neutral-900 selection:text-white;
+    background-color: #ebf2fc;
+    background-image:
+      linear-gradient(135deg, rgba(203, 219, 245, 0.4) 1px, transparent 1px),
+      linear-gradient(45deg, rgba(203, 219, 245, 0.25) 1px, transparent 1px);
+    background-size: 160px 160px;
   }
 
-  /* Consistent heading hierarchy */
+  /* Consistent modern heading hierarchy */
   h1 {
-    @apply text-xl font-bold tracking-tight text-slate-900;
+    @apply text-xl sm:text-2xl font-bold tracking-tight text-neutral-900;
   }
   h2 {
-    @apply text-base font-semibold tracking-tight text-slate-900;
+    @apply text-base font-semibold tracking-tight text-neutral-900;
   }
   h3 {
-    @apply text-sm font-semibold text-slate-900;
+    @apply text-sm font-semibold text-neutral-900;
   }
 }
 

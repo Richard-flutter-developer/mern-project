@@ -8,14 +8,16 @@ import {
   RefreshCw,
   Building2,
   FileSpreadsheet,
-  CheckCircle2,
   Edit2,
   Trash2,
+  ArrowRight,
+  Eye,
 } from 'lucide-react';
 import { inventoryApi, projectsApi } from '../services/api';
 import { useNotification } from '../context/NotificationContext';
 import { useAuth } from '../context/AuthContext';
 import { Button } from '../components/common/Button';
+import { ActionMenu } from '../components/common/ActionMenu';
 import { Input } from '../components/common/Input';
 import { Select } from '../components/common/Select';
 import { Modal } from '../components/common/Modal';
@@ -81,6 +83,7 @@ export const InventoryPage = () => {
   });
   const [isUpdating, setIsUpdating] = useState(false);
   const [isDeletingId, setIsDeletingId] = useState(null);
+  const [viewingMaterial, setViewingMaterial] = useState(null);
 
   // Add material form
   const [materialForm, setMaterialForm] = useState({
@@ -254,8 +257,15 @@ export const InventoryPage = () => {
     {
       header: 'SKU & Product Name',
       render: (m) => (
-        <div>
-          <div className="font-bold text-slate-900">{m.name}</div>
+        <div
+          onClick={() => setViewingMaterial(m)}
+          className="cursor-pointer group/mat"
+          title="Click to view material details & stock valuation"
+        >
+          <div className="font-bold text-slate-900 group-hover/mat:text-brand-600 transition-colors inline-flex items-center gap-1">
+            <span className="group-hover/mat:underline">{m.name}</span>
+            <ArrowRight className="w-3.5 h-3.5 text-slate-400 group-hover/mat:text-brand-600 group-hover/mat:translate-x-0.5 transition-all shrink-0" />
+          </div>
           <div className="text-[11px] text-slate-400 mt-0.5">
             SKU: {m.sku || 'MAT-XXXX'} • Brand: {m.brand}
           </div>
@@ -322,32 +332,44 @@ export const InventoryPage = () => {
     {
       header: 'Actions',
       align: 'right',
-      render: (m) => (
-        <div className="flex items-center justify-end gap-1.5">
-          {hasRole('owner', 'accountant') && (
-            <Button
-              variant="outline"
-              size="xs"
-              icon={Edit2}
-              onClick={() => openEditModal(m)}
-            >
-              Edit
-            </Button>
-          )}
-          {hasRole('owner') && (
-            <Button
-              variant="ghost"
-              size="xs"
-              className="text-rose-600 hover:text-rose-700 hover:bg-rose-50"
-              icon={Trash2}
-              isLoading={isDeletingId === m._id}
-              onClick={() => handleDeleteMaterial(m)}
-            >
-              Delete
-            </Button>
-          )}
-        </div>
-      ),
+      render: (m) => {
+        const menuItems = [
+          {
+            label: 'View Material Details',
+            icon: Eye,
+            onClick: () => {
+              setViewingMaterial(m);
+            },
+          },
+        ];
+
+        if (hasRole('owner', 'accountant')) {
+          menuItems.push({
+            label: 'Edit Material',
+            icon: Edit2,
+            onClick: () => openEditModal(m),
+          });
+        }
+
+        if (hasRole('owner')) {
+          menuItems.push(
+            { divider: true },
+            {
+              label: isDeletingId === m._id ? 'Deleting...' : 'Delete Material',
+              icon: Trash2,
+              variant: 'danger',
+              disabled: isDeletingId === m._id,
+              onClick: () => handleDeleteMaterial(m),
+            }
+          );
+        }
+
+        return (
+          <div className="flex items-center justify-end">
+            <ActionMenu items={menuItems} />
+          </div>
+        );
+      },
     },
   ];
 
@@ -411,7 +433,7 @@ export const InventoryPage = () => {
             type="checkbox"
             checked={lowStockOnly}
             onChange={(e) => setLowStockOnly(e.target.checked)}
-            className="rounded text-brand-600 focus:ring-brand-500/20"
+            className="rounded text-neutral-900 focus:ring-neutral-900/20"
           />
           <span className="font-semibold text-rose-600">Low Stock Reorders Only</span>
         </label>
@@ -425,6 +447,7 @@ export const InventoryPage = () => {
         emptySubtext="Add paint barrels or tools to Central Godown using the button above."
         pagination={pagination}
         onPageChange={(page) => fetchMaterials(page)}
+        onRowClick={(m) => setViewingMaterial(m)}
       />
 
       {/* Modal 1: Register Material Item */}
@@ -669,6 +692,81 @@ export const InventoryPage = () => {
           </div>
         </form>
       </Modal>
+
+      {/* View Material Details Modal */}
+      {viewingMaterial && (
+        <Modal
+          isOpen={Boolean(viewingMaterial)}
+          onClose={() => setViewingMaterial(null)}
+          maxWidth="max-w-md"
+          title={`Material: ${viewingMaterial.name}`}
+          subtitle="Stock balances, reorder thresholds & godown valuation"
+        >
+          <div className="space-y-4">
+            <div className="p-4 bg-slate-50 rounded-2xl border border-slate-100 flex items-center justify-between">
+              <div>
+                <span className="text-[10px] font-bold text-slate-400 uppercase">Available Godown Stock</span>
+                <div className="text-2xl font-bold text-slate-900">
+                  {viewingMaterial.currentStock} {viewingMaterial.unit}
+                </div>
+              </div>
+              <span
+                className={`px-3 py-1 rounded-full text-xs font-bold ${
+                  (viewingMaterial.currentStock || 0) <= (viewingMaterial.reorderLevel || 10)
+                    ? 'bg-rose-50 text-rose-700 border border-rose-200'
+                    : 'bg-emerald-50 text-emerald-800 border border-emerald-300/40'
+                }`}
+              >
+                {(viewingMaterial.currentStock || 0) <= (viewingMaterial.reorderLevel || 10)
+                  ? 'Low Stock Alert'
+                  : 'In Stock (Healthy)'}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3 text-xs">
+              <div className="p-3 bg-white rounded-xl border border-slate-100">
+                <span className="text-slate-400 block text-[10px] uppercase font-bold">SKU Code</span>
+                <span className="font-semibold text-slate-800">{viewingMaterial.sku || 'MAT-XXXX'}</span>
+              </div>
+              <div className="p-3 bg-white rounded-xl border border-slate-100">
+                <span className="text-slate-400 block text-[10px] uppercase font-bold">Brand</span>
+                <span className="font-semibold text-slate-800">{viewingMaterial.brand}</span>
+              </div>
+              <div className="p-3 bg-white rounded-xl border border-slate-100">
+                <span className="text-slate-400 block text-[10px] uppercase font-bold">Category</span>
+                <span className="font-semibold text-slate-800">{viewingMaterial.category}</span>
+              </div>
+              <div className="p-3 bg-white rounded-xl border border-slate-100">
+                <span className="text-slate-400 block text-[10px] uppercase font-bold">Reorder Level</span>
+                <span className="font-semibold text-slate-800">{viewingMaterial.reorderLevel} {viewingMaterial.unit}</span>
+              </div>
+            </div>
+
+            <div className="p-3 bg-white rounded-xl border border-slate-100 flex items-center justify-between text-xs">
+              <div>
+                <span className="text-slate-400 block text-[10px] uppercase font-bold">Unit Purchase Cost</span>
+                <span className="font-semibold text-slate-800">{formatINR(viewingMaterial.unitCost)} / {viewingMaterial.unit}</span>
+              </div>
+              <div className="text-right">
+                <span className="text-slate-400 block text-[10px] uppercase font-bold">Total Stock Valuation</span>
+                <span className="font-bold text-slate-900 text-sm">
+                  {formatINR((viewingMaterial.currentStock || 0) * (viewingMaterial.unitCost || 0))}
+                </span>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setViewingMaterial(null)}
+              >
+                Close
+              </Button>
+            </div>
+          </div>
+        </Modal>
+      )}
     </div>
   );
 };

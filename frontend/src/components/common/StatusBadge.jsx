@@ -14,7 +14,7 @@ export const StatusBadge = ({ status, size = 'sm', className = '' }) => {
         lower
       )
     ) {
-      return 'bg-emerald-50 text-emerald-700 border-emerald-200/80';
+      return 'bg-emerald-50 text-emerald-800 border-emerald-300/40';
     }
 
     // Warning / Attention / In Progress / Half Day / Partial
@@ -45,11 +45,11 @@ export const StatusBadge = ({ status, size = 'sm', className = '' }) => {
 
     // Information / New / Scheduled / Planned
     if (['new', 'contacted', 'qualified', 'planned', 'scheduled', 'issued'].includes(lower)) {
-      return 'bg-sky-50 text-sky-700 border-sky-200/80';
+      return 'bg-blue-50 text-blue-700 border-blue-200/80';
     }
 
     // Neutral / Draft / Low / On Hold / Leave
-    return 'bg-slate-50 text-slate-600 border-slate-200/90';
+    return 'bg-neutral-100 text-neutral-600 border-neutral-200/80';
   };
 
   const sizes = {
@@ -60,11 +60,11 @@ export const StatusBadge = ({ status, size = 'sm', className = '' }) => {
 
   return (
     <span
-      className={`inline-flex items-center font-medium rounded-full border tracking-normal capitalize select-none ${
+      className={`inline-flex items-center font-semibold rounded-full border tracking-normal capitalize select-none ${
         sizes[size] || sizes.sm
       } ${getStyle()} ${className}`}
     >
-      <span className="w-1.5 h-1.5 rounded-full bg-current shrink-0 mr-1.5 opacity-75" />
+      <span className="w-1.5 h-1.5 rounded-full bg-current shrink-0 mr-1.5 opacity-80" />
       {normalized}
     </span>
   );

@@ -13,24 +13,24 @@ export const WorkforceCard = ({ workforce = {} }) => {
   } = workforce;
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5">
-      <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+    <div className="bg-white rounded-2xl border border-neutral-100/90 shadow-card-clean p-6">
+      <div className="flex items-center justify-between pb-3.5 border-b border-neutral-100">
         <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-xl bg-brand-50 border border-brand-200/60 flex items-center justify-center text-brand-700">
+          <div className="w-8 h-8 rounded-xl bg-neutral-100 flex items-center justify-center text-neutral-800">
             <HardHat className="w-4 h-4 stroke-[2.2]" />
           </div>
           <div>
-            <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wide">
+            <h3 className="text-xs font-bold text-neutral-900 uppercase tracking-wide">
               Site Workforce & Attendance
             </h3>
-            <p className="text-[11px] text-slate-500">
+            <p className="text-[11px] text-neutral-400 font-medium">
               {workersDeployedToday} of {totalActiveWorkers} painters & helpers deployed today
             </p>
           </div>
         </div>
         <Link
           to="/attendance"
-          className="text-xs font-semibold text-brand-700 hover:text-brand-800 flex items-center gap-1"
+          className="text-xs font-semibold text-neutral-800 hover:text-black flex items-center gap-1"
         >
           <span>Muster Roll</span>
           <ArrowUpRight className="w-3.5 h-3.5" />
@@ -39,7 +39,7 @@ export const WorkforceCard = ({ workforce = {} }) => {
 
       {/* Attendance Metric Chips */}
       <div className="grid grid-cols-3 gap-2 my-3.5">
-        <div className="bg-emerald-50/60 border border-emerald-200/60 rounded-xl p-2.5 text-center">
+        <div className="bg-emerald-50/60 border border-emerald-300/40 rounded-xl p-2.5 text-center">
           <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-800">Present</p>
           <p className="text-lg font-bold text-emerald-900 mt-0.5">{presentToday}</p>
         </div>

@@ -85,6 +85,12 @@ export const projectsApi = {
   create: (data) => api.post('/projects', data),
   update: (id, data) => api.patch(`/projects/${id}`, data),
   delete: (id) => api.delete(`/projects/${id}`),
+  addMaterial: (id, data) => api.post(`/projects/${id}/materials`, data),
+  deleteMaterial: (id, movementId) => api.delete(`/projects/${id}/materials/${movementId}`),
+  logWorkerAttendance: (id, data) => api.post(`/projects/${id}/workers/attendance`, data),
+  deleteWorkerAttendance: (id, attendanceId) => api.delete(`/projects/${id}/workers/attendance/${attendanceId}`),
+  recordCustomerPayment: (id, data) => api.post(`/projects/${id}/payments`, data),
+  deleteCustomerPayment: (id, paymentId) => api.delete(`/projects/${id}/payments/${paymentId}`),
 };
 
 export const dailyReportsApi = {

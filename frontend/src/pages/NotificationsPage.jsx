@@ -33,7 +33,7 @@ export const NotificationsPage = () => {
       case 'invoice_overdue':
         return <CreditCard className="w-4 h-4 text-rose-600" />;
       case 'lead_followup':
-        return <Clock className="w-4 h-4 text-sky-600" />;
+        return <Clock className="w-4 h-4 text-indigo-600" />;
       default:
         return <Bell className="w-4 h-4 text-slate-500" />;
     }

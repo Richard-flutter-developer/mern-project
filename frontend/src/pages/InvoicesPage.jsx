@@ -1,17 +1,21 @@
 import React, { useState, useEffect } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams, useNavigate } from 'react-router-dom';
 import {
   CreditCard,
   Plus,
   Coins,
   ArrowRight,
+  Eye,
   AlertCircle,
   Building,
+  Edit2,
+  Trash2,
 } from 'lucide-react';
 import { invoicesApi, paymentsApi, projectsApi, customersApi } from '../services/api';
 import { useNotification } from '../context/NotificationContext';
 import { useAuth } from '../context/AuthContext';
 import { Button } from '../components/common/Button';
+import { ActionMenu } from '../components/common/ActionMenu';
 import { Input } from '../components/common/Input';
 import { Select } from '../components/common/Select';
 import { Modal } from '../components/common/Modal';
@@ -23,6 +27,7 @@ import { formatDate, formatINR } from '../utils/formatters';
 
 export const InvoicesPage = () => {
   const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
   const { addToast } = useNotification();
   const { hasRole } = useAuth();
 
@@ -60,6 +65,67 @@ export const InvoicesPage = () => {
     notes: '',
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // Modal 3: Edit Invoice
+  const [editingInvoice, setEditingInvoice] = useState(null);
+  const [isEditInvoiceModalOpen, setIsEditInvoiceModalOpen] = useState(false);
+  const [isUpdatingInvoice, setIsUpdatingInvoice] = useState(false);
+  const [isDeletingId, setIsDeletingId] = useState(null);
+  const [editInvoiceForm, setEditInvoiceForm] = useState({
+    dueDate: '',
+    status: 'Sent',
+    notes: '',
+    termsAndConditions: '',
+  });
+
+  const openEditInvoiceModal = (inv) => {
+    setEditingInvoice(inv);
+    setEditInvoiceForm({
+      dueDate: inv.dueDate ? new Date(inv.dueDate).toISOString().split('T')[0] : '',
+      status: inv.status || 'Sent',
+      notes: inv.notes || '',
+      termsAndConditions: inv.termsAndConditions || '',
+    });
+    setIsEditInvoiceModalOpen(true);
+  };
+
+  const handleUpdateInvoice = async (e) => {
+    e.preventDefault();
+    if (!editingInvoice) return;
+    setIsUpdatingInvoice(true);
+    try {
+      await invoicesApi.update(editingInvoice._id, {
+        dueDate: editInvoiceForm.dueDate,
+        status: editInvoiceForm.status,
+        notes: editInvoiceForm.notes,
+        termsAndConditions: editInvoiceForm.termsAndConditions,
+      });
+      addToast(`Invoice ${editingInvoice.invoiceNumber} updated successfully`);
+      setIsEditInvoiceModalOpen(false);
+      setEditingInvoice(null);
+      fetchInvoices(pagination.page || 1);
+    } catch (err) {
+      addToast(err.message || 'Failed to update invoice', 'error');
+    } finally {
+      setIsUpdatingInvoice(false);
+    }
+  };
+
+  const handleDeleteInvoice = async (inv) => {
+    if (!window.confirm(`Are you sure you want to delete invoice ${inv.invoiceNumber} (₹${inv.totalAmount})?`)) {
+      return;
+    }
+    setIsDeletingId(inv._id);
+    try {
+      await invoicesApi.delete(inv._id);
+      addToast(`Invoice ${inv.invoiceNumber} deleted successfully`);
+      fetchInvoices(pagination.page || 1);
+    } catch (err) {
+      addToast(err.message || 'Failed to delete invoice', 'error');
+    } finally {
+      setIsDeletingId(null);
+    }
+  };
 
   const fetchInvoices = async (page = 1) => {
     setIsLoading(true);
@@ -182,9 +248,11 @@ export const InvoicesPage = () => {
         <div>
           <Link
             to={`/invoices/${inv._id}`}
-            className="font-bold text-slate-900 hover:text-brand-700 transition-colors"
+            className="font-bold text-slate-900 hover:text-brand-600 transition-colors inline-flex items-center gap-1 group/inv"
+            title="Click to view tax invoice details & printable copy"
           >
-            {inv.invoiceNumber}
+            <span className="group-hover/inv:underline">{inv.invoiceNumber}</span>
+            <ArrowRight className="w-3.5 h-3.5 text-slate-400 group-hover/inv:text-brand-600 group-hover/inv:translate-x-0.5 transition-all shrink-0" />
           </Link>
           <div className="text-[11px] text-slate-400 mt-0.5 truncate max-w-[240px]">
             {inv.items?.[0]?.description || 'Milestone Stage Payment'}
@@ -253,25 +321,46 @@ export const InvoicesPage = () => {
       align: 'right',
       render: (inv) => {
         const bal = inv.balanceDue ?? (inv.totalAmount - (inv.paidAmount || 0));
+        const menuItems = [
+          {
+            label: 'View / Print Invoice',
+            icon: Eye,
+            onClick: () => navigate(`/invoices/${inv._id}`),
+          },
+        ];
+
+        if (bal > 0) {
+          menuItems.push({
+            label: 'Collect Payment',
+            icon: Coins,
+            onClick: () => openPaymentModal(inv),
+          });
+        }
+
+        if (hasRole('owner', 'accountant')) {
+          menuItems.push({
+            label: 'Edit Invoice',
+            icon: Edit2,
+            onClick: () => openEditInvoiceModal(inv),
+          });
+        }
+
+        if (hasRole('owner')) {
+          menuItems.push(
+            { divider: true },
+            {
+              label: isDeletingId === inv._id ? 'Deleting...' : 'Delete Invoice',
+              icon: Trash2,
+              variant: 'danger',
+              disabled: isDeletingId === inv._id,
+              onClick: () => handleDeleteInvoice(inv),
+            }
+          );
+        }
+
         return (
-          <div className="flex items-center justify-end gap-1.5">
-            {bal > 0 && (
-              <Button
-                variant="outline"
-                size="xs"
-                icon={Coins}
-                onClick={() => openPaymentModal(inv)}
-              >
-                Collect
-              </Button>
-            )}
-            <Link
-              to={`/invoices/${inv._id}`}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors shadow-xs"
-            >
-              <span>View</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </Link>
+          <div className="flex items-center justify-end">
+            <ActionMenu items={menuItems} />
           </div>
         );
       },
@@ -325,7 +414,7 @@ export const InvoicesPage = () => {
             type="checkbox"
             checked={overdueOnly}
             onChange={(e) => setOverdueOnly(e.target.checked)}
-            className="rounded text-brand-600 focus:ring-brand-500/20"
+            className="rounded text-neutral-900 focus:ring-neutral-900/20"
           />
           <span className="font-semibold text-rose-600">Overdue Payments</span>
         </label>
@@ -339,6 +428,7 @@ export const InvoicesPage = () => {
         emptySubtext="Issue your first milestone tax invoice using the button above."
         pagination={pagination}
         onPageChange={(page) => fetchInvoices(page)}
+        onRowClick={(inv) => navigate(`/invoices/${inv._id}`)}
       />
 
       {/* Modal 1: Create Milestone Invoice */}
@@ -478,6 +568,90 @@ export const InvoicesPage = () => {
           </div>
         </form>
       </Modal>
+
+      {/* Modal 3: Edit Invoice */}
+      {editingInvoice && (
+        <Modal
+          isOpen={isEditInvoiceModalOpen}
+          onClose={() => {
+            setIsEditInvoiceModalOpen(false);
+            setEditingInvoice(null);
+          }}
+          maxWidth="max-w-md"
+          title={`Edit Invoice: ${editingInvoice.invoiceNumber}`}
+          subtitle="Update invoice due date, settlement status, or billing notes"
+        >
+          <form onSubmit={handleUpdateInvoice} className="space-y-4">
+            <Input
+              label="Due Date"
+              type="date"
+              value={editInvoiceForm.dueDate}
+              onChange={(e) =>
+                setEditInvoiceForm({ ...editInvoiceForm, dueDate: e.target.value })
+              }
+              required
+            />
+
+            <Select
+              label="Invoice Status"
+              value={editInvoiceForm.status}
+              onChange={(e) =>
+                setEditInvoiceForm({ ...editInvoiceForm, status: e.target.value })
+              }
+              options={['Draft', 'Sent', 'Partially Paid', 'Paid', 'Overdue', 'Cancelled']}
+              required
+            />
+
+            <div>
+              <label className="block text-xs font-semibold text-neutral-700 mb-1">
+                Invoice Notes / Payment Instructions
+              </label>
+              <textarea
+                rows={2}
+                value={editInvoiceForm.notes}
+                onChange={(e) =>
+                  setEditInvoiceForm({ ...editInvoiceForm, notes: e.target.value })
+                }
+                className="w-full text-xs rounded-xl border border-neutral-200 p-3 text-neutral-800 focus:outline-none focus:ring-2 focus:ring-neutral-900/10 focus:border-neutral-900"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-neutral-700 mb-1">
+                Terms and Conditions
+              </label>
+              <textarea
+                rows={2}
+                value={editInvoiceForm.termsAndConditions}
+                onChange={(e) =>
+                  setEditInvoiceForm({
+                    ...editInvoiceForm,
+                    termsAndConditions: e.target.value,
+                  })
+                }
+                className="w-full text-xs rounded-xl border border-neutral-200 p-3 text-neutral-800 focus:outline-none focus:ring-2 focus:ring-neutral-900/10 focus:border-neutral-900"
+              />
+            </div>
+
+            <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setIsEditInvoiceModalOpen(false);
+                  setEditingInvoice(null);
+                }}
+              >
+                Cancel
+              </Button>
+              <Button type="submit" variant="primary" size="sm" isLoading={isUpdatingInvoice}>
+                Save Changes
+              </Button>
+            </div>
+          </form>
+        </Modal>
+      )}
     </div>
   );
 };

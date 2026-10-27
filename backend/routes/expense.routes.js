@@ -12,7 +12,7 @@ router.use(protect);
 
 router.get('/', getExpenses);
 router.post('/', authorize('owner', 'accountant', 'supervisor'), createExpense);
-router.patch('/:id', authorize('owner', 'accountant'), updateExpense);
-router.delete('/:id', authorize('owner'), deleteExpense);
+router.patch('/:id', authorize('owner', 'accountant', 'supervisor'), updateExpense);
+router.delete('/:id', authorize('owner', 'accountant'), deleteExpense);
 
 module.exports = router;

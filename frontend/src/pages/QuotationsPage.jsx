@@ -1,18 +1,21 @@
 import React, { useState, useEffect } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams, useNavigate } from 'react-router-dom';
 import {
   Plus,
   FileSpreadsheet,
   Printer,
   Trash2,
   ArrowRight,
+  Eye,
   Calculator,
   Building,
+  Edit2,
 } from 'lucide-react';
 import { quotationsApi, customersApi } from '../services/api';
 import { useNotification } from '../context/NotificationContext';
 import { useAuth } from '../context/AuthContext';
 import { Button } from '../components/common/Button';
+import { ActionMenu } from '../components/common/ActionMenu';
 import { Input } from '../components/common/Input';
 import { Select } from '../components/common/Select';
 import { Modal } from '../components/common/Modal';
@@ -49,6 +52,7 @@ const BRANDS = [
 
 export const QuotationsPage = () => {
   const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
   const { addToast } = useNotification();
   const { hasRole } = useAuth();
 
@@ -62,6 +66,70 @@ export const QuotationsPage = () => {
   // Modal State
   const [isModalOpen, setIsModalOpen] = useState(searchParams.get('action') === 'new');
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // Edit Quotation Modal State
+  const [editingQuotation, setEditingQuotation] = useState(null);
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [isUpdating, setIsUpdating] = useState(false);
+  const [isDeletingId, setIsDeletingId] = useState(null);
+  const [editFormData, setEditFormData] = useState({
+    status: 'Sent',
+    validityDays: '30',
+    discountPercent: '0',
+    notes: '',
+    termsAndConditions: '',
+  });
+
+  const openEditQuotationModal = (q) => {
+    setEditingQuotation(q);
+    setEditFormData({
+      status: q.status || 'Sent',
+      validityDays: String(q.validityDays || 30),
+      discountPercent: String(q.discountPercent || 0),
+      notes: q.notes || '',
+      termsAndConditions: q.termsAndConditions || '',
+    });
+    setIsEditModalOpen(true);
+  };
+
+  const handleUpdateQuotation = async (e) => {
+    e.preventDefault();
+    if (!editingQuotation) return;
+    setIsUpdating(true);
+    try {
+      await quotationsApi.update(editingQuotation._id, {
+        status: editFormData.status,
+        validityDays: Number(editFormData.validityDays) || 30,
+        discountPercent: Number(editFormData.discountPercent) || 0,
+        notes: editFormData.notes,
+        termsAndConditions: editFormData.termsAndConditions,
+      });
+      addToast(`Quotation ${editingQuotation.quotationNumber} updated successfully`);
+      setIsEditModalOpen(false);
+      setEditingQuotation(null);
+      fetchQuotations(pagination.page || 1);
+    } catch (err) {
+      addToast(err.message || 'Failed to update quotation', 'error');
+    } finally {
+      setIsUpdating(false);
+    }
+  };
+
+  const handleDeleteQuotation = async (q) => {
+    if (!window.confirm(`Are you sure you want to delete quotation ${q.quotationNumber} (₹${q.grandTotal})?`)) {
+      return;
+    }
+    setIsDeletingId(q._id);
+    try {
+      await quotationsApi.delete(q._id);
+      addToast(`Quotation ${q.quotationNumber} deleted successfully`);
+      fetchQuotations(pagination.page || 1);
+    } catch (err) {
+      addToast(err.message || 'Failed to delete quotation', 'error');
+    } finally {
+      setIsDeletingId(null);
+    }
+  };
 
   // Form State
   const [customerId, setCustomerId] = useState(searchParams.get('customerId') || '');
@@ -233,9 +301,11 @@ export const QuotationsPage = () => {
         <div>
           <Link
             to={`/quotations/${q._id}`}
-            className="font-bold text-slate-900 hover:text-brand-700 transition-colors"
+            className="font-bold text-slate-900 hover:text-brand-600 transition-colors inline-flex items-center gap-1 group/quote"
+            title="Click to view detailed quotation estimate"
           >
-            {q.quotationNumber}
+            <span className="group-hover/quote:underline">{q.quotationNumber}</span>
+            <ArrowRight className="w-3.5 h-3.5 text-slate-400 group-hover/quote:text-brand-600 group-hover/quote:translate-x-0.5 transition-all shrink-0" />
           </Link>
           <div className="text-[11px] text-slate-400 mt-0.5 truncate max-w-[260px]">
             {q.projectTitle}
@@ -296,15 +366,42 @@ export const QuotationsPage = () => {
     {
       header: 'Action',
       align: 'right',
-      render: (q) => (
-        <Link
-          to={`/quotations/${q._id}`}
-          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:border-slate-300 transition-colors shadow-xs"
-        >
-          <span>Review</span>
-          <ArrowRight className="w-3.5 h-3.5" />
-        </Link>
-      ),
+      render: (q) => {
+        const menuItems = [
+          {
+            label: 'View Detailed Estimate',
+            icon: Eye,
+            onClick: () => navigate(`/quotations/${q._id}`),
+          },
+        ];
+
+        if (hasRole('owner', 'supervisor', 'accountant')) {
+          menuItems.push({
+            label: 'Edit Quotation',
+            icon: Edit2,
+            onClick: () => openEditQuotationModal(q),
+          });
+        }
+
+        if (hasRole('owner')) {
+          menuItems.push(
+            { divider: true },
+            {
+              label: isDeletingId === q._id ? 'Deleting...' : 'Delete Quotation',
+              icon: Trash2,
+              variant: 'danger',
+              disabled: isDeletingId === q._id,
+              onClick: () => handleDeleteQuotation(q),
+            }
+          );
+        }
+
+        return (
+          <div className="flex items-center justify-end">
+            <ActionMenu items={menuItems} />
+          </div>
+        );
+      },
     },
   ];
 
@@ -359,6 +456,7 @@ export const QuotationsPage = () => {
         emptySubtext="Draft your first commercial painting estimate using the button above."
         pagination={pagination}
         onPageChange={(page) => fetchQuotations(page)}
+        onRowClick={(q) => navigate(`/quotations/${q._id}`)}
       />
 
       {/* Modern Line-Item Quotation Modal */}
@@ -592,6 +690,100 @@ export const QuotationsPage = () => {
           </div>
         </form>
       </Modal>
+
+      {/* Edit Quotation Modal */}
+      {editingQuotation && (
+        <Modal
+          isOpen={isEditModalOpen}
+          onClose={() => {
+            setIsEditModalOpen(false);
+            setEditingQuotation(null);
+          }}
+          maxWidth="max-w-md"
+          title={`Edit Quotation: ${editingQuotation.quotationNumber}`}
+          subtitle="Update quotation pipeline status, discount percentage, or terms"
+        >
+          <form onSubmit={handleUpdateQuotation} className="space-y-4">
+            <Select
+              label="Commercial Status"
+              value={editFormData.status}
+              onChange={(e) =>
+                setEditFormData({ ...editFormData, status: e.target.value })
+              }
+              options={['Draft', 'Sent', 'Accepted', 'Rejected', 'Expired']}
+              required
+            />
+
+            <div className="grid grid-cols-2 gap-3.5">
+              <Input
+                label="Validity (Days)"
+                type="number"
+                value={editFormData.validityDays}
+                onChange={(e) =>
+                  setEditFormData({ ...editFormData, validityDays: e.target.value })
+                }
+                required
+              />
+              <Input
+                label="Commercial Discount %"
+                type="number"
+                value={editFormData.discountPercent}
+                onChange={(e) =>
+                  setEditFormData({ ...editFormData, discountPercent: e.target.value })
+                }
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-neutral-700 mb-1">
+                Quotation Notes / Revisions
+              </label>
+              <textarea
+                rows={2}
+                value={editFormData.notes}
+                onChange={(e) =>
+                  setEditFormData({ ...editFormData, notes: e.target.value })
+                }
+                className="w-full text-xs rounded-xl border border-neutral-200 p-3 text-neutral-800 focus:outline-none focus:ring-2 focus:ring-neutral-900/10 focus:border-neutral-900"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-neutral-700 mb-1">
+                Terms and Conditions
+              </label>
+              <textarea
+                rows={2}
+                value={editFormData.termsAndConditions}
+                onChange={(e) =>
+                  setEditFormData({
+                    ...editFormData,
+                    termsAndConditions: e.target.value,
+                  })
+                }
+                className="w-full text-xs rounded-xl border border-neutral-200 p-3 text-neutral-800 focus:outline-none focus:ring-2 focus:ring-neutral-900/10 focus:border-neutral-900"
+              />
+            </div>
+
+            <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setIsEditModalOpen(false);
+                  setEditingQuotation(null);
+                }}
+              >
+                Cancel
+              </Button>
+              <Button type="submit" variant="primary" size="sm" isLoading={isUpdating}>
+                Save Changes
+              </Button>
+            </div>
+          </form>
+        </Modal>
+      )}
     </div>
   );
 };

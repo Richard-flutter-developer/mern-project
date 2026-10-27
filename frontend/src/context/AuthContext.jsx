@@ -17,6 +17,9 @@ export const AuthProvider = ({ children }) => {
       if (storedToken) {
         try {
           const res = await authApi.getMe();
+          if (res.data?.user?.role !== 'owner') {
+            throw new Error('Access restricted to Business Owners only.');
+          }
           setUser(res.data.user);
           localStorage.setItem('paint_auth_user', JSON.stringify(res.data.user));
         } catch (err) {
@@ -36,6 +39,9 @@ export const AuthProvider = ({ children }) => {
   const login = async (email, password) => {
     const res = await authApi.login({ email, password });
     const { token: newToken, user: newUser } = res.data;
+    if (newUser?.role !== 'owner') {
+      throw new Error('Access restricted to Business Owners only. Other staff roles are not authorized.');
+    }
     localStorage.setItem('paint_auth_token', newToken);
     localStorage.setItem('paint_auth_user', JSON.stringify(newUser));
     setToken(newToken);

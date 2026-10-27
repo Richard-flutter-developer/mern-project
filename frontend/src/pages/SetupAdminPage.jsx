@@ -50,12 +50,12 @@ export const SetupAdminPage = () => {
     <div className="min-h-screen bg-slate-950 flex flex-col justify-center py-10 px-4 sm:px-6 lg:px-8 relative overflow-hidden selection:bg-brand-500 selection:text-white">
       {/* Background architectural glow & subtle grid */}
       <div className="absolute inset-0 bg-[radial-gradient(#1e293b_1px,transparent_1px)] [background-size:24px_24px] opacity-25 pointer-events-none" />
-      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[700px] h-[360px] bg-gradient-to-b from-brand-500/15 via-teal-500/5 to-transparent blur-3xl pointer-events-none" />
+      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[700px] h-[360px] bg-gradient-to-b from-brand-500/15 via-blue-500/5 to-transparent blur-3xl pointer-events-none" />
 
       {/* Header & Brand Identity */}
       <div className="sm:mx-auto sm:w-full sm:max-w-xl text-center relative z-10 mb-6">
         <div className="inline-flex items-center gap-3 bg-slate-900/80 backdrop-blur-md px-4 py-2 rounded-2xl border border-slate-800 shadow-xl mb-4">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-500 to-teal-700 flex items-center justify-center text-white shadow-md shadow-brand-500/20">
+          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-500 to-indigo-700 flex items-center justify-center text-white shadow-md shadow-brand-500/20">
             <Crown className="w-5 h-5 stroke-[2.5]" />
           </div>
           <div className="text-left">
@@ -206,7 +206,7 @@ export const SetupAdminPage = () => {
         {/* Security & Region Footer */}
         <div className="mt-6 text-center space-y-1">
           <div className="inline-flex items-center gap-1.5 text-[11px] text-slate-400">
-            <ShieldCheck className="w-3.5 h-3.5 text-teal-400" />
+            <ShieldCheck className="w-3.5 h-3.5 text-brand-400" />
             <span>Root administrative privileges are restricted to business proprietors.</span>
           </div>
           <p className="text-[10px] text-slate-400">

@@ -360,7 +360,7 @@ export const LeadDetailPage = () => {
                   isCurrent
                     ? 'bg-brand-600 text-white font-bold border-brand-700 shadow-xs'
                     : isCompleted
-                    ? 'bg-emerald-50 text-emerald-800 border-emerald-200/80'
+                    ? 'bg-emerald-50 text-emerald-800 border-emerald-300/40'
                     : isLost
                     ? 'bg-rose-600 text-white font-bold border-rose-700'
                     : 'bg-slate-50 text-slate-600 border-slate-200/80 hover:bg-slate-100 hover:text-slate-900'

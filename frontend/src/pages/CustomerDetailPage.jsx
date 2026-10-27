@@ -197,25 +197,34 @@ export const CustomerDetailPage = () => {
     },
     {
       header: 'Progress',
-      render: (p) => (
-        <div className="flex items-center gap-2">
-          <div className="w-16 bg-slate-100 rounded-full h-1.5 overflow-hidden">
-            <div
-              className="bg-brand-600 h-full rounded-full"
-              style={{ width: `${p.completionPercent || 0}%` }}
-            />
+      render: (p) => {
+        const progress = p.progressPercentage ?? p.completionPercent ?? 0;
+        return (
+          <div className="flex items-center gap-2">
+            <div className="w-16 bg-slate-100 rounded-full h-1.5 overflow-hidden">
+              <div
+                className={`h-full rounded-full transition-all ${
+                  p.status === 'Delayed'
+                    ? 'bg-rose-500'
+                    : progress >= 100
+                    ? 'bg-emerald-500'
+                    : 'bg-brand-600'
+                }`}
+                style={{ width: `${Math.min(100, Math.max(0, progress))}%` }}
+              />
+            </div>
+            <span className="text-xs font-semibold text-slate-700">
+              {progress}%
+            </span>
           </div>
-          <span className="text-xs font-semibold text-slate-700">
-            {p.completionPercent || 0}%
-          </span>
-        </div>
-      ),
+        );
+      },
     },
     {
       header: 'Contract Value',
       align: 'right',
       render: (p) => (
-        <span className="font-bold text-slate-900">{formatINR(p.contractValue)}</span>
+        <span className="font-bold text-slate-900">{formatINR(p.agreedAmount ?? p.contractValue ?? 0)}</span>
       ),
     },
     {
@@ -451,6 +460,7 @@ export const CustomerDetailPage = () => {
             data={projects}
             emptyMessage="No painting projects contracted yet"
             emptySubtext="Convert an accepted quotation to launch this client's first project."
+            onRowClick={(p) => navigate(`/projects/${p._id}`)}
           />
         )}
 
@@ -459,6 +469,7 @@ export const CustomerDetailPage = () => {
             columns={quotationColumns}
             data={quotations}
             emptyMessage="No commercial quotations prepared yet"
+            onRowClick={(q) => navigate(`/quotations/${q._id}`)}
           />
         )}
 
@@ -467,6 +478,7 @@ export const CustomerDetailPage = () => {
             columns={invoiceColumns}
             data={invoices}
             emptyMessage="No tax invoices generated yet"
+            onRowClick={(inv) => navigate(`/invoices/${inv._id}`)}
           />
         )}
       </div>

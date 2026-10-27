@@ -32,7 +32,7 @@ export const FilterBar = ({
             value={search || ''}
             onChange={(e) => onSearchChange && onSearchChange(e.target.value)}
             placeholder={searchPlaceholder}
-            className="w-full pl-9 pr-8 py-2 text-xs rounded-xl border border-slate-200/90 bg-slate-50/50 hover:bg-white focus:bg-white text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-600 transition-all"
+            className="w-full pl-9 pr-8 py-2 text-xs rounded-xl border border-slate-200/90 bg-slate-50/50 hover:bg-white focus:bg-white text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-neutral-900/10 focus:border-neutral-900 transition-all"
           />
           {search && (
             <button
@@ -63,7 +63,7 @@ export const FilterBar = ({
                 onClick={() => onStatusChange && onStatusChange(val)}
                 className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium whitespace-nowrap transition-all ${
                   isSelected
-                    ? 'bg-brand-600 text-white shadow-xs font-semibold'
+                    ? 'bg-neutral-900 text-white shadow-xs font-semibold'
                     : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100 bg-transparent'
                 }`}
               >
@@ -72,7 +72,7 @@ export const FilterBar = ({
                   <span
                     className={`px-1.5 py-0.2 rounded-full text-[10px] ${
                       isSelected
-                        ? 'bg-brand-700/60 text-white'
+                        ? 'bg-neutral-800 text-white'
                         : 'bg-slate-100 text-slate-600'
                     }`}
                   >

@@ -9,11 +9,14 @@ import {
   Building,
   Edit2,
   Trash2,
+  ArrowRight,
+  Eye,
 } from 'lucide-react';
 import { expensesApi, projectsApi } from '../services/api';
 import { useNotification } from '../context/NotificationContext';
 import { useAuth } from '../context/AuthContext';
 import { Button } from '../components/common/Button';
+import { ActionMenu } from '../components/common/ActionMenu';
 import { Input } from '../components/common/Input';
 import { Select } from '../components/common/Select';
 import { Modal } from '../components/common/Modal';
@@ -86,6 +89,7 @@ export const ExpensesPage = () => {
   });
   const [isUpdating, setIsUpdating] = useState(false);
   const [isDeletingId, setIsDeletingId] = useState(null);
+  const [viewingExpense, setViewingExpense] = useState(null);
 
   const fetchExpenses = async (page = 1) => {
     setIsLoading(true);
@@ -248,9 +252,16 @@ export const ExpensesPage = () => {
     {
       header: 'Voucher # & Scope',
       render: (e) => (
-        <div>
-          <div className="font-bold text-slate-900">
-            {e.expenseNumber || e.referenceNumber || `EXP-${e._id?.slice(-6).toUpperCase()}`}
+        <div
+          onClick={() => setViewingExpense(e)}
+          className="cursor-pointer group/voucher"
+          title="Click to view full voucher breakdown"
+        >
+          <div className="font-bold text-slate-900 group-hover/voucher:text-brand-600 transition-colors inline-flex items-center gap-1">
+            <span className="group-hover/voucher:underline">
+              {e.expenseNumber || e.referenceNumber || `EXP-${e._id?.slice(-6).toUpperCase()}`}
+            </span>
+            <ArrowRight className="w-3.5 h-3.5 text-slate-400 group-hover/voucher:text-brand-600 group-hover/voucher:translate-x-0.5 transition-all shrink-0" />
           </div>
           <div className="text-[11px] text-slate-500 mt-0.5 line-clamp-1">
             {e.description || e.notes || e.payee || 'Expense entry'}
@@ -317,41 +328,56 @@ export const ExpensesPage = () => {
     {
       header: 'Action',
       align: 'right',
-      render: (e) => (
-        <div className="flex items-center justify-end gap-1.5">
-          {hasRole('owner') && (e.approvalStatus === 'Pending Approval' || (!e.isApproved && !e.approvalStatus)) && (
-            <Button
-              variant="outline"
-              size="xs"
-              onClick={() => handleApprove(e._id)}
-            >
-              Approve
-            </Button>
-          )}
-          {hasRole('owner', 'accountant') && (
-            <Button
-              variant="outline"
-              size="xs"
-              icon={Edit2}
-              onClick={() => openEditModal(e)}
-            >
-              Edit
-            </Button>
-          )}
-          {hasRole('owner') && (
-            <Button
-              variant="ghost"
-              size="xs"
-              className="text-rose-600 hover:text-rose-700 hover:bg-rose-50"
-              icon={Trash2}
-              isLoading={isDeletingId === e._id}
-              onClick={() => handleDeleteExpense(e)}
-            >
-              Delete
-            </Button>
-          )}
-        </div>
-      ),
+      render: (e) => {
+        const isPending =
+          e.approvalStatus === 'Pending Approval' || (!e.isApproved && !e.approvalStatus);
+
+        const menuItems = [
+          {
+            label: 'View Voucher Details',
+            icon: Eye,
+            onClick: () => {
+              setSelectedExpense(e);
+              setIsDetailsModalOpen(true);
+            },
+          },
+        ];
+
+        if (hasRole('owner') && isPending) {
+          menuItems.push({
+            label: 'Approve Expense',
+            icon: CheckCircle,
+            onClick: () => handleApprove(e._id),
+          });
+        }
+
+        if (hasRole('owner', 'accountant')) {
+          menuItems.push({
+            label: 'Edit Expense',
+            icon: Edit2,
+            onClick: () => openEditModal(e),
+          });
+        }
+
+        if (hasRole('owner')) {
+          menuItems.push(
+            { divider: true },
+            {
+              label: isDeletingId === e._id ? 'Deleting...' : 'Delete Expense',
+              icon: Trash2,
+              variant: 'danger',
+              disabled: isDeletingId === e._id,
+              onClick: () => handleDeleteExpense(e),
+            }
+          );
+        }
+
+        return (
+          <div className="flex items-center justify-end">
+            <ActionMenu items={menuItems} />
+          </div>
+        );
+      },
     },
   ];
 
@@ -420,6 +446,7 @@ export const ExpensesPage = () => {
         emptySubtext="Record your first site expenditure voucher using the button above."
         pagination={pagination}
         onPageChange={(page) => fetchExpenses(page)}
+        onRowClick={(e) => setViewingExpense(e)}
       />
 
       {/* Record Expense Modal */}
@@ -623,6 +650,85 @@ export const ExpensesPage = () => {
           </div>
         </form>
       </Modal>
+
+      {/* View Expense Voucher Details Modal */}
+      {viewingExpense && (
+        <Modal
+          isOpen={Boolean(viewingExpense)}
+          onClose={() => setViewingExpense(null)}
+          maxWidth="max-w-md"
+          title={`Voucher Details: ${viewingExpense.expenseNumber || viewingExpense.referenceNumber || 'Expense'}`}
+          subtitle="Direct site execution cost & audit breakdown"
+        >
+          <div className="space-y-4">
+            <div className="p-4 bg-slate-50 rounded-2xl border border-slate-100 flex items-center justify-between">
+              <div>
+                <span className="text-[11px] font-semibold text-slate-500 uppercase">Amount</span>
+                <div className="text-2xl font-bold text-slate-900">{formatINR(viewingExpense.amount)}</div>
+              </div>
+              <StatusBadge
+                status={viewingExpense.approvalStatus || (viewingExpense.isApproved ? 'Approved' : 'Pending Approval')}
+                size="sm"
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-3 text-xs">
+              <div className="p-3 bg-white rounded-xl border border-slate-100">
+                <span className="text-slate-400 block text-[10px] uppercase font-bold">Category</span>
+                <span className="font-semibold text-slate-800">{viewingExpense.category}</span>
+              </div>
+              <div className="p-3 bg-white rounded-xl border border-slate-100">
+                <span className="text-slate-400 block text-[10px] uppercase font-bold">Payment Mode</span>
+                <span className="font-semibold text-slate-800">{viewingExpense.paymentMethod || 'UPI / GPay'}</span>
+              </div>
+              <div className="p-3 bg-white rounded-xl border border-slate-100">
+                <span className="text-slate-400 block text-[10px] uppercase font-bold">Date</span>
+                <span className="font-semibold text-slate-800">{formatDate(viewingExpense.date)}</span>
+              </div>
+              <div className="p-3 bg-white rounded-xl border border-slate-100">
+                <span className="text-slate-400 block text-[10px] uppercase font-bold">Payee / Vendor</span>
+                <span className="font-semibold text-slate-800">{viewingExpense.payee || viewingExpense.vendorName || '—'}</span>
+              </div>
+            </div>
+
+            <div className="p-3 bg-white rounded-xl border border-slate-100 text-xs">
+              <span className="text-slate-400 block text-[10px] uppercase font-bold">Project Site</span>
+              <span className="font-semibold text-slate-800 block">
+                {viewingExpense.projectId?.title || 'General Contractor Overhead'}
+              </span>
+              {viewingExpense.projectId?.siteAddress?.area && (
+                <span className="text-[11px] text-slate-500">
+                  {viewingExpense.projectId.siteAddress.area}, Trichy
+                </span>
+              )}
+            </div>
+
+            {viewingExpense.description && (
+              <div className="p-3 bg-white rounded-xl border border-slate-100 text-xs">
+                <span className="text-slate-400 block text-[10px] uppercase font-bold">Description</span>
+                <span className="text-slate-700">{viewingExpense.description}</span>
+              </div>
+            )}
+
+            {viewingExpense.notes && (
+              <div className="p-3 bg-white rounded-xl border border-slate-100 text-xs">
+                <span className="text-slate-400 block text-[10px] uppercase font-bold">Audit Notes</span>
+                <span className="text-slate-700">{viewingExpense.notes}</span>
+              </div>
+            )}
+
+            <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setViewingExpense(null)}
+              >
+                Close
+              </Button>
+            </div>
+          </div>
+        </Modal>
+      )}
     </div>
   );
 };

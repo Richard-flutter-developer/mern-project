@@ -17,7 +17,7 @@ export const ConfirmationDialog = ({
   const icons = {
     danger: { icon: AlertTriangle, bg: 'bg-rose-50 text-rose-600 border-rose-200' },
     warning: { icon: AlertCircle, bg: 'bg-amber-50 text-amber-600 border-amber-200' },
-    info: { icon: Info, bg: 'bg-sky-50 text-sky-600 border-sky-200' },
+    info: { icon: Info, bg: 'bg-blue-50 text-blue-600 border-blue-200' },
   };
 
   const { icon: Icon, bg } = icons[type] || icons.danger;

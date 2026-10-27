@@ -45,6 +45,23 @@ const stockMovementSchema = new mongoose.Schema({
     type: String,
     trim: true,
   },
+  billNumber: {
+    type: String,
+    trim: true,
+  },
+  paymentMethod: {
+    type: String,
+    enum: ['UPI / GPay', 'Cash', 'Bank Transfer (NEFT/IMPS)', 'Cheque', 'Credit / Supplier Account'],
+    default: 'UPI / GPay',
+  },
+  expenseId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Expense',
+  },
+  customItemName: {
+    type: String,
+    trim: true,
+  },
   recordedBy: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'User',
