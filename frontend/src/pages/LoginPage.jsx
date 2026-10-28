@@ -25,10 +25,8 @@ export const LoginPage = () => {
     } catch (err) {
       if (err.status === 401) {
         setError('Invalid email or password. Default owner password is Password@123');
-      } else if (err.status === 500 || err.message?.includes('500') || err.message?.includes('restarting')) {
-        setError('Server was briefly reconnecting during dev reload. It is fully online now — please click Sign In again.');
       } else {
-        setError(err.message || 'Invalid credentials entered.');
+        setError(err.message || 'Login failed. Please verify credentials.');
       }
     } finally {
       setIsLoading(false);

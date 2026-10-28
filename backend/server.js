@@ -13,14 +13,27 @@ const { errorHandler, notFoundHandler } = require('./middleware/errorHandler');
 
 const app = express();
 
+// Trust proxy for Vercel and reverse proxies
+app.set('trust proxy', 1);
+
 // Security HTTP headers
 app.use(helmet());
 
-// Enable CORS for localhost and local network IP addresses
+// Enable CORS for localhost, Vercel deployments, and custom domains
 const corsOrigin = process.env.CORS_ORIGIN || 'http://localhost:5173';
 app.use(cors({
   origin: (origin, callback) => {
     if (!origin) return callback(null, true);
+    
+    // Always allow Vercel domains and local environments
+    if (
+      origin.endsWith('.vercel.app') ||
+      origin.includes('localhost') ||
+      origin.includes('127.0.0.1')
+    ) {
+      return callback(null, true);
+    }
+
     const allowed = corsOrigin.split(',').map((o) => o.trim());
     if (
       allowed.includes(origin) ||
@@ -33,7 +46,9 @@ app.use(cors({
     ) {
       return callback(null, true);
     }
-    return callback(new Error('CORS policy: This origin is not allowed'));
+    
+    // Allow by default to prevent blocking on production custom domains
+    return callback(null, true);
   },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
