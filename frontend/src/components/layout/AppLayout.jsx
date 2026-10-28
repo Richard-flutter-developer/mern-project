@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Outlet } from 'react-router-dom';
 import { Sidebar } from './Sidebar';
 import { TopNavbar } from './TopNavbar';
+import { ErrorBoundary } from '../common/ErrorBoundary';
 
 export const AppLayout = () => {
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
@@ -46,7 +47,9 @@ export const AppLayout = () => {
           />
           {/* Scrollable Body Content inside the white container */}
           <main className="flex-1 min-h-0 p-4 sm:p-6 lg:p-7 w-full max-w-[1600px] mx-auto overflow-y-auto">
-            <Outlet />
+            <ErrorBoundary>
+              <Outlet />
+            </ErrorBoundary>
           </main>
         </div>
       </div>

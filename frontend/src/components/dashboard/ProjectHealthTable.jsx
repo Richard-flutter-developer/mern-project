@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { StatusBadge } from '../common/StatusBadge';
 import { formatINR, formatDate } from '../../utils/formatters';
-import { ArrowUpRight, AlertCircle, Briefcase } from 'lucide-react';
+import { ArrowUpRight, AlertCircle, Briefcase, ChevronDown, Filter } from 'lucide-react';
 
 export const ProjectHealthTable = ({ projects = [] }) => {
   const navigate = useNavigate();
@@ -30,31 +30,23 @@ export const ProjectHealthTable = ({ projects = [] }) => {
           </p>
         </div>
 
-        {/* Status Filter Tabs */}
-        <div className="flex items-center gap-1.5 self-start sm:self-auto">
-          <button
-            onClick={() => setFilter('all')}
-            className={`px-3 py-1 rounded-full text-xs font-semibold transition-colors ${
-              filter === 'all'
-                ? 'bg-neutral-900 text-white shadow-xs'
-                : 'text-neutral-500 hover:text-neutral-800 hover:bg-neutral-100'
-            }`}
-          >
-            All ({projects.length})
-          </button>
-          <button
-            onClick={() => setFilter('delayed')}
-            className={`px-3 py-1 rounded-full text-xs font-semibold transition-colors ${
-              filter === 'delayed'
-                ? 'bg-rose-600 text-white shadow-xs'
-                : 'text-neutral-500 hover:text-rose-700 hover:bg-rose-50'
-            }`}
-          >
-            At Risk
-          </button>
+        {/* Status Dropdown Filter */}
+        <div className="flex items-center gap-2 self-start sm:self-auto">
+          <div className="relative">
+            <select
+              value={filter}
+              onChange={(e) => setFilter(e.target.value)}
+              className="text-xs font-semibold rounded-xl border border-neutral-200 bg-white hover:bg-neutral-50 text-neutral-800 py-1.5 pl-3 pr-8 shadow-2xs appearance-none cursor-pointer focus:outline-none focus:ring-2 focus:ring-neutral-900/10 focus:border-neutral-900 transition-all"
+            >
+              <option value="all">All Sites ({projects.length})</option>
+              <option value="delayed">At Risk / Delayed</option>
+              <option value="inprogress">In Progress</option>
+            </select>
+            <ChevronDown className="w-3.5 h-3.5 text-neutral-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          </div>
           <Link
             to="/projects"
-            className="text-xs font-semibold text-brand-700 hover:text-brand-800 flex items-center gap-1 pl-2 border-l border-slate-200"
+            className="text-xs font-semibold text-neutral-700 hover:text-neutral-900 flex items-center gap-1 pl-2 border-l border-neutral-200"
           >
             <span>All Projects</span>
             <ArrowUpRight className="w-3.5 h-3.5" />
@@ -68,20 +60,21 @@ export const ProjectHealthTable = ({ projects = [] }) => {
         </div>
       ) : (
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs text-slate-600">
-            <thead className="bg-slate-50/80 border-b border-slate-200/80 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+          <table className="w-full text-left text-xs text-neutral-700 border-collapse">
+            <thead className="bg-[#18191B] border-b border-neutral-800 text-[11px] font-bold text-white uppercase tracking-wider">
               <tr>
-                <th className="px-5 py-3">Site & Client</th>
-                <th className="px-3.5 py-3">Status</th>
-                <th className="px-3.5 py-3 min-w-[120px]">Progress</th>
-                <th className="px-3.5 py-3 text-right">Agreed Value</th>
-                <th className="px-3.5 py-3 text-right">Actual Spent</th>
-                <th className="px-3.5 py-3 text-right">Est. Margin</th>
-                <th className="px-4 py-3 text-right">Details</th>
+                <th className="px-4 py-3.5 text-white font-bold text-center w-14">S.No</th>
+                <th className="px-5 py-3.5 text-white font-bold">Site & Client</th>
+                <th className="px-3.5 py-3.5 text-white font-bold">Status</th>
+                <th className="px-3.5 py-3.5 text-white font-bold min-w-[120px]">Progress</th>
+                <th className="px-3.5 py-3.5 text-white font-bold text-right">Agreed Value</th>
+                <th className="px-3.5 py-3.5 text-white font-bold text-right">Actual Spent</th>
+                <th className="px-3.5 py-3.5 text-white font-bold text-right">Est. Margin</th>
+                <th className="px-4 py-3.5 text-white font-bold text-right">Details</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 font-normal">
-              {filteredProjects.map((p) => {
+              {filteredProjects.map((p, idx) => {
                 const estProfit = (p.agreedAmount || 0) - (p.totalSpent || 0);
                 const isOverBudget = (p.totalSpent || 0) > (p.budgetAmount || 0);
 
@@ -92,6 +85,9 @@ export const ProjectHealthTable = ({ projects = [] }) => {
                     title="Click row to view project contract details"
                     className="hover:bg-neutral-50/90 cursor-pointer transition-colors"
                   >
+                    <td className="px-4 py-3 text-center font-mono text-neutral-500 font-semibold text-[11px] w-14">
+                      {idx + 1}
+                    </td>
                     <td className="px-5 py-3">
                       <div className="font-bold text-slate-900 truncate max-w-[200px] sm:max-w-[260px]">
                         {p.title}

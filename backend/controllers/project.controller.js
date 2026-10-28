@@ -1,3 +1,4 @@
+const mongoose = require('mongoose');
 const Project = require('../models/Project');
 const DailyWorkReport = require('../models/DailyWorkReport');
 const Expense = require('../models/Expense');
@@ -807,6 +808,132 @@ const deleteProjectCustomerPayment = async (req, res, next) => {
   }
 };
 
+// Public endpoint for Client Transparency Portal
+const getProjectByPortalToken = async (req, res, next) => {
+  try {
+    const { token } = req.params;
+    const crypto = require('crypto');
+
+    // Query either by clientPortalToken, or fallback by _id if token is valid ObjectId
+    const isObjectId = mongoose.Types.ObjectId.isValid(token);
+    let project = await Project.findOne(
+      isObjectId
+        ? { $or: [{ clientPortalToken: token }, { _id: token }] }
+        : { clientPortalToken: token }
+    )
+      .populate('customerId', 'name phone siteAddress email')
+      .populate('supervisorId', 'name phone')
+      .populate('quotationId', 'quotationNumber subtotal grandTotal lineItems');
+
+    if (!project) {
+      return errorResponse(res, 'Client portal link is invalid or expired', null, 404);
+    }
+
+    if (!project.clientPortalToken) {
+      project.clientPortalToken = crypto.randomBytes(8).toString('hex');
+      await project.save({ validateBeforeSave: false });
+    }
+
+    // Pull approved/submitted daily work reports with photos
+    const dailyReports = await DailyWorkReport.find({
+      projectId: project._id,
+      status: { $in: ['Approved', 'Submitted'] },
+    })
+      .sort({ workDate: -1 })
+      .limit(15)
+      .select('workDate workCompletedSummary sqFtPainted photos issuesOrDelays supervisorId')
+      .populate('supervisorId', 'name');
+
+    // Pull customer invoices
+    const invoices = await Invoice.find({ projectId: project._id })
+      .sort({ issueDate: 1 })
+      .select('invoiceNumber title amount balanceDue status dueDate paymentMilestone paymentTerms');
+
+    // Pull verified payments
+    const payments = await Payment.find({
+      projectId: project._id,
+      verificationStatus: 'Verified',
+    })
+      .sort({ date: -1 })
+      .select('paymentNumber amount paymentMethod date referenceNumber notes');
+
+    const totalPaid = payments.reduce((sum, p) => sum + (p.amount || 0), 0);
+    const totalInvoiced = invoices.reduce((sum, inv) => sum + (inv.amount || 0), 0);
+    const balanceDue = invoices.reduce((sum, inv) => sum + (inv.balanceDue || 0), 0);
+
+    return successResponse(res, {
+      project: {
+        id: project._id,
+        projectNumber: project.projectNumber,
+        title: project.title,
+        status: project.status,
+        propertyType: project.propertyType,
+        siteAddress: project.siteAddress,
+        startDate: project.startDate,
+        expectedCompletionDate: project.expectedCompletionDate,
+        actualCompletionDate: project.actualCompletionDate,
+        agreedAmount: project.agreedAmount,
+        progressPercentage: project.progressPercentage,
+        milestones: project.milestones,
+        shadeSelection: project.shadeSelection || [],
+        clientPortalToken: project.clientPortalToken,
+        customer: {
+          name: project.customerId?.name,
+          phone: project.customerId?.phone,
+        },
+        supervisor: {
+          name: project.supervisorId?.name || 'Trichy Royal Ops',
+          phone: project.supervisorId?.phone,
+        },
+      },
+      dailyReports,
+      invoices,
+      payments,
+      financialSummary: {
+        totalAgreed: project.agreedAmount,
+        totalInvoiced,
+        totalPaid,
+        balanceDue,
+      },
+      upiDetails: {
+        vpa: 'trichypainting@okhdfcbank',
+        payeeName: 'Trichy Royal Painting Contractors',
+      },
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
+// Update project shade selection
+const updateProjectShades = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const { shadeSelection } = req.body;
+
+    const project = await Project.findById(id);
+    if (!project) {
+      return errorResponse(res, 'Project not found', null, 404);
+    }
+
+    project.shadeSelection = shadeSelection;
+    await project.save();
+
+    await logAudit({
+      action: 'UPDATE_PROJECT_SHADES',
+      entityType: 'Project',
+      entityId: project._id,
+      details: { shadesCount: shadeSelection?.length },
+      user: req.user,
+      req,
+    });
+
+    return successResponse(res, project.shadeSelection, 'Project shades updated successfully');
+  } catch (err) {
+    next(err);
+  }
+};
+
 module.exports = {
   getProjects,
   getProjectById,
@@ -819,5 +946,7 @@ module.exports = {
   deleteProjectWorkerAttendance,
   recordProjectCustomerPayment,
   deleteProjectCustomerPayment,
+  getProjectByPortalToken,
+  updateProjectShades,
 };
 

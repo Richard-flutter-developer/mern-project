@@ -46,7 +46,7 @@ const invoiceSchema = new mongoose.Schema({
   },
   taxRatePercent: {
     type: Number,
-    default: 18,
+    default: 0,
     min: 0,
   },
   taxAmount: {

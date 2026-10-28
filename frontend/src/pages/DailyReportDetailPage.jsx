@@ -14,6 +14,7 @@ import {
   MapPin,
   Edit2,
   Trash2,
+  Share2,
 } from 'lucide-react';
 import { dailyReportsApi } from '../services/api';
 import { useNotification } from '../context/NotificationContext';
@@ -122,6 +123,34 @@ export const DailyReportDetailPage = () => {
     }
   };
 
+  const handleShareWhatsApp = () => {
+    const project = report?.projectId || {};
+    const customer = project?.customerId || {};
+    let clean = (customer?.phone || '').replace(/[^\d]/g, '');
+    if (clean.length === 10) clean = '91' + clean;
+
+    const text = `🎨 *Trichy Royal Painting Contractors*
+*Daily Site Progress Update* • ${formatDate(report?.reportDate || report?.workDate)}
+
+Vanakkam ${customer?.name || 'Homeowner'},
+Here is today's painting work update for: *${project?.title || 'Painting Contract'}*.
+
+📋 *Work Completed Today:*
+${report?.workCompletedSummary || report?.workDescription || 'All planned operations completed for the shift.'}
+
+⏱️ *Shift Hours:* ${report?.hoursWorked || 8} hours
+👷 *Lead Supervisor:* ${report?.supervisorId?.name || 'Site Foreman'}
+🌤️ *Site Status:* ${report?.siteConditions || 'Normal progress / good ventilation'}
+${report?.safetyNotes ? `🛡️ *Safety & Prep:* ${report.safetyNotes}\n` : ''}
+───────────────
+Track your live project pass anytime:
+${window.location.origin}/portal/${project?.clientPortalToken || ''}
+
+Trichy Royal Painting Contractors | +91 98424 56789`;
+
+    window.open(`https://wa.me/${clean}?text=${encodeURIComponent(text)}`, '_blank');
+  };
+
   if (isLoading) {
     return (
       <LoadingSpinner
@@ -171,6 +200,16 @@ export const DailyReportDetailPage = () => {
               onClick={() => window.print()}
             >
               Print
+            </Button>
+
+            <Button
+              variant="outline"
+              size="sm"
+              className="text-emerald-700 border-emerald-300 hover:bg-emerald-50"
+              icon={Share2}
+              onClick={handleShareWhatsApp}
+            >
+              WhatsApp Update
             </Button>
 
             {hasRole('owner', 'supervisor') && (

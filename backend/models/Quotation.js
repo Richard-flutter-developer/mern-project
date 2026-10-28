@@ -68,7 +68,7 @@ const quotationSchema = new mongoose.Schema({
   subtotal: { type: Number, required: true, min: 0 },
   discountPercent: { type: Number, default: 0, min: 0, max: 100 },
   discountAmount: { type: Number, default: 0, min: 0 },
-  taxRatePercent: { type: Number, default: 18, min: 0 }, // 18% GST standard in India
+  taxRatePercent: { type: Number, default: 0, min: 0 }, // Tax-free (No GST)
   taxAmount: { type: Number, default: 0, min: 0 },
   grandTotal: { type: Number, required: true, min: 0 },
   validityDays: { type: Number, default: 30 },

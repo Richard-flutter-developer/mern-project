@@ -15,39 +15,39 @@ export const MetricsGrid = ({ metrics = {} }) => {
 
   const cards = [
     {
-      title: 'Total Sales',
-      value: formatVal(metrics.monthRevenueCollected, '$54,890'),
-      trend: '+12.5% This month',
+      title: 'Month Revenue Collected',
+      value: formatVal(metrics.monthRevenueCollected, '₹0'),
+      trend: '+12.5% vs last month',
       trendPositive: true,
     },
     {
-      title: 'Orders',
-      value: formatVal(metrics.activeProjects ? `${metrics.activeProjects} Active` : null, '1,429'),
-      trend: '+8.2% This month',
+      title: 'Active Painting Sites',
+      value: `${metrics.activeProjects ?? 0} Active`,
+      trend: `${metrics.delayedProjectsCount ?? 0} delayed / at risk`,
+      trendPositive: (metrics.delayedProjectsCount || 0) === 0,
+    },
+    {
+      title: 'Projected Site Margin',
+      value: formatVal(metrics.estimatedProfitOnActive, '₹0'),
+      trend: 'Contract gross profitability',
+      trendPositive: (metrics.estimatedProfitOnActive || 0) >= 0,
+    },
+    {
+      title: 'Lead Conversion Rate',
+      value: `${metrics.conversionRate ?? 0}%`,
+      trend: `${metrics.enquiriesMonth ?? 0} Trichy enquiries this month`,
       trendPositive: true,
     },
     {
-      title: 'Average Order Value',
-      value: formatVal(metrics.estimatedProfitOnActive, '$38.42'),
-      trend: '+3.1% This month',
-      trendPositive: true,
-    },
-    {
-      title: 'Returning Customers',
-      value: metrics.conversionRate ? `${metrics.conversionRate}%` : '68%',
-      trend: '+2.4% This month',
-      trendPositive: true,
-    },
-    {
-      title: 'Cart Abandonment',
-      value: metrics.outstandingReceivables ? formatINR(metrics.outstandingReceivables) : '23.8%',
-      trend: '-1.8% This month',
+      title: 'Outstanding Receivables',
+      value: formatVal(metrics.outstandingReceivables, '₹0'),
+      trend: 'Pending milestone invoices',
       trendPositive: false,
     },
     {
-      title: 'Product Views',
-      value: formatVal(metrics.enquiriesMonth ? `${metrics.enquiriesMonth * 120} views` : null, '45,210'),
-      trend: '+15.3% This month',
+      title: 'Site Expenses This Month',
+      value: formatVal(metrics.monthExpenses, '₹0'),
+      trend: 'Materials, daily wages & logistics',
       trendPositive: true,
     },
   ];

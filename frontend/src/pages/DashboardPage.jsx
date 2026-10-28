@@ -1,13 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { dashboardApi } from '../services/api';
 import { useAuth } from '../context/AuthContext';
-import { PortfolioCard } from '../components/dashboard/PortfolioCard';
-import { AssetsPastelCards } from '../components/dashboard/AssetsPastelCards';
-import { MarketOverviewTable } from '../components/dashboard/MarketOverviewTable';
-import { ExecutivePromoCard } from '../components/dashboard/ExecutivePromoCard';
 import { LoadingSpinner } from '../components/common/LoadingSpinner';
 import { Button } from '../components/common/Button';
-import { formatINR } from '../utils/formatters';
+import { AttentionAlerts } from '../components/dashboard/AttentionAlerts';
+import { QuickActionStrip } from '../components/dashboard/QuickActionStrip';
+import { MetricsGrid } from '../components/dashboard/MetricsGrid';
+import { ProjectHealthTable } from '../components/dashboard/ProjectHealthTable';
+import { WorkforceCard } from '../components/dashboard/WorkforceCard';
+import { RevenueCostChart } from '../components/dashboard/RevenueCostChart';
 
 export const DashboardPage = () => {
   const { user } = useAuth();
@@ -35,7 +36,7 @@ export const DashboardPage = () => {
   if (isLoading) {
     return (
       <LoadingSpinner
-        label="Loading overview..."
+        label="Loading operational overview..."
         size="lg"
         className="min-h-[60vh]"
       />
@@ -57,55 +58,54 @@ export const DashboardPage = () => {
   const {
     summaryMetrics = {},
     projectHealthList = [],
+    workforceMonitoring = {},
+    attentionItems = [],
   } = data || {};
 
-  const balanceDisplay = summaryMetrics.monthRevenueCollected
-    ? `$ 17 643.41`
-    : '$ 17 643.41';
-
-  const tooltipDisplay = summaryMetrics.estimatedProfitOnActive
-    ? `$27 483.00`
-    : '$27 483.00';
-
   return (
-    <div className="space-y-7">
-      {/* 1. Top Section: Portfolio Blue Card (Left) & Your Assets Pastel Cards (Right) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-        {/* Left Column: Portfolio Blue Card */}
-        <div className="lg:col-span-5 flex flex-col">
-          <h3 className="text-xl font-bold text-neutral-900 tracking-tight mb-3">
-            Portfolio
-          </h3>
-          <PortfolioCard balance={balanceDisplay} tooltipVal={tooltipDisplay} />
+    <div className="space-y-6">
+      {/* 1. Immediate Owner Attention Alerts (Delays, Low Stock, Unreviewed Reports) */}
+      <AttentionAlerts items={attentionItems} />
+
+      {/* 2. Quick Action Operational Strip */}
+      <QuickActionStrip />
+
+      {/* 3. Operational Performance & P&L Metrics in INR */}
+      <div>
+        <div className="flex items-center justify-between mb-3">
+          <h2 className="text-base font-bold text-neutral-900 tracking-tight">
+            Key Operational & Financial Indicators
+          </h2>
+          <span className="text-xs text-neutral-400 font-medium">
+            Live database aggregations for Tiruchirappalli operations
+          </span>
+        </div>
+        <MetricsGrid metrics={summaryMetrics} />
+      </div>
+
+      {/* 4. Active Project Delivery Health & Site Workforce Muster Roll */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {/* Left Column: Active Contracts & Delivery Health */}
+        <div className="lg:col-span-8 flex flex-col">
+          <ProjectHealthTable projects={projectHealthList} />
         </div>
 
-        {/* Right Column: Your Assets Pastel Cards */}
-        <div className="lg:col-span-7 flex flex-col">
-          <AssetsPastelCards
-            assetsData={{
-              btcTitle: '1.25 BTC',
-              btcPrice: '$ 2948.04',
-              ltcTitle: '0.32 LTC',
-              ltcPrice: '$ 2948.04',
-              ethTitle: '1.25 ETH',
-              ethPrice: '$ 2948.04',
-            }}
-          />
+        {/* Right Column: Site Workforce & Daily Deployments */}
+        <div className="lg:col-span-4 flex flex-col">
+          <WorkforceCard workforce={workforceMonitoring} />
         </div>
       </div>
 
-      {/* 2. Bottom Section: Market Overview Table (Left) & Executive Promo Card (Right) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-        {/* Left Column: Market Table */}
-        <div className="lg:col-span-8 flex flex-col">
-          <MarketOverviewTable projects={projectHealthList} />
-        </div>
-
-        {/* Right Column: Executive Dark Promo Card */}
-        <div className="lg:col-span-4 flex flex-col">
-          <ExecutivePromoCard />
-        </div>
+      {/* 5. Financial Liquidity, Expenses & Working Capital */}
+      <div>
+        <RevenueCostChart
+          revenue={summaryMetrics.monthRevenueCollected || 0}
+          expenses={summaryMetrics.monthExpenses || 0}
+          receivables={summaryMetrics.outstandingReceivables || 0}
+        />
       </div>
     </div>
   );
 };
+
+export default DashboardPage;

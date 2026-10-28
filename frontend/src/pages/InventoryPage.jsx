@@ -24,6 +24,8 @@ import { Modal } from '../components/common/Modal';
 import { DataTable } from '../components/common/DataTable';
 import { PageHeader } from '../components/common/PageHeader';
 import { FilterBar } from '../components/common/FilterBar';
+import { Tabs } from '../components/common/Tabs';
+import { PurchaseOrdersSection } from '../components/inventory/PurchaseOrdersSection';
 import { formatINR } from '../utils/formatters';
 
 const CATEGORIES = [
@@ -58,6 +60,7 @@ export const InventoryPage = () => {
   const [projects, setProjects] = useState([]);
   const [pagination, setPagination] = useState({ page: 1, limit: 30, total: 0 });
   const [isLoading, setIsLoading] = useState(true);
+  const [activeTab, setActiveTab] = useState('materials'); // 'materials' | 'purchase_orders'
 
   // Filters
   const [search, setSearch] = useState('');
@@ -405,50 +408,66 @@ export const InventoryPage = () => {
         }
       />
 
-      <FilterBar
-        search={search}
-        onSearchChange={(val) => {
-          setSearch(val);
-          if (val === '') fetchMaterials(1);
-        }}
-        searchPlaceholder="Search product name or brand..."
-        statusFilter={categoryFilter}
-        onStatusChange={(val) => setCategoryFilter(val === 'all' ? '' : val)}
-        statusOptions={[
-          { label: 'All Categories', value: 'all' },
-          { label: 'Interior Emulsions', value: 'Interior Paint' },
-          { label: 'Exterior Coatings', value: 'Exterior Paint' },
-          { label: 'Primers & Undercoats', value: 'Primer' },
-          { label: 'Wall Putty', value: 'Wall Putty' },
+      {/* Tabs */}
+      <Tabs
+        activeTab={activeTab}
+        onChange={setActiveTab}
+        tabs={[
+          { id: 'materials', label: 'Central Godown Materials', icon: Package },
+          { id: 'purchase_orders', label: 'Supplier Purchase Orders & Deliveries', icon: Building2 },
         ]}
-        onReset={() => {
-          setSearch('');
-          setCategoryFilter('');
-          setLowStockOnly(false);
-          fetchMaterials(1);
-        }}
-      >
-        <label className="flex items-center gap-1.5 text-xs text-slate-600 cursor-pointer ml-1 select-none">
-          <input
-            type="checkbox"
-            checked={lowStockOnly}
-            onChange={(e) => setLowStockOnly(e.target.checked)}
-            className="rounded text-neutral-900 focus:ring-neutral-900/20"
-          />
-          <span className="font-semibold text-rose-600">Low Stock Reorders Only</span>
-        </label>
-      </FilterBar>
-
-      <DataTable
-        columns={columns}
-        data={materials}
-        isLoading={isLoading}
-        emptyMessage="No material inventory found"
-        emptySubtext="Add paint barrels or tools to Central Godown using the button above."
-        pagination={pagination}
-        onPageChange={(page) => fetchMaterials(page)}
-        onRowClick={(m) => setViewingMaterial(m)}
       />
+
+      {activeTab === 'purchase_orders' ? (
+        <PurchaseOrdersSection onStockUpdated={() => fetchMaterials(pagination.page)} />
+      ) : (
+        <>
+          <FilterBar
+            search={search}
+            onSearchChange={(val) => {
+              setSearch(val);
+              if (val === '') fetchMaterials(1);
+            }}
+            searchPlaceholder="Search product name or brand..."
+            statusFilter={categoryFilter}
+            onStatusChange={(val) => setCategoryFilter(val === 'all' ? '' : val)}
+            statusOptions={[
+              { label: 'All Categories', value: 'all' },
+              { label: 'Interior Emulsions', value: 'Interior Paint' },
+              { label: 'Exterior Coatings', value: 'Exterior Paint' },
+              { label: 'Primers & Undercoats', value: 'Primer' },
+              { label: 'Wall Putty', value: 'Wall Putty' },
+            ]}
+            onReset={() => {
+              setSearch('');
+              setCategoryFilter('');
+              setLowStockOnly(false);
+              fetchMaterials(1);
+            }}
+          >
+            <label className="flex items-center gap-1.5 text-xs text-slate-600 cursor-pointer ml-1 select-none">
+              <input
+                type="checkbox"
+                checked={lowStockOnly}
+                onChange={(e) => setLowStockOnly(e.target.checked)}
+                className="rounded text-neutral-900 focus:ring-neutral-900/20"
+              />
+              <span className="font-semibold text-rose-600">Low Stock Reorders Only</span>
+            </label>
+          </FilterBar>
+
+          <DataTable
+            columns={columns}
+            data={materials}
+            isLoading={isLoading}
+            emptyMessage="No material inventory found"
+            emptySubtext="Add paint barrels or tools to Central Godown using the button above."
+            pagination={pagination}
+            onPageChange={(page) => fetchMaterials(page)}
+            onRowClick={(m) => setViewingMaterial(m)}
+          />
+        </>
+      )}
 
       {/* Modal 1: Register Material Item */}
       <Modal

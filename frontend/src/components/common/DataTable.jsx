@@ -14,25 +14,51 @@ export const DataTable = ({
   stickyHeader = false,
   onRowClick,
   className = '',
+  headerClassName = '',
+  showSerialNo = true,
 }) => {
   const isCompact = density === 'compact';
 
+  const hasSerialCol = columns.some(
+    (c) =>
+      c.header === 'S.No' ||
+      c.header === 'S.No.' ||
+      c.header === '#' ||
+      c.accessor === 'serialNo' ||
+      c.id === 'serialNo'
+  );
+
+  const effectiveColumns = React.useMemo(() => {
+    if (!showSerialNo || hasSerialCol) return columns;
+    const page = Number(pagination?.page) || 1;
+    const limit = Number(pagination?.limit) || Number(pagination?.pageSize) || (data.length > 0 ? data.length : 20);
+    const serialCol = {
+      header: 'S.No',
+      width: '64px',
+      align: 'center',
+      className: 'w-16 text-center',
+      cellClassName: 'font-mono text-neutral-500 font-semibold text-[11px] text-center w-16',
+      render: (_row, idx) => ((page - 1) * limit) + idx + 1,
+    };
+    return [serialCol, ...columns];
+  }, [columns, showSerialNo, hasSerialCol, pagination?.page, pagination?.limit, pagination?.pageSize, data.length]);
+
   return (
     <div
-      className={`w-full bg-white rounded-2xl border border-neutral-100/90 shadow-card-clean overflow-hidden flex flex-col ${className}`}
+      className={`w-full bg-white rounded-2xl border border-neutral-200/90 shadow-card-clean overflow-hidden flex flex-col ${className}`}
     >
       <div className="overflow-x-auto w-full">
-        <table className="w-full text-left text-xs text-neutral-700 border-collapse">
+        <table className="w-full text-left text-xs text-neutral-800 border-collapse">
           <thead
-            className={`bg-neutral-50/60 border-b border-neutral-100 text-[11px] font-bold text-neutral-400 uppercase tracking-wider ${
-              stickyHeader ? 'sticky top-0 z-10 backdrop-blur-sm' : ''
-            }`}
+            className={`bg-[#18191B] text-white border-b border-neutral-800 text-[11px] font-bold uppercase tracking-wider ${
+              stickyHeader ? 'sticky top-0 z-10' : ''
+            } ${headerClassName}`}
           >
             <tr>
-              {columns.map((col, idx) => (
+              {effectiveColumns.map((col, idx) => (
                 <th
                   key={idx}
-                  className={`${isCompact ? 'px-4 py-2.5' : 'px-5 py-3.5'} ${
+                  className={`${isCompact ? 'px-4 py-3' : 'px-5 py-3.5'} text-white font-bold tracking-wider ${
                     col.align === 'right'
                       ? 'text-right'
                       : col.align === 'center'
@@ -41,7 +67,9 @@ export const DataTable = ({
                   } ${col.className || ''}`}
                   style={col.width ? { width: col.width } : {}}
                 >
-                  {col.header}
+                  <span className="text-white font-bold tracking-wider inline-block">
+                    {col.header}
+                  </span>
                 </th>
               ))}
             </tr>
@@ -49,7 +77,7 @@ export const DataTable = ({
           <tbody className="divide-y divide-slate-100 font-normal">
             {isLoading ? (
               <tr>
-                <td colSpan={columns.length} className="px-6 py-12 text-center text-slate-400">
+                <td colSpan={effectiveColumns.length} className="px-6 py-12 text-center text-slate-400">
                   <div className="flex flex-col items-center justify-center gap-2.5">
                     <Loader2 className="w-6 h-6 animate-spin text-brand-600" />
                     <span className="text-xs font-medium text-slate-500">
@@ -60,7 +88,7 @@ export const DataTable = ({
               </tr>
             ) : data.length === 0 ? (
               <tr>
-                <td colSpan={columns.length} className="px-6 py-12 text-center text-slate-500">
+                <td colSpan={effectiveColumns.length} className="px-6 py-12 text-center text-slate-500">
                   <div className="flex flex-col items-center justify-center max-w-sm mx-auto text-center">
                     <p className="text-xs font-semibold text-slate-700">{emptyMessage}</p>
                     {emptySubtext && (
@@ -85,7 +113,7 @@ export const DataTable = ({
                     onRowClick ? 'cursor-pointer hover:bg-neutral-50/90 group/row' : 'hover:bg-slate-50/50'
                   }`}
                 >
-                  {columns.map((col, colIdx) => (
+                  {effectiveColumns.map((col, colIdx) => (
                     <td
                       key={colIdx}
                       className={`${isCompact ? 'px-4 py-2.5' : 'px-5 py-3'} whitespace-nowrap ${

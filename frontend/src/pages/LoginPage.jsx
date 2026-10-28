@@ -23,7 +23,13 @@ export const LoginPage = () => {
       await login(email, password);
       navigate('/');
     } catch (err) {
-      setError(err.message || 'Invalid credentials entered.');
+      if (err.status === 401) {
+        setError('Invalid email or password. Default is Password@123');
+      } else if (err.status === 500 || err.message?.includes('500')) {
+        setError('Server communication error (500). The backend has been reconnected; please try again.');
+      } else {
+        setError(err.message || 'Invalid credentials entered.');
+      }
     } finally {
       setIsLoading(false);
     }

@@ -16,10 +16,25 @@ const app = express();
 // Security HTTP headers
 app.use(helmet());
 
-// Enable CORS
+// Enable CORS for localhost and local network IP addresses
 const corsOrigin = process.env.CORS_ORIGIN || 'http://localhost:5173';
 app.use(cors({
-  origin: corsOrigin.split(','),
+  origin: (origin, callback) => {
+    if (!origin) return callback(null, true);
+    const allowed = corsOrigin.split(',').map((o) => o.trim());
+    if (
+      allowed.includes(origin) ||
+      (process.env.NODE_ENV !== 'production' &&
+        (origin.startsWith('http://localhost:') ||
+          origin.startsWith('http://127.0.0.1:') ||
+          origin.startsWith('http://192.168.') ||
+          origin.startsWith('http://10.') ||
+          origin.startsWith('http://172.')))
+    ) {
+      return callback(null, true);
+    }
+    return callback(new Error('CORS policy: This origin is not allowed'));
+  },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization'],
@@ -46,6 +61,17 @@ const apiLimiter = rateLimit({
   },
 });
 app.use('/api/', apiLimiter);
+
+// Root endpoint
+app.get('/', (req, res) => {
+  res.status(200).json({
+    success: true,
+    message: 'Painting Business Management API is running',
+    version: '1.0.0',
+    healthCheck: '/api/health',
+    frontendUrl: 'http://localhost:5173',
+  });
+});
 
 // Health check endpoint
 app.get('/api/health', (req, res) => {
@@ -105,7 +131,7 @@ let server = null;
 
 if (process.env.NODE_ENV !== 'test') {
   connectDB().then(() => {
-    server = app.listen(PORT, () => {
+    server = app.listen(PORT, '0.0.0.0', () => {
       console.log(`[Server] Painting Business API listening on port ${PORT} in ${process.env.NODE_ENV || 'development'} mode`);
     });
   }).catch((err) => {

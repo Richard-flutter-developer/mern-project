@@ -12,9 +12,23 @@ const {
   updateSupplier,
   deleteSupplier,
 } = require('../controllers/inventory.controller');
+const {
+  getPurchaseOrders,
+  getPurchaseOrderById,
+  createPurchaseOrder,
+  receivePurchaseOrder,
+  autoGenerateFromLowStock,
+} = require('../controllers/purchaseOrder.controller');
 const { protect, authorize } = require('../middleware/auth');
 
 router.use(protect);
+
+// Purchase Orders Engine
+router.get('/purchase-orders', getPurchaseOrders);
+router.get('/purchase-orders/auto-generate', autoGenerateFromLowStock);
+router.get('/purchase-orders/:id', getPurchaseOrderById);
+router.post('/purchase-orders', authorize('owner', 'accountant', 'supervisor'), createPurchaseOrder);
+router.post('/purchase-orders/:id/receive', authorize('owner', 'accountant', 'supervisor'), receivePurchaseOrder);
 
 router.get('/', getMaterials);
 router.get('/suppliers', getSuppliers);

@@ -42,7 +42,7 @@ export const SettingsPage = () => {
     state: 'Tamil Nadu',
     pincode: '620018',
     gstNumber: '',
-    defaultTaxRate: 18,
+    defaultTaxRate: 0,
     bankName: '',
     accountHolder: '',
     accountNumber: '',
@@ -69,7 +69,7 @@ export const SettingsPage = () => {
         state: s.address?.state || 'Tamil Nadu',
         pincode: s.address?.pincode || '620018',
         gstNumber: s.gstNumber || '',
-        defaultTaxRate: s.defaultTaxRate || 18,
+        defaultTaxRate: s.defaultTaxRate || 0,
         bankName: s.bankingDetails?.bankName || '',
         accountHolder: s.bankingDetails?.accountHolder || '',
         accountNumber: s.bankingDetails?.accountNumber || '',
@@ -202,7 +202,7 @@ export const SettingsPage = () => {
     <div className="space-y-6">
       <PageHeader
         title="Business Profile & Legal Configuration"
-        subtitle="Manage Trichy Royal Painting registration, GST tax parameters, bank details, standard quotation terms, and immutable audit logs."
+        subtitle="Manage Trichy Royal Painting registration, bank details, standard quotation terms, and immutable audit logs."
         breadcrumbs={[{ label: 'Settings' }]}
         actions={
           hasRole('owner') && (
@@ -221,7 +221,7 @@ export const SettingsPage = () => {
 
       <Tabs
         tabs={[
-          { id: 'profile', label: 'Company Profile & GST', icon: Building },
+          { id: 'profile', label: 'Company Profile & Info', icon: Building },
           { id: 'banking', label: 'Bank & UPI Payment Gateway', icon: CreditCard },
           { id: 'terms', label: 'Quotation & Invoice Terms', icon: FileText },
           { id: 'audit', label: 'System Audit Trail', icon: Shield },
@@ -284,18 +284,14 @@ export const SettingsPage = () => {
               />
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-3 border-t border-slate-100">
-              <Input
-                label="GSTIN Number (15-character)"
-                value={formData.gstNumber}
-                onChange={(e) => setFormData({ ...formData, gstNumber: e.target.value })}
-              />
-              <Input
-                label="Default Tax Rate (%)"
-                type="number"
-                value={formData.defaultTaxRate}
-                onChange={(e) => setFormData({ ...formData, defaultTaxRate: e.target.value })}
-              />
+            <div className="pt-3 border-t border-slate-100 p-4 rounded-xl bg-neutral-50 text-xs text-neutral-600 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <span className="font-bold text-neutral-900 block">Tax Registration Status: Non-GST Contractor</span>
+                <span className="text-[11px] text-neutral-500">Operating below GST threshold • All quotations, estimates, and billing are 100% Tax-Free.</span>
+              </div>
+              <span className="px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 self-start sm:self-auto">
+                Tax-Free (0% GST)
+              </span>
             </div>
           </div>
         </form>

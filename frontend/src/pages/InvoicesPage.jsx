@@ -371,7 +371,7 @@ export const InvoicesPage = () => {
     <div className="space-y-6">
       <PageHeader
         title="Billing, Invoices & Client Receipts"
-        subtitle="Generate GST milestone tax invoices, collect GPay/NEFT client receipts, and manage outstanding receivable balances."
+        subtitle="Generate milestone billing invoices, collect GPay/NEFT client receipts, and manage outstanding receivable balances."
         breadcrumbs={[{ label: 'Invoices' }]}
         actions={
           hasRole('owner', 'accountant') && (
@@ -425,7 +425,7 @@ export const InvoicesPage = () => {
         data={invoices}
         isLoading={isLoading}
         emptyMessage="No billing invoices found"
-        emptySubtext="Issue your first milestone tax invoice using the button above."
+        emptySubtext="Issue your first milestone billing invoice using the button above."
         pagination={pagination}
         onPageChange={(page) => fetchInvoices(page)}
         onRowClick={(inv) => navigate(`/invoices/${inv._id}`)}
@@ -436,8 +436,8 @@ export const InvoicesPage = () => {
         isOpen={isInvoiceModalOpen}
         onClose={() => setIsInvoiceModalOpen(false)}
         maxWidth="max-w-lg"
-        title="Issue Milestone Tax Invoice"
-        subtitle="Generate formal GST invoice against painting project stage"
+        title="Issue Milestone Billing Invoice"
+        subtitle="Generate milestone billing invoice against painting project stage (Tax-Free • No GST)"
       >
         <form onSubmit={handleCreateInvoice} className="space-y-4">
           <Select
@@ -477,7 +477,7 @@ export const InvoicesPage = () => {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <Input
-              label="Taxable Amount (₹)"
+              label="Invoice Amount (₹)"
               type="number"
               placeholder="e.g. 100000"
               value={invoiceForm.amount}
@@ -503,7 +503,7 @@ export const InvoicesPage = () => {
               Cancel
             </Button>
             <Button type="submit" variant="primary" size="sm" isLoading={isSubmitting}>
-              Issue Tax Invoice
+              Issue Invoice
             </Button>
           </div>
         </form>

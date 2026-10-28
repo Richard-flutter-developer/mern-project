@@ -140,7 +140,7 @@ export const QuotationsPage = () => {
   const [scaffoldingCost, setScaffoldingCost] = useState('0');
   const [otherCost, setOtherCost] = useState('0');
   const [discountPercent, setDiscountPercent] = useState('0');
-  const [taxRatePercent, setTaxRatePercent] = useState('18');
+  const [taxRatePercent, setTaxRatePercent] = useState('0');
   const [validityDays, setValidityDays] = useState('30');
   const [terms, setTerms] = useState(
     '1. 40% advance on work order, 40% on primer/putty stage, 20% on completion.\n2. Water and electricity to be provided at site.\n3. Shades to be approved before paint procurement.'
@@ -211,8 +211,8 @@ export const QuotationsPage = () => {
     (Number(otherCost) || 0);
   const discountAmount = Number(((rawSubtotal * (Number(discountPercent) || 0)) / 100).toFixed(2));
   const taxableSubtotal = Math.max(0, rawSubtotal - discountAmount);
-  const taxAmount = Number(((taxableSubtotal * (Number(taxRatePercent) || 18)) / 100).toFixed(2));
-  const liveGrandTotal = Number((taxableSubtotal + taxAmount).toFixed(2));
+  const taxAmount = 0; // Tax-free (No GST)
+  const liveGrandTotal = taxableSubtotal;
 
   const handleAddLineItem = () => {
     setLineItems([
@@ -278,7 +278,7 @@ export const QuotationsPage = () => {
         scaffoldingCost: Number(scaffoldingCost) || 0,
         otherCost: Number(otherCost) || 0,
         discountPercent: Number(discountPercent) || 0,
-        taxRatePercent: Number(taxRatePercent) || 18,
+        taxRatePercent: 0,
         validityDays: Number(validityDays) || 30,
         termsAndConditions: terms,
       };
@@ -340,16 +340,7 @@ export const QuotationsPage = () => {
       ),
     },
     {
-      header: '18% GST',
-      align: 'right',
-      render: (q) => (
-        <span className="text-slate-500 text-[11px]">
-          {formatINR(q.taxAmount)}
-        </span>
-      ),
-    },
-    {
-      header: 'Grand Total',
+      header: 'Total Estimate',
       align: 'right',
       render: (q) => (
         <span className="font-bold text-slate-900 text-sm">
@@ -409,7 +400,7 @@ export const QuotationsPage = () => {
     <div className="space-y-6">
       <PageHeader
         title="Estimations & Quotations"
-        subtitle="Generate itemized surface painting estimates with automated square-foot rates, brand materials, and 18% GST calculation."
+        subtitle="Generate itemized surface painting estimates with automated square-foot rates, brand materials, and client proposals."
         breadcrumbs={[{ label: 'Quotations' }]}
         actions={
           hasRole('owner', 'supervisor', 'accountant') && (
@@ -465,7 +456,7 @@ export const QuotationsPage = () => {
         onClose={() => setIsModalOpen(false)}
         maxWidth="max-w-4xl"
         title="Commercial Painting Estimation & Quotation"
-        subtitle="Build multi-surface itemized quote with live GST & margin calculations"
+        subtitle="Build multi-surface itemized quote with automated pricing (Tax-Free)"
       >
         <form onSubmit={handleCreateQuotation} className="space-y-5">
           {/* Header Metadata */}
@@ -656,17 +647,17 @@ export const QuotationsPage = () => {
                       <span>-{formatINR(discountAmount)}</span>
                     </div>
                   )}
-                  <div className="flex justify-between">
-                    <span>CGST (9%) + SGST (9%):</span>
-                    <span className="font-semibold text-white">{formatINR(taxAmount)}</span>
+                  <div className="flex justify-between text-neutral-400">
+                    <span>Tax:</span>
+                    <span className="font-semibold text-emerald-400">0% (Tax-Free • No GST)</span>
                   </div>
                 </div>
               </div>
 
               <div className="pt-3 border-t border-slate-800 flex items-baseline justify-between">
                 <div>
-                  <span className="text-xs text-slate-400 uppercase font-bold">Grand Total</span>
-                  <p className="text-[10px] text-brand-400 font-semibold">Incl. 18% GST</p>
+                  <span className="text-xs text-slate-400 uppercase font-bold">Estimated Grand Total</span>
+                  <p className="text-[10px] text-emerald-400 font-semibold">Net Contract Value</p>
                 </div>
                 <span className="text-2xl font-bold text-white tracking-tight">
                   {formatINR(liveGrandTotal)}

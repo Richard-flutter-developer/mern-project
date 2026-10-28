@@ -62,8 +62,8 @@ const seedData = async () => {
         state: 'Tamil Nadu',
         pincode: '620018',
       },
-      gstNumber: '33AABCT1234F1Z5',
-      defaultTaxRate: 18,
+      gstNumber: '',
+      defaultTaxRate: 0,
       currencySymbol: '₹',
       bankDetails: {
         bankName: 'State Bank of India, Thillai Nagar Branch',

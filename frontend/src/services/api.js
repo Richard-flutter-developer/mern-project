@@ -82,8 +82,10 @@ export const quotationsApi = {
 export const projectsApi = {
   list: (params) => api.get('/projects', { params }),
   getById: (id) => api.get(`/projects/${id}`),
+  getByPortalToken: (token) => api.get(`/projects/portal/${token}`),
   create: (data) => api.post('/projects', data),
   update: (id, data) => api.patch(`/projects/${id}`, data),
+  updateShades: (id, data) => api.post(`/projects/${id}/shades`, data),
   delete: (id) => api.delete(`/projects/${id}`),
   addMaterial: (id, data) => api.post(`/projects/${id}/materials`, data),
   deleteMaterial: (id, movementId) => api.delete(`/projects/${id}/materials/${movementId}`),
@@ -117,6 +119,8 @@ export const attendanceApi = {
   update: (id, data) => api.patch(`/attendance/${id}`, data),
   delete: (id) => api.delete(`/attendance/${id}`),
   getMonthlySummary: (params) => api.get('/attendance/monthly-summary', { params }),
+  getWeeklyPayroll: (params) => api.get('/attendance/weekly-payroll', { params }),
+  disburseWeeklyPayroll: (data) => api.post('/attendance/weekly-payroll/disburse', data),
 };
 
 export const inventoryApi = {
@@ -130,6 +134,11 @@ export const inventoryApi = {
   createSupplier: (data) => api.post('/inventory/suppliers', data),
   updateSupplier: (id, data) => api.patch(`/inventory/suppliers/${id}`, data),
   deleteSupplier: (id) => api.delete(`/inventory/suppliers/${id}`),
+  listPurchaseOrders: (params) => api.get('/inventory/purchase-orders', { params }),
+  getPurchaseOrderById: (id) => api.get(`/inventory/purchase-orders/${id}`),
+  createPurchaseOrder: (data) => api.post('/inventory/purchase-orders', data),
+  receivePurchaseOrder: (id, data) => api.post(`/inventory/purchase-orders/${id}/receive`, data),
+  autoGeneratePurchaseOrder: () => api.get('/inventory/purchase-orders/auto-generate'),
 };
 
 export const expensesApi = {

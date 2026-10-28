@@ -171,6 +171,16 @@ export const AttendancePage = () => {
         breadcrumbs={[{ label: 'Attendance' }]}
         actions={
           <div className="flex items-center gap-2">
+            <Link to="/payroll">
+              <Button
+                variant="outline"
+                size="sm"
+                icon={Coins}
+                className="text-amber-800 border-amber-300 hover:bg-amber-50"
+              >
+                Saturday Payroll Sheet
+              </Button>
+            </Link>
             {activeTab === 'daily' && hasRole('owner', 'supervisor') && (
               <Button
                 variant="primary"
@@ -247,17 +257,18 @@ export const AttendancePage = () => {
             <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs border-collapse">
-                  <thead className="bg-slate-50/80 border-b border-slate-200/80 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+                  <thead className="bg-[#18191B] border-b border-neutral-800 text-[11px] font-bold text-white uppercase tracking-wider">
                     <tr>
-                      <th className="px-5 py-3">Worker / Trade</th>
-                      <th className="px-4 py-3 min-w-[200px]">Assigned Site</th>
-                      <th className="px-4 py-3">Status</th>
-                      <th className="px-3 py-3 text-right">Daily Rate</th>
-                      <th className="px-3 py-3 text-right">Today's Pay</th>
+                      <th className="px-4 py-3.5 text-white font-bold text-center w-14">S.No</th>
+                      <th className="px-5 py-3.5 text-white font-bold">Worker / Trade</th>
+                      <th className="px-4 py-3.5 text-white font-bold min-w-[200px]">Assigned Site</th>
+                      <th className="px-4 py-3.5 text-white font-bold">Status</th>
+                      <th className="px-3.5 py-3.5 text-white font-bold text-right">Daily Rate</th>
+                      <th className="px-3.5 py-3.5 text-white font-bold text-right">Today's Pay</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 font-normal">
-                    {workers.map((worker) => {
+                    {workers.map((worker, idx) => {
                       const row = roster[worker._id] || {};
                       const dailyWage = row.dailyWage || 900;
                       let calculated = dailyWage;
@@ -266,6 +277,9 @@ export const AttendancePage = () => {
 
                       return (
                         <tr key={worker._id} className="hover:bg-slate-50/50">
+                          <td className="px-4 py-3 text-center font-mono text-neutral-500 font-semibold text-[11px] w-14">
+                            {idx + 1}
+                          </td>
                           <td className="px-5 py-3">
                             <div className="font-bold text-slate-900">{worker.name}</div>
                             <div className="text-[11px] text-slate-400 mt-0.5">
@@ -384,20 +398,24 @@ export const AttendancePage = () => {
             </div>
           ) : (
             <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-slate-50 border-b border-slate-200 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+              <table className="w-full text-left text-xs border-collapse">
+                <thead className="bg-[#18191B] border-b border-neutral-800 text-[11px] font-bold text-white uppercase tracking-wider">
                   <tr>
-                    <th className="px-5 py-3">Worker Name</th>
-                    <th className="px-4 py-3">Trade Grade</th>
-                    <th className="px-3 py-3 text-center">Days Present</th>
-                    <th className="px-3 py-3 text-center">Half Days</th>
-                    <th className="px-3 py-3 text-right">Base Wage Rate</th>
-                    <th className="px-4 py-3 text-right">Total Wages Earned</th>
+                    <th className="px-4 py-3.5 text-white font-bold text-center w-14">S.No</th>
+                    <th className="px-5 py-3.5 text-white font-bold">Worker Name</th>
+                    <th className="px-4 py-3.5 text-white font-bold">Trade Grade</th>
+                    <th className="px-3.5 py-3.5 text-white font-bold text-center">Days Present</th>
+                    <th className="px-3.5 py-3.5 text-white font-bold text-center">Half Days</th>
+                    <th className="px-3.5 py-3.5 text-white font-bold text-right">Base Wage Rate</th>
+                    <th className="px-4 py-3.5 text-white font-bold text-right">Total Wages Earned</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {monthlyData.workerSummaries.map((w, idx) => (
                     <tr key={idx} className="hover:bg-slate-50/50">
+                      <td className="px-4 py-3 text-center font-mono text-neutral-500 font-semibold text-[11px] w-14">
+                        {idx + 1}
+                      </td>
                       <td className="px-5 py-3 font-bold text-slate-900">{w.name}</td>
                       <td className="px-4 py-3 text-slate-600">{w.trade}</td>
                       <td className="px-3 py-3 text-center font-semibold text-emerald-700">

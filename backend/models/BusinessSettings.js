@@ -27,11 +27,11 @@ const businessSettingsSchema = new mongoose.Schema({
   },
   gstNumber: {
     type: String,
-    default: '33AABCT1234F1Z5',
+    default: '',
   },
   defaultTaxRate: {
     type: Number,
-    default: 18,
+    default: 0,
   },
   currencySymbol: {
     type: String,

@@ -477,7 +477,7 @@ export const CustomerDetailPage = () => {
           <DataTable
             columns={invoiceColumns}
             data={invoices}
-            emptyMessage="No tax invoices generated yet"
+            emptyMessage="No milestone invoices generated yet"
             onRowClick={(inv) => navigate(`/invoices/${inv._id}`)}
           />
         )}

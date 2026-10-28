@@ -131,9 +131,9 @@ describe('Painting Business Management API - Integration Tests', () => {
     });
   });
 
-  // 5. Quotations and GST Calculation
+  // 5. Quotations and Tax-Free Calculation
   describe('Quotations API', () => {
-    it('should calculate backend subtotal, 18% GST and grandTotal accurately', async () => {
+    it('should calculate backend subtotal, 0% tax and grandTotal accurately (Tax-Free)', async () => {
       // Find a customer
       const custRes = await request(app)
         .get('/api/customers')
@@ -151,7 +151,7 @@ describe('Painting Business Management API - Integration Tests', () => {
           },
         ],
         surfacePrepCost: 5000,
-        taxRatePercent: 18,
+        taxRatePercent: 0,
       };
 
       const res = await request(app)
@@ -163,10 +163,10 @@ describe('Painting Business Management API - Integration Tests', () => {
       const q = res.body.data;
       // 30,000 + 5,000 = 35,000 subtotal
       expect(q.subtotal).toBe(35000);
-      // 18% of 35000 = 6,300
-      expect(q.taxAmount).toBe(6300);
-      // 35,000 + 6,300 = 41,300
-      expect(q.grandTotal).toBe(41300);
+      // 0% Tax (Tax-Free)
+      expect(q.taxAmount).toBe(0);
+      // 35,000 + 0 = 35,000
+      expect(q.grandTotal).toBe(35000);
     });
   });
 

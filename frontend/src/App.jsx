@@ -30,6 +30,10 @@ import { ReportsPage } from './pages/ReportsPage';
 import { NotificationsPage } from './pages/NotificationsPage';
 import { UsersPage } from './pages/UsersPage';
 import { SettingsPage } from './pages/SettingsPage';
+import { ClientPortalPage } from './pages/ClientPortalPage';
+import { EstimatorPage } from './pages/EstimatorPage';
+import { ShadesPage } from './pages/ShadesPage';
+import { PayrollPage } from './pages/PayrollPage';
 import { PaintLoader } from './components/common/PaintLoader';
 
 // Protected Route wrapper
@@ -115,6 +119,8 @@ export const App = () => {
               }
             />
             <Route path="/setup-admin" element={<SetupAdminPage />} />
+            {/* Public Client Transparency Pass (No Login Required) */}
+            <Route path="/portal/:token" element={<ClientPortalPage />} />
 
             {/* Authenticated Dashboard Routes */}
             <Route
@@ -198,6 +204,20 @@ export const App = () => {
                 }
               />
               <Route path="attendance" element={<AttendancePage />} />
+              <Route
+                path="payroll"
+                element={
+                  <ProtectedRoute allowedRoles={['owner', 'accountant', 'supervisor']}>
+                    <PayrollPage />
+                  </ProtectedRoute>
+                }
+              />
+
+              {/* Surface Area & Paint Estimator */}
+              <Route path="estimator" element={<EstimatorPage />} />
+
+              {/* Digital Color Shade & Texture Palette */}
+              <Route path="shades" element={<ShadesPage />} />
 
               {/* Inventory / Materials */}
               <Route

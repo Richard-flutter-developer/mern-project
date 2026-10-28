@@ -84,15 +84,16 @@ export const MarketOverviewTable = ({ projects = [] }) => {
       </div>
 
       {/* Table Content */}
-      <div className="overflow-x-auto">
-        <table className="w-full text-left text-xs">
-          <thead>
-            <tr className="text-neutral-400 font-semibold border-b border-neutral-100 pb-2">
-              <th className="pb-3 font-semibold">Name</th>
-              <th className="pb-3 font-semibold">Price</th>
-              <th className="pb-3 font-semibold">Change</th>
-              <th className="pb-3 font-semibold">Market Cap</th>
-              <th className="pb-3 font-semibold text-right pr-2">Watch</th>
+      <div className="overflow-x-auto rounded-xl">
+        <table className="w-full text-left text-xs border-collapse">
+          <thead className="bg-[#18191B] text-white">
+            <tr className="border-b border-neutral-800 text-[11px] font-bold uppercase tracking-wider">
+              <th className="py-3 px-4 font-bold text-white rounded-l-xl w-14 text-center">S.No</th>
+              <th className="py-3 px-4 font-bold text-white">Name</th>
+              <th className="py-3 px-4 font-bold text-white">Price</th>
+              <th className="py-3 px-4 font-bold text-white">Change</th>
+              <th className="py-3 px-4 font-bold text-white">Market Cap</th>
+              <th className="py-3 px-4 font-bold text-white text-right pr-4 rounded-r-xl">Watch</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-neutral-50">
@@ -102,6 +103,11 @@ export const MarketOverviewTable = ({ projects = [] }) => {
                 onClick={() => handleRowClick(item)}
                 className="hover:bg-neutral-50/80 cursor-pointer transition-colors group"
               >
+                {/* S.No Column */}
+                <td className="py-3.5 px-4 font-mono text-neutral-500 font-semibold text-center text-[11px]">
+                  {idx + 1}
+                </td>
+
                 {/* Name Column with Dark Squircle Icon */}
                 <td className="py-3.5 pr-4">
                   <div className="flex items-center gap-3">

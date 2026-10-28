@@ -1,5 +1,6 @@
 const Attendance = require('../models/Attendance');
 const Worker = require('../models/Worker');
+const Expense = require('../models/Expense');
 const { successResponse, errorResponse } = require('../utils/apiResponse');
 const { logAudit } = require('../utils/auditLogger');
 
@@ -244,6 +245,174 @@ const deleteAttendance = async (req, res, next) => {
   }
 };
 
+// 6. Saturday Worker Weekly Payroll Calculation
+const getWeeklyPayroll = async (req, res, next) => {
+  try {
+    const now = new Date();
+    // Default to the current week's Monday to Saturday
+    let start, end;
+    if (req.query.startDate && req.query.endDate) {
+      start = normalizeDate(req.query.startDate);
+      end = new Date(new Date(req.query.endDate).setHours(23, 59, 59, 999));
+    } else {
+      const day = now.getDay(); // 0 is Sun, 1 is Mon...
+      const diffToMon = day === 0 ? -6 : 1 - day;
+      const mon = new Date(now);
+      mon.setDate(now.getDate() + diffToMon);
+      mon.setHours(0, 0, 0, 0);
+
+      const sat = new Date(mon);
+      sat.setDate(mon.getDate() + 5);
+      sat.setHours(23, 59, 59, 999);
+
+      start = mon;
+      end = sat;
+    }
+
+    const [workers, records] = await Promise.all([
+      Worker.find({ isActive: true }).sort({ trade: 1, name: 1 }),
+      Attendance.find({
+        date: { $gte: start, $lte: end },
+      }).populate('projectId', 'title projectNumber'),
+    ]);
+
+    // Group records by workerId
+    const recordsMap = {};
+    records.forEach((rec) => {
+      const wId = String(rec.workerId);
+      if (!recordsMap[wId]) recordsMap[wId] = [];
+      recordsMap[wId].push(rec);
+    });
+
+    let totalPayrollAmount = 0;
+    let totalPresentDays = 0;
+    let totalOvertimeHours = 0;
+
+    const payrollRows = workers.map((worker) => {
+      const wRecords = recordsMap[String(worker._id)] || [];
+      const presentCount = wRecords.filter((r) => r.status === 'Present').length;
+      const halfDayCount = wRecords.filter((r) => r.status === 'Half Day').length;
+      const absentCount = wRecords.filter((r) => r.status === 'Absent').length;
+
+      let otHours = 0;
+      const uniqueSites = new Set();
+      wRecords.forEach((r) => {
+        if (r.hoursWorked > 8) {
+          otHours += (r.hoursWorked - 8);
+        }
+        if (r.projectId?.title) {
+          uniqueSites.add(r.projectId.title);
+        }
+      });
+
+      const dailyRate = worker.dailyWage || 800;
+      const regularWages = (presentCount * dailyRate) + (halfDayCount * dailyRate * 0.5);
+      const hourlyRate = dailyRate / 8;
+      const otRate = Number((hourlyRate * 1.5).toFixed(2));
+      const overtimePay = Number((otHours * otRate).toFixed(2));
+      const grossWages = Number((regularWages + overtimePay).toFixed(2));
+      const advancesDeducted = 0; // Default zero, adjustable by cashier
+      const netPay = Math.max(0, grossWages - advancesDeducted);
+
+      totalPayrollAmount += netPay;
+      totalPresentDays += presentCount + (halfDayCount * 0.5);
+      totalOvertimeHours += otHours;
+
+      return {
+        workerId: worker._id,
+        workerCode: worker.workerId,
+        name: worker.name,
+        phone: worker.phone,
+        trade: worker.trade,
+        dailyWage: dailyRate,
+        presentDays: presentCount,
+        halfDays: halfDayCount,
+        absentDays: absentCount,
+        totalHours: wRecords.reduce((sum, r) => sum + (r.hoursWorked || 0), 0),
+        overtimeHours: otHours,
+        regularWages,
+        overtimePay,
+        grossWages,
+        advancesDeducted,
+        netPay,
+        assignedSites: Array.from(uniqueSites),
+      };
+    });
+
+    const weekSpan = `${start.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })} — ${end.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}`;
+
+    return successResponse(res, {
+      payrollRows,
+      summary: {
+        totalPayrollAmount: Number(totalPayrollAmount.toFixed(2)),
+        totalWorkers: workers.length,
+        activeWorkersPaid: payrollRows.filter((r) => r.netPay > 0).length,
+        totalPresentDays,
+        totalOvertimeHours,
+        startDate: start,
+        endDate: end,
+        weekSpan,
+      },
+    }, 'Weekly payroll muster roll aggregated successfully');
+  } catch (err) {
+    next(err);
+  }
+};
+
+// 7. 1-Click Disburse Weekly Payroll & Auto-Record Labor Expense
+const disburseWeeklyPayroll = async (req, res, next) => {
+  try {
+    const {
+      payoutRows = [],
+      weekSpan = 'Saturday Payroll',
+      paymentMethod = 'Cash',
+      notes = '',
+    } = req.body;
+
+    if (!payoutRows || payoutRows.length === 0) {
+      return errorResponse(res, 'No payroll worker rows provided for disbursal', null, 400);
+    }
+
+    const totalDisbursed = payoutRows.reduce((sum, row) => sum + (Number(row.netPay) || 0), 0);
+
+    if (totalDisbursed <= 0) {
+      return errorResponse(res, 'Total disbursal amount must be greater than zero', null, 400);
+    }
+
+    // Auto-create approved Expense entry for the weekly wage disbursal
+    const expense = await Expense.create({
+      title: `Saturday Worker Wage Disbursal (${weekSpan})`,
+      category: 'Painter Daily Wages',
+      amount: totalDisbursed,
+      date: new Date(),
+      paymentMethod: paymentMethod || 'Cash',
+      approvalStatus: 'Approved',
+      approvedBy: req.user?._id,
+      notes: `Disbursed to ${payoutRows.length} painters & helpers. ${notes || ''}`,
+      createdBy: req.user?._id,
+    });
+
+    await logAudit({
+      action: 'DISBURSE_WEEKLY_PAYROLL',
+      entityType: 'Expense',
+      entityId: expense._id,
+      details: { weekSpan, totalDisbursed, workersCount: payoutRows.length, paymentMethod },
+      user: req.user,
+      req,
+    });
+
+    return successResponse(res, {
+      expenseId: expense._id,
+      totalDisbursed,
+      workersPaid: payoutRows.length,
+      disbursalDate: new Date(),
+      receiptNumber: `WAGE-${Date.now().toString().slice(-6)}`,
+    }, `Successfully disbursed ${totalDisbursed.toLocaleString('en-IN', { style: 'currency', currency: 'INR' })} to ${payoutRows.length} crew workers`);
+  } catch (err) {
+    next(err);
+  }
+};
+
 module.exports = {
   getAttendance,
   recordAttendance,
@@ -251,4 +420,6 @@ module.exports = {
   updateAttendance,
   deleteAttendance,
   getMonthlySummary,
+  getWeeklyPayroll,
+  disburseWeeklyPayroll,
 };

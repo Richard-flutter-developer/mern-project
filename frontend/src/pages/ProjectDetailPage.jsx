@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -31,6 +31,11 @@ import {
   PieChart,
   Coins,
   Layers,
+  Share2,
+  ExternalLink,
+  Palette,
+  ChevronDown,
+  MoreHorizontal,
 } from 'lucide-react';
 import { projectsApi, expensesApi, inventoryApi, authApi, workersApi } from '../services/api';
 import { useNotification } from '../context/NotificationContext';
@@ -120,6 +125,25 @@ export const ProjectDetailPage = () => {
   const [availableWorkers, setAvailableWorkers] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('overview');
+
+  // Quick Action & More Menu Dropdowns
+  const [isQuickActionOpen, setIsQuickActionOpen] = useState(false);
+  const quickActionRef = useRef(null);
+  const [isMoreMenuOpen, setIsMoreMenuOpen] = useState(false);
+  const moreMenuRef = useRef(null);
+
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (quickActionRef.current && !quickActionRef.current.contains(e.target)) {
+        setIsQuickActionOpen(false);
+      }
+      if (moreMenuRef.current && !moreMenuRef.current.contains(e.target)) {
+        setIsMoreMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   // Edit Contract Modal
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
@@ -798,408 +822,490 @@ export const ProjectDetailPage = () => {
 
   return (
     <div className="space-y-6">
-      {/* 1. Top Navigation & Action Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <Link
-            to="/projects"
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-neutral-400 hover:text-neutral-900 transition-colors mb-2"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Back to Projects</span>
-          </Link>
-          <div className="flex items-center gap-3 flex-wrap">
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-neutral-900">
-              {project.title}
-            </h1>
-            <StatusBadge status={project.status} size="sm" />
-            {project.riskLevel === 'High' && (
-              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
-                High Risk
-              </span>
-            )}
-          </div>
-          <p className="text-xs sm:text-sm text-neutral-400 font-medium mt-1">
-            Contract {project.projectNumber} • Assigned to {project.supervisorId?.name || 'Supervisor'} • {project.siteAddress?.area || 'Trichy'}
-          </p>
-        </div>
-
-        {/* Action Buttons: Solid Black Pill styling */}
-        <div className="flex items-center gap-2.5 flex-wrap self-start sm:self-auto">
-          {hasRole('owner', 'supervisor') && (
-            <Button
-              variant="primary"
-              size="sm"
-              icon={SlidersHorizontal}
-              onClick={() => {
-                setProgressForm({
-                  progressPercentage: currentProgress,
-                  status: project.status,
-                  notes: project.notes || '',
-                });
-                setIsProgressModalOpen(true);
-              }}
-            >
-              Update Progress
-            </Button>
-          )}
-
-          {hasRole('owner', 'supervisor', 'accountant') && (
-            <Button
-              id="btn-purchase-material"
-              variant="outline"
-              size="sm"
-              icon={Package}
-              onClick={openNewMaterialModal}
-            >
-              + Purchase Material
-            </Button>
-          )}
-
-          {hasRole('owner', 'supervisor') && (
-            <Button
-              id="btn-log-daily-worker"
-              variant="outline"
-              size="sm"
-              icon={Users}
-              onClick={openNewWorkerAttendanceModal}
-            >
-              + Log Daily Worker
-            </Button>
-          )}
-
-          {hasRole('owner', 'supervisor', 'accountant') && (
-            <Button
-              id="btn-quick-expense"
-              variant="outline"
-              size="sm"
-              icon={Receipt}
-              onClick={openNewExpenseModal}
-            >
-              + Quick Expense
-            </Button>
-          )}
-
-          {hasRole('owner', 'accountant', 'supervisor') && (
-            <Button
-              id="btn-receive-customer-money"
-              variant="primary"
-              size="sm"
-              icon={Coins}
-              onClick={openNewPaymentModal}
-            >
-              + Receive Money
-            </Button>
-          )}
-
-          {hasRole('owner', 'supervisor') && (
-            <Button
-              variant="outline"
-              size="sm"
-              icon={Edit2}
-              onClick={() => setIsEditModalOpen(true)}
-            >
-              Edit Terms
-            </Button>
-          )}
-
-          {hasRole('owner') && (
-            <Button
-              variant="ghost"
-              size="sm"
-              className="text-rose-600 hover:text-rose-700 hover:bg-rose-50"
-              icon={Trash2}
-              isLoading={isDeletingProject}
-              onClick={handleDeleteProject}
-            >
-              Delete
-            </Button>
-          )}
-        </div>
-      </div>
-
-      {/* 2. Pastel Quick Actions Strip (5 Action Cards) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3.5">
-        <button
-          onClick={() => {
-            setProgressForm({
-              progressPercentage: currentProgress,
-              status: project.status,
-              notes: project.notes || '',
-            });
-            setIsProgressModalOpen(true);
-          }}
-          className="p-4 rounded-2xl border transition-all duration-200 flex flex-col justify-between text-left group bg-[#edf5ff] hover:bg-[#e4efff] border-[#d8e6fd] hover:border-[#c5dcfa]"
-        >
-          <div className="flex items-start justify-between gap-2">
-            <span className="text-xs sm:text-sm font-bold text-neutral-900 group-hover:text-black tracking-tight">
-              Update Progress
-            </span>
-            <ArrowUpRight className="w-4 h-4 shrink-0 text-[#1d4ed8] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-          </div>
-          <p className="text-[11px] text-neutral-500 mt-1 leading-normal font-medium">
-            Currently at {currentProgress}% completion. Click to advance stage.
-          </p>
-        </button>
-
-        <button
-          onClick={openNewMaterialModal}
-          className="p-4 rounded-2xl border transition-all duration-200 flex flex-col justify-between text-left group bg-[#fff7ed] hover:bg-[#ffedd5] border-[#fed7aa] hover:border-[#fdba74]"
-        >
-          <div className="flex items-start justify-between gap-2">
-            <span className="text-xs sm:text-sm font-bold text-neutral-900 group-hover:text-black tracking-tight">
-              Purchase Material
-            </span>
-            <ArrowUpRight className="w-4 h-4 shrink-0 text-[#ea580c] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-          </div>
-          <p className="text-[11px] text-neutral-500 mt-1 leading-normal font-medium">
-            Buy paint, putty, primer, or dispatch from central godown.
-          </p>
-        </button>
-
-        <button
-          onClick={openNewExpenseModal}
-          className="p-4 rounded-2xl border transition-all duration-200 flex flex-col justify-between text-left group bg-[#f0fdf4] hover:bg-[#dcfce7] border-[#dcfce7] hover:border-[#bbf7d0]"
-        >
-          <div className="flex items-start justify-between gap-2">
-            <span className="text-xs sm:text-sm font-bold text-neutral-900 group-hover:text-black tracking-tight">
-              Log Site Expense
-            </span>
-            <ArrowUpRight className="w-4 h-4 shrink-0 text-[#15803d] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-          </div>
-          <p className="text-[11px] text-neutral-500 mt-1 leading-normal font-medium">
-            Painter daily wage, scaffolding rental, transport, or food.
-          </p>
-        </button>
-
-        <button
-          onClick={() => setActiveTab('pnl')}
-          className="p-4 rounded-2xl border transition-all duration-200 flex flex-col justify-between text-left group bg-[#faf5ff] hover:bg-[#f3e8ff] border-[#f3e8ff] hover:border-[#e9d5ff]"
-        >
-          <div className="flex items-start justify-between gap-2">
-            <span className="text-xs sm:text-sm font-bold text-neutral-900 group-hover:text-black tracking-tight">
-              P&L Statement
-            </span>
-            <ArrowUpRight className="w-4 h-4 shrink-0 text-[#7e22ce] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-          </div>
-          <p className="text-[11px] text-neutral-500 mt-1 leading-normal font-medium">
-            Audit margin ({pnl.grossMarginPercentage}%), material split & budget variance.
-          </p>
-        </button>
-
-        <Link
-          to={`/daily-reports?action=new&projectId=${project._id}`}
-          className="p-4 rounded-2xl border transition-all duration-200 flex flex-col justify-between group bg-[#f8fafc] hover:bg-[#f1f5f9] border-[#e2e8f0] hover:border-[#cbd5e1]"
-        >
-          <div className="flex items-start justify-between gap-2">
-            <span className="text-xs sm:text-sm font-bold text-neutral-900 group-hover:text-black tracking-tight">
-              Daily Work Log
-            </span>
-            <ArrowUpRight className="w-4 h-4 shrink-0 text-neutral-700 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-          </div>
-          <p className="text-[11px] text-neutral-500 mt-1 leading-normal font-medium">
-            Log today's site work description and coat coverage.
-          </p>
-        </Link>
-      </div>
-
-      {/* 3. High-Impact Financial & Operations Metric Grid (6 cards matching reference style) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        {/* Card 1: Contract Value */}
-        <div className="bg-white rounded-2xl p-5 border border-neutral-100/90 shadow-card-clean hover:shadow-card-hover transition-all duration-200">
-          <p className="text-xs font-medium text-neutral-500">
-            Total Contract Revenue
-          </p>
-          <div className="text-2xl sm:text-3xl font-extrabold text-neutral-900 tracking-tight my-2">
-            {formatINR(contractValue)}
-          </div>
-          <div className="flex items-center gap-1 text-xs">
-            <span className="inline-flex items-center gap-0.5 text-emerald-600 font-semibold">
-              <ArrowUpRight className="w-3.5 h-3.5 stroke-[2.5]" />
-              Agreed client sum
-            </span>
-          </div>
-        </div>
-
-        {/* Card 2: Material Cost */}
-        <div className="bg-white rounded-2xl p-5 border border-neutral-100/90 shadow-card-clean hover:shadow-card-hover transition-all duration-200">
-          <p className="text-xs font-medium text-neutral-500">
-            Site Material Purchases
-          </p>
-          <div className="text-2xl sm:text-3xl font-extrabold text-indigo-600 tracking-tight my-2">
-            {formatINR(pnl.breakdown?.materialCost || 0)}
-          </div>
-          <div className="flex items-center gap-1 text-xs">
-            <span className="inline-flex items-center gap-0.5 text-neutral-500 font-medium">
-              {materialMovements.length} purchases & godown dispatches
-            </span>
-          </div>
-        </div>
-
-        {/* Card 3: Daywise Site Labour Cost */}
-        <div
-          onClick={() => setActiveTab('workers')}
-          className="bg-white rounded-2xl p-5 border border-neutral-100/90 shadow-card-clean hover:shadow-card-hover transition-all duration-200 cursor-pointer group"
-          title="Click to view daywise worker attendance and labor wage ledger"
-        >
-          <div className="flex items-center justify-between">
-            <p className="text-xs font-medium text-neutral-500">
-              Daywise Site Labour Cost
-            </p>
-            <span className="text-[10px] font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full group-hover:bg-amber-100 transition-colors">
-              {attendances.length} Shifts
-            </span>
-          </div>
-          <div className="text-2xl sm:text-3xl font-extrabold text-amber-600 tracking-tight my-2">
-            {formatINR(pnl.breakdown?.laborCost || 0)}
-          </div>
-          <div className="flex items-center gap-1 text-xs">
-            <span className="inline-flex items-center gap-0.5 text-neutral-500 font-medium group-hover:text-amber-600 transition-colors">
-              {attendances.length > 0 ? `${attendances.length} daywise shifts logged →` : 'Direct crew wages logged →'}
-            </span>
-          </div>
-        </div>
-
-        {/* Card 4: Total Direct Cost */}
-        <div className="bg-white rounded-2xl p-5 border border-neutral-100/90 shadow-card-clean hover:shadow-card-hover transition-all duration-200">
-          <p className="text-xs font-medium text-neutral-500">
-            Total Direct Site Cost
-          </p>
-          <div className="text-2xl sm:text-3xl font-extrabold text-rose-600 tracking-tight my-2">
-            {formatINR(pnl.totalDirectCost)}
-          </div>
-          <div className="flex items-center gap-1 text-xs">
-            <span className={`inline-flex items-center gap-0.5 font-semibold ${
-              pnl.isOverBudget ? 'text-rose-600' : 'text-emerald-600'
-            }`}>
-              {pnl.isOverBudget ? '⚠ Over sanctioned budget' : '✓ Under budget savings'}
-            </span>
-          </div>
-        </div>
-
-        {/* Card 5: Est. Gross Margin */}
-        <div className="bg-white rounded-2xl p-5 border border-neutral-100/90 shadow-card-clean hover:shadow-card-hover transition-all duration-200">
-          <p className="text-xs font-medium text-neutral-500">
-            Estimated Gross Profit
-          </p>
-          <div className="text-2xl sm:text-3xl font-extrabold text-emerald-600 tracking-tight my-2">
-            {formatINR(pnl.grossProfit)}
-          </div>
-          <div className="flex items-center gap-1 text-xs">
-            <span className="inline-flex items-center gap-0.5 text-emerald-600 font-semibold">
-              <ArrowUpRight className="w-3.5 h-3.5 stroke-[2.5]" />
-              {pnl.grossMarginPercentage}% gross margin
-            </span>
-          </div>
-        </div>
-
-        {/* Card 6: Customer Money Collected & Pending Balance */}
-        <div
-          onClick={() => setActiveTab('payments')}
-          className="bg-white rounded-2xl p-5 border border-neutral-100/90 shadow-card-clean hover:shadow-card-hover transition-all duration-200 cursor-pointer group"
-          title="Click to view customer payments ledger and pending balance"
-        >
-          <div className="flex items-center justify-between">
-            <p className="text-xs font-medium text-neutral-500">
-              Customer Collections
-            </p>
-            <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full group-hover:bg-emerald-100 transition-colors">
-              {collectionPercentage}% Paid
-            </span>
-          </div>
-          <div className="text-2xl sm:text-3xl font-extrabold text-emerald-600 tracking-tight my-2">
-            {formatINR(totalCollected)}
-          </div>
-          <div className="flex items-center gap-1 text-xs">
-            <span className="inline-flex items-center gap-0.5 text-amber-600 font-semibold group-hover:text-amber-700 transition-colors">
-              Pending Balance: {formatINR(pendingCustomerPayment)} →
-            </span>
-          </div>
-        </div>
-      </div>
-
-      {/* 4. Interactive Progress Bar Card with Presets */}
-      <div className="bg-white rounded-2xl border border-neutral-100/90 shadow-card-clean p-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-3">
-          <div>
-            <h3 className="text-sm font-bold text-neutral-900 uppercase tracking-wider">
-              Overall Site Execution Progress
-            </h3>
-            <p className="text-xs text-neutral-400 font-medium mt-0.5">
-              Timeline: {formatDate(project.startDate)} – {formatDate(project.expectedEndDate || project.expectedCompletionDate)}
-            </p>
-          </div>
-
-          {/* Quick preset buttons */}
-          <div className="flex items-center gap-2">
-            <span className="text-[11px] font-semibold text-neutral-400 mr-1">Quick Set:</span>
-            {[25, 50, 75, 100].map((pct) => (
-              <button
-                key={pct}
-                onClick={() => handleQuickProgressUpdate(pct)}
-                className={`px-3 py-1 rounded-full text-xs font-semibold transition-all ${
-                  currentProgress === pct
-                    ? 'bg-neutral-900 text-white shadow-xs'
-                    : 'bg-neutral-100 hover:bg-neutral-200 text-neutral-700'
-                }`}
+      {/* 1. Executive Project Header & Command Bar */}
+      <div className="bg-white rounded-3xl border border-neutral-100/90 shadow-card-clean p-6 sm:p-7">
+        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+          {/* Left: Identity, Title, Badges & Metadata Chips */}
+          <div className="space-y-3">
+            <div className="flex items-center gap-2">
+              <Link
+                to="/projects"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-neutral-500 hover:text-neutral-900 bg-neutral-100/80 hover:bg-neutral-200/80 px-2.5 py-1 rounded-full transition-colors"
               >
-                {pct}%
+                <ArrowLeft className="w-3 h-3" />
+                <span>Projects</span>
+              </Link>
+              <span className="text-xs font-mono font-semibold text-neutral-400">
+                #{project.projectNumber}
+              </span>
+            </div>
+
+            <div className="flex items-center gap-3 flex-wrap">
+              <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-neutral-900 font-sans">
+                {project.title}
+              </h1>
+              <StatusBadge status={project.status} size="sm" />
+              {project.riskLevel === 'High' && (
+                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200 flex items-center gap-1">
+                  <ShieldAlert className="w-3 h-3 text-rose-600" />
+                  High Risk
+                </span>
+              )}
+            </div>
+
+            {/* Context Metadata Chips */}
+            <div className="flex items-center gap-2 sm:gap-3 flex-wrap text-xs text-neutral-500 font-medium">
+              <div className="inline-flex items-center gap-1.5 bg-neutral-50 px-2.5 py-1 rounded-lg border border-neutral-100">
+                <User className="w-3.5 h-3.5 text-neutral-400" />
+                <span className="text-neutral-400">Supervisor:</span>
+                <span className="font-semibold text-neutral-800">{project.supervisorId?.name || 'Unassigned'}</span>
+              </div>
+              <div className="inline-flex items-center gap-1.5 bg-neutral-50 px-2.5 py-1 rounded-lg border border-neutral-100">
+                <Building className="w-3.5 h-3.5 text-neutral-400" />
+                <span className="text-neutral-400">Client:</span>
+                <span className="font-semibold text-neutral-800">{project.customerId?.name || 'Client'}</span>
+                {project.customerId?.phone && (
+                  <a
+                    href={`tel:${project.customerId.phone}`}
+                    className="text-neutral-400 hover:text-neutral-700 ml-0.5"
+                    title={`Call ${project.customerId.phone}`}
+                  >
+                    <Phone className="w-3 h-3" />
+                  </a>
+                )}
+              </div>
+              <div className="inline-flex items-center gap-1.5 bg-neutral-50 px-2.5 py-1 rounded-lg border border-neutral-100">
+                <MapPin className="w-3.5 h-3.5 text-neutral-400" />
+                <span className="font-semibold text-neutral-800">{project.siteAddress?.area || 'Trichy'}</span>
+              </div>
+              <div className="inline-flex items-center gap-1.5 bg-neutral-50 px-2.5 py-1 rounded-lg border border-neutral-100">
+                <Calendar className="w-3.5 h-3.5 text-neutral-400" />
+                <span className="text-neutral-400">Target:</span>
+                <span className="font-semibold text-neutral-800">
+                  {formatDate(project.expectedEndDate || project.expectedCompletionDate)}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* Right: Consolidated Action Command Cluster */}
+          <div className="flex items-center gap-2.5 flex-wrap self-start lg:self-center">
+            {/* 1. Primary Action Dropdown */}
+            <div className="relative" ref={quickActionRef}>
+              <button
+                type="button"
+                onClick={() => setIsQuickActionOpen(!isQuickActionOpen)}
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-bold bg-neutral-900 text-white hover:bg-neutral-800 transition-all duration-150 shadow-sm active:scale-95 cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
+                <span>Record Action</span>
+                <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-200 ${isQuickActionOpen ? 'rotate-180' : ''}`} />
               </button>
-            ))}
-            <Button
-              variant="outline"
-              size="xs"
-              icon={SlidersHorizontal}
+
+              {isQuickActionOpen && (
+                <div className="absolute right-0 mt-2 w-60 rounded-2xl bg-white border border-neutral-200/80 shadow-xl py-2 z-50 animate-in fade-in zoom-in-95 duration-100">
+                  <div className="px-3 py-1.5 text-[10px] font-bold text-neutral-400 uppercase tracking-wider font-mono">
+                    Site Field Actions
+                  </div>
+
+                  {hasRole('owner', 'accountant', 'supervisor') && (
+                    <button
+                      id="btn-receive-customer-money"
+                      onClick={() => {
+                        setIsQuickActionOpen(false);
+                        openNewPaymentModal();
+                      }}
+                      className="w-full flex items-center gap-3 px-3.5 py-2.5 text-left text-xs font-semibold text-neutral-700 hover:text-emerald-700 hover:bg-emerald-50 transition-colors group cursor-pointer"
+                    >
+                      <div className="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                        <Coins className="w-4 h-4" />
+                      </div>
+                      <div>
+                        <div className="font-bold text-neutral-900 group-hover:text-emerald-800">Receive Payment</div>
+                        <div className="text-[10px] text-neutral-400 font-normal">Customer money receipt</div>
+                      </div>
+                    </button>
+                  )}
+
+                  {hasRole('owner', 'supervisor', 'accountant') && (
+                    <button
+                      id="btn-purchase-material"
+                      onClick={() => {
+                        setIsQuickActionOpen(false);
+                        openNewMaterialModal();
+                      }}
+                      className="w-full flex items-center gap-3 px-3.5 py-2.5 text-left text-xs font-semibold text-neutral-700 hover:text-indigo-700 hover:bg-indigo-50 transition-colors group cursor-pointer"
+                    >
+                      <div className="w-7 h-7 rounded-lg bg-indigo-100 text-indigo-700 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                        <Package className="w-4 h-4" />
+                      </div>
+                      <div>
+                        <div className="font-bold text-neutral-900 group-hover:text-indigo-800">Purchase Material</div>
+                        <div className="text-[10px] text-neutral-400 font-normal">Paint, primer, putty batch</div>
+                      </div>
+                    </button>
+                  )}
+
+                  {hasRole('owner', 'supervisor') && (
+                    <button
+                      id="btn-log-daily-worker"
+                      onClick={() => {
+                        setIsQuickActionOpen(false);
+                        openNewWorkerAttendanceModal();
+                      }}
+                      className="w-full flex items-center gap-3 px-3.5 py-2.5 text-left text-xs font-semibold text-neutral-700 hover:text-blue-700 hover:bg-blue-50 transition-colors group cursor-pointer"
+                    >
+                      <div className="w-7 h-7 rounded-lg bg-blue-100 text-blue-700 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                        <Users className="w-4 h-4" />
+                      </div>
+                      <div>
+                        <div className="font-bold text-neutral-900 group-hover:text-blue-800">Log Daily Worker</div>
+                        <div className="text-[10px] text-neutral-400 font-normal">Shift roster & wages</div>
+                      </div>
+                    </button>
+                  )}
+
+                  {hasRole('owner', 'supervisor', 'accountant') && (
+                    <button
+                      id="btn-quick-expense"
+                      onClick={() => {
+                        setIsQuickActionOpen(false);
+                        openNewExpenseModal();
+                      }}
+                      className="w-full flex items-center gap-3 px-3.5 py-2.5 text-left text-xs font-semibold text-neutral-700 hover:text-amber-700 hover:bg-amber-50 transition-colors group cursor-pointer"
+                    >
+                      <div className="w-7 h-7 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                        <Receipt className="w-4 h-4" />
+                      </div>
+                      <div>
+                        <div className="font-bold text-neutral-900 group-hover:text-amber-800">Record Site Expense</div>
+                        <div className="text-[10px] text-neutral-400 font-normal">Scaffold, fuel, tea & food</div>
+                      </div>
+                    </button>
+                  )}
+
+                  <div className="my-1 border-t border-neutral-100" />
+
+                  <Link
+                    to={`/daily-reports?action=new&projectId=${project._id}`}
+                    onClick={() => setIsQuickActionOpen(false)}
+                    className="w-full flex items-center gap-3 px-3.5 py-2.5 text-left text-xs font-semibold text-neutral-700 hover:text-neutral-900 hover:bg-neutral-50 transition-colors group"
+                  >
+                    <div className="w-7 h-7 rounded-lg bg-neutral-100 text-neutral-700 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                      <FileText className="w-4 h-4" />
+                    </div>
+                    <div>
+                      <div className="font-bold text-neutral-900">Daily Work Report</div>
+                      <div className="text-[10px] text-neutral-400 font-normal">Log coat progress & photos</div>
+                    </div>
+                  </Link>
+                </div>
+              )}
+            </div>
+
+            {/* 2. Progress Stage Button */}
+            {hasRole('owner', 'supervisor') && (
+              <button
+                type="button"
+                onClick={() => {
+                  setProgressForm({
+                    progressPercentage: currentProgress,
+                    status: project.status,
+                    notes: project.notes || '',
+                  });
+                  setIsProgressModalOpen(true);
+                }}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-bold bg-neutral-100 text-neutral-800 hover:bg-neutral-200 transition-colors cursor-pointer"
+                title="Click to update execution stage"
+              >
+                <SlidersHorizontal className="w-3.5 h-3.5 text-neutral-600" />
+                <span>Stage: {currentProgress}%</span>
+              </button>
+            )}
+
+            {/* 3. Share Live Pass (WhatsApp) */}
+            <button
+              type="button"
               onClick={() => {
-                setProgressForm({
-                  progressPercentage: currentProgress,
-                  status: project.status,
-                  notes: project.notes || '',
-                });
-                setIsProgressModalOpen(true);
+                const url = `${window.location.origin}/portal/${project.clientPortalToken || project._id}`;
+                const clean = (project.customerId?.phone || '').replace(/[^\d]/g, '');
+                const phone = clean.length === 10 ? '91' + clean : clean;
+                const text = `🎨 *Trichy Royal Painting Contractors — Live Homeowner Pass*\n\nVanakkam ${project.customerId?.name || 'Homeowner'},\nTrack daily painting progress, photo logs, and milestone stages for your property in ${project.siteAddress?.area || 'Trichy'}:\n🔗 *Live Pass:* ${url}\n\nNo login required!`;
+                window.open(`https://wa.me/${phone}?text=${encodeURIComponent(text)}`, '_blank');
               }}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-300 hover:bg-emerald-100 transition-colors cursor-pointer"
+              title="Share live pass directly with homeowner on WhatsApp"
             >
-              Custom
-            </Button>
+              <Share2 className="w-3.5 h-3.5 text-emerald-600" />
+              <span>Share Pass</span>
+            </button>
+
+            {/* 4. More Options Dropdown (...) */}
+            <div className="relative" ref={moreMenuRef}>
+              <button
+                type="button"
+                onClick={() => setIsMoreMenuOpen(!isMoreMenuOpen)}
+                className="p-2 rounded-full border border-neutral-200 hover:bg-neutral-100 text-neutral-700 transition-colors cursor-pointer"
+                title="More project actions"
+              >
+                <MoreHorizontal className="w-4 h-4" />
+              </button>
+
+              {isMoreMenuOpen && (
+                <div className="absolute right-0 mt-2 w-52 rounded-2xl bg-white border border-neutral-200/80 shadow-xl py-1.5 z-50 animate-in fade-in zoom-in-95 duration-100">
+                  <a
+                    href={`/portal/${project.clientPortalToken || project._id}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    onClick={() => setIsMoreMenuOpen(false)}
+                    className="flex items-center gap-2 px-3.5 py-2 text-xs font-medium text-neutral-700 hover:bg-neutral-50 hover:text-neutral-900 transition-colors"
+                  >
+                    <ExternalLink className="w-3.5 h-3.5 text-neutral-500" />
+                    <span>Open Client Pass</span>
+                  </a>
+
+                  {hasRole('owner', 'supervisor') && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsMoreMenuOpen(false);
+                        setIsEditModalOpen(true);
+                      }}
+                      className="w-full flex items-center gap-2 px-3.5 py-2 text-xs font-medium text-neutral-700 hover:bg-neutral-50 hover:text-neutral-900 transition-colors text-left cursor-pointer"
+                    >
+                      <Edit2 className="w-3.5 h-3.5 text-neutral-500" />
+                      <span>Edit Contract Terms</span>
+                    </button>
+                  )}
+
+                  {hasRole('owner', 'supervisor') && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsMoreMenuOpen(false);
+                        setIsDelayModalOpen(true);
+                      }}
+                      className="w-full flex items-center gap-2 px-3.5 py-2 text-xs font-medium text-amber-700 hover:bg-amber-50 transition-colors text-left cursor-pointer"
+                    >
+                      <AlertTriangle className="w-3.5 h-3.5 text-amber-600" />
+                      <span>Log Delay Mitigation</span>
+                    </button>
+                  )}
+
+                  {hasRole('owner') && (
+                    <>
+                      <div className="my-1 border-t border-neutral-100" />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsMoreMenuOpen(false);
+                          handleDeleteProject();
+                        }}
+                        disabled={isDeletingProject}
+                        className="w-full flex items-center gap-2 px-3.5 py-2 text-xs font-medium text-rose-600 hover:bg-rose-50 transition-colors text-left cursor-pointer disabled:opacity-50"
+                      >
+                        <Trash2 className="w-3.5 h-3.5 text-rose-600" />
+                        <span>Delete Contract</span>
+                      </button>
+                    </>
+                  )}
+                </div>
+              )}
+            </div>
           </div>
         </div>
+      </div>
 
-        {/* Progress Bar with Gradient */}
-        <div className="space-y-2 mt-4">
-          <div className="flex items-center justify-between text-xs font-extrabold text-neutral-900">
-            <span>Site Stage</span>
-            <span className="text-sm text-emerald-600">{currentProgress}% Completed</span>
+      {/* 2. Executive Project Command Bento Hub */}
+      <div className="bg-white rounded-3xl border border-neutral-100/90 shadow-card-clean p-6 sm:p-7 space-y-6">
+        {/* Upper Track: Milestone Execution Velocity & Quick Advance */}
+        <div className="space-y-3">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <span className="relative flex h-2.5 w-2.5">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
+              </span>
+              <span className="text-xs font-bold text-neutral-900 uppercase tracking-wider font-mono">
+                Site Execution Progress
+              </span>
+              <span className="text-xs font-extrabold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">
+                {currentProgress}% Completed
+              </span>
+            </div>
+
+            {/* Quick Set Advance Pills */}
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <span className="text-[11px] font-semibold text-neutral-400 mr-1">Quick Set:</span>
+              {[25, 50, 75, 100].map((pct) => (
+                <button
+                  key={pct}
+                  onClick={() => handleQuickProgressUpdate(pct)}
+                  className={`px-3 py-1 rounded-full text-xs font-semibold transition-all cursor-pointer ${
+                    currentProgress === pct
+                      ? 'bg-neutral-900 text-white shadow-xs font-bold'
+                      : 'bg-neutral-100 hover:bg-neutral-200 text-neutral-700'
+                  }`}
+                >
+                  {pct}%
+                </button>
+              ))}
+              <Button
+                variant="outline"
+                size="xs"
+                icon={SlidersHorizontal}
+                onClick={() => {
+                  setProgressForm({
+                    progressPercentage: currentProgress,
+                    status: project.status,
+                    notes: project.notes || '',
+                  });
+                  setIsProgressModalOpen(true);
+                }}
+              >
+                Custom
+              </Button>
+            </div>
           </div>
-          <div className="w-full bg-neutral-100 rounded-full h-3 overflow-hidden">
+
+          {/* Progress Bar Track */}
+          <div className="w-full bg-neutral-100 rounded-full h-3.5 overflow-hidden p-0.5 border border-neutral-200/50">
             <div
               className={`h-full rounded-full transition-all duration-500 ${
                 project.status === 'Delayed'
                   ? 'bg-rose-500'
                   : currentProgress >= 100
                   ? 'bg-emerald-500'
-                  : 'bg-gradient-to-r from-amber-400 via-emerald-400 to-brand-500'
+                  : 'bg-gradient-to-r from-amber-400 via-emerald-400 to-emerald-600'
               }`}
-              style={{ width: `${Math.min(100, currentProgress)}%` }}
+              style={{ width: `${Math.min(100, Math.max(2, currentProgress))}%` }}
             />
           </div>
+
+          <div className="flex items-center justify-between text-[11px] text-neutral-400 font-mono">
+            <span>Start: {formatDate(project.startDate)}</span>
+            <span>Target: {formatDate(project.expectedEndDate || project.expectedCompletionDate)}</span>
+          </div>
+
+          {project.status === 'Delayed' && (
+            <div className="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-xs flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2 text-rose-800 font-medium">
+                <AlertTriangle className="w-4 h-4 shrink-0 text-rose-600" />
+                <span>Site execution delayed: <strong>{project.delayReason || 'Mitigation required'}</strong></span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsDelayModalOpen(true)}
+                className="px-3 py-1 bg-white border border-rose-300 text-rose-700 hover:bg-rose-100 rounded-full font-bold text-xs transition-colors shrink-0 cursor-pointer"
+              >
+                Resolve Delay
+              </button>
+            </div>
+          )}
         </div>
 
-        {project.status === 'Delayed' && (
-          <div className="mt-4 p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-xs flex items-center justify-between">
-            <div className="flex items-center gap-2 text-rose-800">
-              <AlertTriangle className="w-4 h-4 shrink-0 text-rose-600" />
-              <span>Project marked delayed. Reason: <strong>{project.delayReason || 'Pending mitigation plan'}</strong></span>
+        {/* Divider */}
+        <div className="border-t border-neutral-100" />
+
+        {/* Lower Bento Grid: 4 Core Financial & Margin Command Tiles */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {/* Card 1: Contract Revenue */}
+          <div className="bg-neutral-50/70 rounded-2xl p-4.5 border border-neutral-100 hover:border-neutral-200 transition-all duration-200 flex flex-col justify-between">
+            <div>
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold text-neutral-500">Agreed Contract Value</span>
+                <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-100">
+                  Zero Tax
+                </span>
+              </div>
+              <div className="text-2xl font-extrabold text-neutral-900 tracking-tight my-2 font-sans">
+                {formatINR(contractValue)}
+              </div>
             </div>
-            <Button
-              variant="outline"
-              size="xs"
-              onClick={() => setIsDelayModalOpen(true)}
-              className="text-rose-700 border-rose-300 hover:bg-rose-100"
-            >
-              Resolve Delay
-            </Button>
+            <div className="text-[11px] text-neutral-400 font-medium pt-2 border-t border-neutral-100">
+              Contract #{project.projectNumber} • Net agreed
+            </div>
           </div>
-        )}
+
+          {/* Card 2: Customer Collections */}
+          <div
+            onClick={() => setActiveTab('payments')}
+            className="bg-neutral-50/70 rounded-2xl p-4.5 border border-neutral-100 hover:border-emerald-200 hover:bg-emerald-50/30 transition-all duration-200 cursor-pointer flex flex-col justify-between group"
+            title="Click to view Customer Payments & Receipts ledger"
+          >
+            <div>
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold text-neutral-500 group-hover:text-emerald-800 transition-colors">
+                  Customer Collections
+                </span>
+                <span className="text-[10px] font-bold text-emerald-700 bg-emerald-100/70 px-2 py-0.5 rounded-full">
+                  {collectionPercentage}% Paid
+                </span>
+              </div>
+              <div className="text-2xl font-extrabold text-emerald-600 tracking-tight my-2 font-sans">
+                {formatINR(totalCollected)}
+              </div>
+            </div>
+            <div className="text-[11px] font-semibold text-amber-700 group-hover:text-amber-800 transition-colors pt-2 border-t border-neutral-100 flex items-center justify-between">
+              <span>Pending: {formatINR(pendingCustomerPayment)}</span>
+              <ArrowUpRight className="w-3.5 h-3.5 text-neutral-400 group-hover:text-amber-700 group-hover:translate-x-0.5 transition-transform" />
+            </div>
+          </div>
+
+          {/* Card 3: Total Direct Site Cost */}
+          <div
+            onClick={() => setActiveTab('pnl')}
+            className="bg-neutral-50/70 rounded-2xl p-4.5 border border-neutral-100 hover:border-neutral-200 hover:bg-neutral-100/50 transition-all duration-200 cursor-pointer flex flex-col justify-between group"
+            title="Click to view full P&L Statement and Cost breakdown"
+          >
+            <div>
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold text-neutral-500 group-hover:text-neutral-900 transition-colors">
+                  Direct Site Costs
+                </span>
+                <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
+                  pnl.isOverBudget
+                    ? 'text-rose-700 bg-rose-50 border-rose-200'
+                    : 'text-neutral-700 bg-neutral-100 border-neutral-200'
+                }`}>
+                  {pnl.isOverBudget ? 'Over Budget' : 'Within Budget'}
+                </span>
+              </div>
+              <div className="text-2xl font-extrabold text-neutral-900 tracking-tight my-2 font-sans">
+                {formatINR(pnl.totalDirectCost)}
+              </div>
+            </div>
+            <div className="text-[11px] text-neutral-500 font-medium pt-2 border-t border-neutral-100 flex items-center justify-between">
+              <span>Mat: {formatINR(pnl.breakdown?.materialCost || 0)} • Lab: {formatINR(pnl.breakdown?.laborCost || 0)}</span>
+              <ArrowUpRight className="w-3.5 h-3.5 text-neutral-400 group-hover:text-neutral-700 group-hover:translate-x-0.5 transition-transform" />
+            </div>
+          </div>
+
+          {/* Card 4: Gross Profit & Margin Yield */}
+          <div
+            onClick={() => setActiveTab('pnl')}
+            className="bg-neutral-50/70 rounded-2xl p-4.5 border border-neutral-100 hover:border-emerald-200 hover:bg-emerald-50/30 transition-all duration-200 cursor-pointer flex flex-col justify-between group"
+            title="Click to view Margin Analysis"
+          >
+            <div>
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold text-neutral-500 group-hover:text-emerald-800 transition-colors">
+                  Estimated Gross Profit
+                </span>
+                <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
+                  {pnl.grossMarginPercentage}% Margin
+                </span>
+              </div>
+              <div className="text-2xl font-extrabold text-emerald-600 tracking-tight my-2 font-sans">
+                {formatINR(pnl.grossProfit)}
+              </div>
+            </div>
+            <div className="text-[11px] font-semibold text-emerald-700 group-hover:text-emerald-800 transition-colors pt-2 border-t border-neutral-100 flex items-center justify-between">
+              <span>{pnl.grossProfit >= 0 ? '✓ Profitable Yield' : '⚠ Negative Margin'}</span>
+              <ArrowUpRight className="w-3.5 h-3.5 text-neutral-400 group-hover:text-emerald-700 group-hover:translate-x-0.5 transition-transform" />
+            </div>
+          </div>
+        </div>
       </div>
 
       {/* 5. Tabs Navigation */}
@@ -1244,7 +1350,7 @@ export const ProjectDetailPage = () => {
             },
             {
               id: 'invoices',
-              label: 'Milestone Tax Invoices',
+              label: 'Milestone Invoices',
               badge: invoices.length,
               icon: CreditCard,
             },
@@ -2183,19 +2289,21 @@ export const ProjectDetailPage = () => {
               </div>
 
               <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs">
-                  <thead>
-                    <tr className="bg-neutral-50/70 border-b border-neutral-100 text-[11px] font-bold text-neutral-500 uppercase tracking-wider">
-                      <th className="py-3 px-5">Financial Component</th>
-                      <th className="py-3 px-5">Accounting Source</th>
-                      <th className="py-3 px-5 text-right">Actual Incurred / Realized</th>
-                      <th className="py-3 px-5 text-right">% of Revenue</th>
-                      <th className="py-3 px-5 text-center">Status</th>
+                <table className="w-full text-left text-xs border-collapse">
+                  <thead className="bg-[#18191B] border-b border-neutral-800 text-[11px] font-bold text-white uppercase tracking-wider">
+                    <tr>
+                      <th className="py-3 px-4 text-center text-white font-bold w-14">S.No</th>
+                      <th className="py-3 px-5 text-white font-bold">Financial Component</th>
+                      <th className="py-3 px-5 text-white font-bold">Accounting Source</th>
+                      <th className="py-3 px-5 text-white font-bold text-right">Actual Incurred / Realized</th>
+                      <th className="py-3 px-5 text-white font-bold text-right">% of Revenue</th>
+                      <th className="py-3 px-5 text-white font-bold text-center">Status</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-neutral-100">
                     {/* Revenue Rows */}
                     <tr className="bg-neutral-50/40 font-bold text-neutral-900">
+                      <td className="py-3 px-4 text-center font-mono text-neutral-400 font-semibold text-[11px] w-14">1</td>
                       <td className="py-3 px-5">Total Contract Value (Agreed)</td>
                       <td className="py-3 px-5 font-normal text-neutral-500">Client Contract Sum</td>
                       <td className="py-3 px-5 text-right font-extrabold text-neutral-900">{formatINR(pnl.agreedRevenue)}</td>
@@ -2205,8 +2313,9 @@ export const ProjectDetailPage = () => {
                       </td>
                     </tr>
                     <tr className="text-neutral-700">
-                      <td className="py-2.5 px-5 pl-8">Progress Tax Invoices Issued</td>
-                      <td className="py-2.5 px-5 text-neutral-500">{invoices.length} Tax Invoice(s)</td>
+                      <td className="py-2.5 px-4 text-center font-mono text-neutral-400 font-semibold text-[11px] w-14">2</td>
+                      <td className="py-2.5 px-5 pl-8">Progress Invoices Issued</td>
+                      <td className="py-2.5 px-5 text-neutral-500">{invoices.length} Milestone Invoice(s)</td>
                       <td className="py-2.5 px-5 text-right font-medium">{formatINR(pnl.totalInvoiced)}</td>
                       <td className="py-2.5 px-5 text-right text-neutral-400">
                         {pnl.agreedRevenue > 0 ? `${((pnl.totalInvoiced / pnl.agreedRevenue) * 100).toFixed(1)}%` : '—'}
@@ -2216,6 +2325,7 @@ export const ProjectDetailPage = () => {
                       </td>
                     </tr>
                     <tr className="text-neutral-700">
+                      <td className="py-2.5 px-4 text-center font-mono text-neutral-400 font-semibold text-[11px] w-14">3</td>
                       <td className="py-2.5 px-5 pl-8">Customer Payments Realized (Inflow)</td>
                       <td className="py-2.5 px-5 text-neutral-500">Bank / UPI Receipts</td>
                       <td className="py-2.5 px-5 text-right font-bold text-emerald-600">{formatINR(pnl.totalCollected)}</td>
@@ -2229,11 +2339,12 @@ export const ProjectDetailPage = () => {
 
                     {/* Direct Costs Section Header */}
                     <tr className="bg-neutral-100/60 font-bold text-neutral-800 text-[11px] tracking-wide uppercase">
-                      <td colSpan="5" className="py-2.5 px-5">Less: Direct Site Execution Costs</td>
+                      <td colSpan="6" className="py-2.5 px-5">Less: Direct Site Execution Costs</td>
                     </tr>
 
                     {/* Cost 1: Materials */}
                     <tr className="text-neutral-800 hover:bg-neutral-50/50">
+                      <td className="py-3 px-4 text-center font-mono text-neutral-400 font-semibold text-[11px] w-14">4</td>
                       <td className="py-3 px-5 font-semibold">1. Asian Paints, Primers & Wall Putty</td>
                       <td className="py-3 px-5 text-neutral-500">
                         {materialMovements.length} purchases & warehouse issues
@@ -2251,6 +2362,7 @@ export const ProjectDetailPage = () => {
 
                     {/* Cost 2: Labor */}
                     <tr className="text-neutral-800 hover:bg-neutral-50/50">
+                      <td className="py-3 px-4 text-center font-mono text-neutral-400 font-semibold text-[11px] w-14">5</td>
                       <td className="py-3 px-5 font-semibold">2. Painter Daily Wages & Master Craftsmen</td>
                       <td className="py-3 px-5 text-neutral-500">Site wage vouchers</td>
                       <td className="py-3 px-5 text-right font-bold text-neutral-900">
@@ -2266,6 +2378,7 @@ export const ProjectDetailPage = () => {
 
                     {/* Cost 3: Equipment */}
                     <tr className="text-neutral-800 hover:bg-neutral-50/50">
+                      <td className="py-3 px-4 text-center font-mono text-neutral-400 font-semibold text-[11px] w-14">6</td>
                       <td className="py-3 px-5 font-semibold">3. Equipment & Scaffolding Rental</td>
                       <td className="py-3 px-5 text-neutral-500">High-reach scaffolding & sprayers</td>
                       <td className="py-3 px-5 text-right font-bold text-neutral-900">
@@ -2281,6 +2394,7 @@ export const ProjectDetailPage = () => {
 
                     {/* Cost 4: Transport */}
                     <tr className="text-neutral-800 hover:bg-neutral-50/50">
+                      <td className="py-3 px-4 text-center font-mono text-neutral-400 font-semibold text-[11px] w-14">7</td>
                       <td className="py-3 px-5 font-semibold">4. Transport, Material Freight & Fuel</td>
                       <td className="py-3 px-5 text-neutral-500">Tempo / Auto delivery logistics</td>
                       <td className="py-3 px-5 text-right font-bold text-neutral-900">
@@ -2296,6 +2410,7 @@ export const ProjectDetailPage = () => {
 
                     {/* Cost 5: Food & Misc */}
                     <tr className="text-neutral-800 hover:bg-neutral-50/50">
+                      <td className="py-3 px-4 text-center font-mono text-neutral-400 font-semibold text-[11px] w-14">8</td>
                       <td className="py-3 px-5 font-semibold">5. Food, Site Utilities & Misc.</td>
                       <td className="py-3 px-5 text-neutral-500">Site refreshments & consumables</td>
                       <td className="py-3 px-5 text-right font-bold text-neutral-900">
@@ -2311,6 +2426,7 @@ export const ProjectDetailPage = () => {
 
                     {/* Total Cost Highlight Row */}
                     <tr className="bg-rose-50/50 font-bold text-neutral-900 border-t-2 border-neutral-200">
+                      <td className="py-3.5 px-4 text-center font-mono text-rose-700 font-semibold text-[11px] w-14">9</td>
                       <td className="py-3.5 px-5 text-rose-900 font-extrabold">TOTAL DIRECT SITE COSTS</td>
                       <td className="py-3.5 px-5 font-normal text-rose-700">All materials + labor + rentals</td>
                       <td className="py-3.5 px-5 text-right font-black text-rose-700 text-sm">{formatINR(pnl.totalDirectCost)}</td>
@@ -2324,6 +2440,7 @@ export const ProjectDetailPage = () => {
 
                     {/* Gross Profit Highlight Row */}
                     <tr className="bg-emerald-50/60 font-extrabold text-neutral-900 border-t-2 border-emerald-300">
+                      <td className="py-4 px-4 text-center font-mono text-emerald-800 font-bold text-[11px] w-14">10</td>
                       <td className="py-4 px-5 text-emerald-900 text-sm">ESTIMATED GROSS PROFIT (P&L)</td>
                       <td className="py-4 px-5 font-normal text-emerald-700">Revenue − Total Direct Cost</td>
                       <td className="py-4 px-5 text-right font-black text-emerald-700 text-base">{formatINR(pnl.grossProfit)}</td>
@@ -2543,7 +2660,7 @@ export const ProjectDetailPage = () => {
                 },
               ]}
               data={invoices}
-              emptyMessage="No tax invoices issued for this project yet."
+              emptyMessage="No milestone invoices issued for this project yet."
               onRowClick={(inv) => navigate(`/invoices/${inv._id}`)}
             />
           </div>
@@ -3396,7 +3513,7 @@ export const ProjectDetailPage = () => {
           {invoices.length > 0 && (
             <div>
               <label className="block text-xs font-semibold text-neutral-700 mb-1">
-                Link to Tax / Milestone Invoice (Optional)
+                Link to Milestone Invoice (Optional)
               </label>
               <select
                 value={paymentForm.invoiceId}

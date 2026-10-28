@@ -4,8 +4,8 @@ const BusinessSettings = require('../models/BusinessSettings');
 const { successResponse, paginatedResponse, errorResponse } = require('../utils/apiResponse');
 const { logAudit } = require('../utils/auditLogger');
 
-// Helper to compute invoice totals
-const calculateInvoiceTotals = (lineItems = [], taxRate = 18) => {
+// Helper to compute invoice totals (Tax-Free default)
+const calculateInvoiceTotals = (lineItems = [], taxRate = 0) => {
   const items = lineItems.map((item) => {
     const qty = Number(item.quantity) || 0;
     const price = Number(item.unitPrice) || 0;

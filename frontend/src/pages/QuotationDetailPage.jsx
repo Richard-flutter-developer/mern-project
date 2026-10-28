@@ -13,6 +13,7 @@ import {
   FileCheck,
   Paintbrush,
   Trash2,
+  Share2,
 } from 'lucide-react';
 import { quotationsApi } from '../services/api';
 import { useNotification } from '../context/NotificationContext';
@@ -58,6 +59,39 @@ export const QuotationDetailPage = () => {
     } catch (err) {
       addToast(err.message || 'Failed to update status', 'error');
     }
+  };
+
+  const handleShareWhatsApp = () => {
+    let clean = (customer?.phone || '').replace(/[^\d]/g, '');
+    if (clean.length === 10) clean = '91' + clean;
+
+    const itemsSummary = (quotation.lineItems || [])
+      .slice(0, 4)
+      .map((it) => `• *${it.description}* (${it.quantity} ${it.unit || 'sq ft'}) - ${formatINR(it.amount)}`)
+      .join('\n');
+
+    const text = `🎨 *Trichy Royal Painting Contractors*
+*Quotation Ref:* ${quotation.quotationNumber}
+
+Vanakkam ${customer?.name || 'Valued Client'},
+Here is your painting quotation summary for your property in ${quotation.siteAddress?.area || 'Trichy'}:
+
+📋 *Estimate Line Items:*
+${itemsSummary}
+${quotation.lineItems?.length > 4 ? `_(and ${quotation.lineItems.length - 4} more items...)_\n` : ''}
+───────────────
+*Subtotal:* ${formatINR(quotation.subtotal)}
+*Total Quote:* *${formatINR(quotation.grandTotal || quotation.subtotal)}*
+───────────────
+
+✅ *Our Quality Guarantee:*
+• Asian Paints & Berger certified materials
+• 2-Coat Putty & Machine Sanding
+• 100% floor masking and site cleanup
+
+Call us at +91 98424 56789 to schedule your commencement date!`;
+
+    window.open(`https://wa.me/${clean}?text=${encodeURIComponent(text)}`, '_blank');
   };
 
   const handleConvertToProject = async () => {
@@ -126,6 +160,16 @@ export const QuotationDetailPage = () => {
           badge={<StatusBadge status={quotation.status} size="sm" />}
           actions={
             <div className="flex items-center gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                icon={Share2}
+                onClick={handleShareWhatsApp}
+                className="text-emerald-700 border-emerald-300 hover:bg-emerald-50"
+              >
+                Send via WhatsApp
+              </Button>
+
               <Button
                 variant="outline"
                 size="sm"
@@ -214,8 +258,6 @@ export const QuotationDetailPage = () => {
               No. 42, 10th Cross East, Thillai Nagar, Tiruchirappalli – 620018, Tamil Nadu
               <br />
               Phone: +91 98424 56789 • Email: info@trichypainting.in
-              <br />
-              <span className="font-semibold text-slate-700">GSTIN: 33AABCT1234F1Z5</span>
             </p>
           </div>
 
@@ -242,9 +284,6 @@ export const QuotationDetailPage = () => {
             <p className="text-sm font-bold text-slate-900">{customer?.name || 'Customer'}</p>
             <p className="text-slate-600 mt-0.5">{formatPhone(customer?.phone)}</p>
             {customer?.email && <p className="text-slate-500">{customer.email}</p>}
-            {customer?.gstNumber && (
-              <p className="text-slate-500 mt-1">GSTIN: {customer.gstNumber}</p>
-            )}
           </div>
 
           <div>
@@ -267,15 +306,15 @@ export const QuotationDetailPage = () => {
           </h3>
 
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs border border-slate-200">
-              <thead className="bg-slate-50 text-[11px] font-semibold text-slate-600 uppercase tracking-wider border-b border-slate-200">
+            <table className="w-full text-left text-xs border border-neutral-200">
+              <thead className="bg-[#18191B] text-[11px] font-bold text-white uppercase tracking-wider border-b border-neutral-800">
                 <tr>
-                  <th className="px-3.5 py-2.5 w-10 text-center">#</th>
-                  <th className="px-4 py-2.5">Scope Description & Coating System</th>
-                  <th className="px-3 py-2.5">Brand & Product</th>
-                  <th className="px-3 py-2.5 text-right">Area (Sq Ft)</th>
-                  <th className="px-3 py-2.5 text-right">Rate / Sq Ft</th>
-                  <th className="px-4 py-2.5 text-right">Amount (₹)</th>
+                  <th className="px-3.5 py-3 w-14 text-center text-white font-bold">S.No</th>
+                  <th className="px-4 py-3 text-white font-bold">Scope Description & Coating System</th>
+                  <th className="px-3 py-3 text-white font-bold">Brand & Product</th>
+                  <th className="px-3 py-3 text-right text-white font-bold">Area (Sq Ft)</th>
+                  <th className="px-3 py-3 text-right text-white font-bold">Rate / Sq Ft</th>
+                  <th className="px-4 py-3 text-right text-white font-bold">Amount (₹)</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -361,18 +400,11 @@ export const QuotationDetailPage = () => {
               </div>
             )}
 
-            <div className="flex justify-between text-slate-600 pt-1.5 border-t border-slate-200">
-              <span>CGST (9%) + SGST (9%):</span>
-              <span className="font-semibold text-slate-900">
-                {formatINR(quotation.taxAmount)}
-              </span>
-            </div>
-
             <div className="flex justify-between text-base font-bold text-slate-900 pt-2 border-t-2 border-slate-900">
-              <span>Grand Total:</span>
-              <span className="text-brand-800">{formatINR(quotation.grandTotal)}</span>
+              <span>Total Contract Amount:</span>
+              <span className="text-brand-800">{formatINR(quotation.grandTotal || quotation.subtotal)}</span>
             </div>
-            <p className="text-[10px] text-slate-400 text-right">All taxes included</p>
+            <p className="text-[10px] text-emerald-600 font-medium text-right">Tax-Free • No GST applicable</p>
           </div>
         </div>
 

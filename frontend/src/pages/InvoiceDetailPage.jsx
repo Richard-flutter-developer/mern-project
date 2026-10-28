@@ -15,6 +15,7 @@ import {
   Mail,
   Edit2,
   Trash2,
+  Share2,
 } from 'lucide-react';
 import { invoicesApi, paymentsApi } from '../services/api';
 import { useNotification } from '../context/NotificationContext';
@@ -120,6 +121,37 @@ export const InvoiceDetailPage = () => {
     }
   };
 
+  const handleShareWhatsApp = () => {
+    let clean = (customer?.phone || '').replace(/[^\d]/g, '');
+    if (clean.length === 10) clean = '91' + clean;
+
+    const upiLink = `upi://pay?pa=trichypainting@okhdfcbank&pn=Trichy%20Royal%20Painting&am=${balanceDue}&cu=INR&tn=Invoice_${invoice?.invoiceNumber}`;
+
+    const text = `🎨 *Trichy Royal Painting Contractors*
+*Milestone Billing Invoice:* ${invoice?.invoiceNumber}
+
+Vanakkam ${customer?.name || 'Sir/Madam'},
+Here is your milestone payment summary for: *${project?.title || 'Painting Contract'}*.
+
+📋 *Invoice Breakdown:*
+• Invoice Amount: ${formatINR(invoice?.subtotal || invoice?.totalAmount)}
+• Total Invoice: *${formatINR(invoice?.totalAmount || invoice?.subtotal)}*
+• Paid to date: ${formatINR(invoice?.paidAmount || 0)}
+───────────────
+*Balance Due:* *${formatINR(balanceDue)}*
+*Due Date:* ${formatDate(invoice?.dueDate)}
+───────────────
+
+💳 *Instant UPI Payment:*
+• UPI VPA: trichypainting@okhdfcbank
+• Pay Direct Link: ${upiLink}
+
+Thank you for choosing Trichy Royal Painting Contractors!
+Helpline: +91 98424 56789`;
+
+    window.open(`https://wa.me/${clean}?text=${encodeURIComponent(text)}`, '_blank');
+  };
+
   useEffect(() => {
     fetchInvoice();
   }, [id]);
@@ -194,6 +226,16 @@ export const InvoiceDetailPage = () => {
                 Print / PDF
               </Button>
 
+              <Button
+                variant="outline"
+                size="sm"
+                className="text-emerald-700 border-emerald-300 hover:bg-emerald-50"
+                icon={Share2}
+                onClick={handleShareWhatsApp}
+              >
+                WhatsApp Invoice
+              </Button>
+
               {hasRole('owner', 'accountant') && (
                 <Button
                   variant="outline"
@@ -247,7 +289,7 @@ export const InvoiceDetailPage = () => {
                   TRICHY ROYAL PAINTING CONTRACTORS
                 </h1>
                 <p className="text-[11px] font-semibold text-brand-700 tracking-wider uppercase mt-1">
-                  Tax Invoice / Milestone Billing Voucher
+                  Milestone Billing Invoice / Bill of Supply (Tax-Free)
                 </p>
               </div>
             </div>
@@ -255,8 +297,6 @@ export const InvoiceDetailPage = () => {
               No. 42, 10th Cross East, Thillai Nagar, Tiruchirappalli – 620018, Tamil Nadu
               <br />
               Phone: +91 98424 56789 • Email: billing@trichypainting.in
-              <br />
-              <span className="font-semibold text-slate-700">GSTIN: 33AABCT1234F1Z5 • PAN: AABCT1234F</span>
             </p>
           </div>
 
@@ -287,9 +327,6 @@ export const InvoiceDetailPage = () => {
               {customer?.address?.street ? `${customer.address.street}, ` : ''}
               {customer?.address?.area || 'Trichy'}
             </p>
-            {customer?.gstNumber && (
-              <p className="text-slate-700 font-semibold mt-1">GSTIN: {customer.gstNumber}</p>
-            )}
           </div>
 
           <div>
@@ -308,14 +345,12 @@ export const InvoiceDetailPage = () => {
 
         {/* Milestone Schedule Table */}
         <div className="py-6">
-          <table className="w-full text-left text-xs border border-slate-200">
-            <thead className="bg-slate-50 text-[11px] font-semibold text-slate-600 uppercase tracking-wider border-b border-slate-200">
+          <table className="w-full text-left text-xs border border-neutral-200">
+            <thead className="bg-[#18191B] text-[11px] font-bold text-white uppercase tracking-wider border-b border-neutral-800">
               <tr>
-                <th className="px-3.5 py-2.5 w-10 text-center">#</th>
-                <th className="px-4 py-2.5">Milestone Description & Work Scope</th>
-                <th className="px-4 py-2.5 text-right">Taxable Amount (₹)</th>
-                <th className="px-3.5 py-2.5 text-right">GST Rate</th>
-                <th className="px-4 py-2.5 text-right">Total (₹)</th>
+                <th className="px-3.5 py-3 w-14 text-center text-white font-bold">S.No</th>
+                <th className="px-4 py-3 text-white font-bold">Milestone Description & Work Scope</th>
+                <th className="px-4 py-3 text-right text-white font-bold">Amount (₹)</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -326,14 +361,9 @@ export const InvoiceDetailPage = () => {
                   </td>
                   <td className="px-4 py-3">
                     <div className="font-bold text-slate-900">{item.description}</div>
-                    <div className="text-[11px] text-slate-500">SAC Code: 995473 (Painting Services)</div>
                   </td>
-                  <td className="px-4 py-3 text-right font-medium text-slate-800">
-                    {formatINR(item.amount)}
-                  </td>
-                  <td className="px-3.5 py-3 text-right text-slate-600">18%</td>
                   <td className="px-4 py-3 text-right font-bold text-slate-900">
-                    {formatINR(item.amount * 1.18)}
+                    {formatINR(item.amount)}
                   </td>
                 </tr>
               ))}
@@ -360,29 +390,20 @@ export const InvoiceDetailPage = () => {
           {/* Totals Summary */}
           <div className="sm:w-72 bg-slate-50 p-4 rounded-xl border border-slate-200/90 space-y-2">
             <div className="flex justify-between text-slate-600">
-              <span>Taxable Subtotal:</span>
+              <span>Subtotal:</span>
               <span className="font-semibold text-slate-900">
-                {formatINR(invoice.subtotal)}
+                {formatINR(invoice.subtotal || invoice.totalAmount)}
               </span>
             </div>
 
-            <div className="flex justify-between text-slate-600">
-              <span>CGST (9%):</span>
-              <span className="font-semibold text-slate-900">
-                {formatINR((invoice.taxAmount || 0) / 2)}
-              </span>
-            </div>
-
-            <div className="flex justify-between text-slate-600">
-              <span>SGST (9%):</span>
-              <span className="font-semibold text-slate-900">
-                {formatINR((invoice.taxAmount || 0) / 2)}
-              </span>
+            <div className="flex justify-between text-neutral-500 text-[11px]">
+              <span>Tax (GST):</span>
+              <span className="font-semibold text-emerald-600">Tax-Free (0%)</span>
             </div>
 
             <div className="flex justify-between text-base font-bold text-slate-900 pt-2 border-t border-slate-200">
               <span>Invoice Total:</span>
-              <span className="text-slate-900">{formatINR(invoice.totalAmount)}</span>
+              <span className="text-slate-900">{formatINR(invoice.totalAmount || invoice.subtotal)}</span>
             </div>
 
             <div className="flex justify-between text-xs font-semibold text-emerald-700">
@@ -408,19 +429,23 @@ export const InvoiceDetailPage = () => {
               Payment Receipts Applied to this Invoice
             </h4>
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs border border-slate-100">
-                <thead className="bg-slate-50 text-[10px] font-semibold text-slate-500 uppercase">
+              <table className="w-full text-left text-xs border border-neutral-200">
+                <thead className="bg-[#18191B] text-[10px] font-bold text-white uppercase tracking-wider border-b border-neutral-800">
                   <tr>
-                    <th className="px-3 py-2">Receipt #</th>
-                    <th className="px-3 py-2">Date</th>
-                    <th className="px-3 py-2">Channel</th>
-                    <th className="px-3 py-2">Transaction Ref</th>
-                    <th className="px-3 py-2 text-right">Amount Received</th>
+                    <th className="px-3 py-2.5 text-center text-white font-bold w-14">S.No</th>
+                    <th className="px-3 py-2.5 text-white font-bold">Receipt #</th>
+                    <th className="px-3 py-2.5 text-white font-bold">Date</th>
+                    <th className="px-3 py-2.5 text-white font-bold">Channel</th>
+                    <th className="px-3 py-2.5 text-white font-bold">Transaction Ref</th>
+                    <th className="px-3 py-2.5 text-right text-white font-bold">Amount Received</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {payments.map((p) => (
+                  {payments.map((p, idx) => (
                     <tr key={p._id}>
+                      <td className="px-3 py-2 text-center font-mono text-neutral-500 font-semibold text-[11px] w-14">
+                        {idx + 1}
+                      </td>
                       <td className="px-3 py-2 font-bold text-slate-800">
                         {p.paymentNumber}
                       </td>

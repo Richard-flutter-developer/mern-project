@@ -113,10 +113,35 @@ const projectSchema = new mongoose.Schema({
     type: mongoose.Schema.Types.ObjectId,
     ref: 'User',
   },
+  clientPortalToken: {
+    type: String,
+    unique: true,
+    sparse: true,
+    trim: true,
+  },
+  shadeSelection: [{
+    room: { type: String, default: 'Living Room' },
+    surface: { type: String, default: 'Main Wall' },
+    brand: { type: String, default: 'Asian Paints' },
+    shadeCode: { type: String },
+    shadeName: { type: String },
+    hexColor: { type: String, default: '#E2E8F0' },
+    finish: { type: String, default: 'Royale Luxury Matte' },
+    notes: { type: String },
+  }],
 }, {
   timestamps: true,
   toJSON: { virtuals: true },
   toObject: { virtuals: true },
+});
+
+// Auto-generate client portal token if not present
+projectSchema.pre('save', function (next) {
+  if (!this.clientPortalToken) {
+    const crypto = require('crypto');
+    this.clientPortalToken = crypto.randomBytes(8).toString('hex');
+  }
+  next();
 });
 
 // Virtual aliases for backward/cross-layer compatibility

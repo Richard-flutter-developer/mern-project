@@ -34,7 +34,7 @@ const calculateQuotationTotals = (data) => {
   }
 
   const taxableAmount = Math.max(0, rawSubtotal - discountAmount);
-  const taxRatePercent = typeof data.taxRatePercent !== 'undefined' ? Number(data.taxRatePercent) : 18;
+  const taxRatePercent = typeof data.taxRatePercent !== 'undefined' ? Number(data.taxRatePercent) : 0;
   const taxAmount = Number(((taxableAmount * taxRatePercent) / 100).toFixed(2));
   const grandTotal = Number((taxableAmount + taxAmount).toFixed(2));
 
