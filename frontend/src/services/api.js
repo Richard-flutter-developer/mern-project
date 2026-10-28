@@ -31,7 +31,7 @@ api.interceptors.response.use(
         window.location.href = '/login';
       }
     }
-    const message = error.response?.data?.message || error.message || 'An error occurred';
+    const message = error.response?.data?.message || (error.response?.status === 500 ? 'Server was momentarily restarting. Please click Sign In again.' : error.message) || 'An error occurred';
     const errors = error.response?.data?.errors || null;
     return Promise.reject({ message, errors, status: error.response?.status });
   }

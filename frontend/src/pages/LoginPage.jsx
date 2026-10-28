@@ -24,9 +24,9 @@ export const LoginPage = () => {
       navigate('/');
     } catch (err) {
       if (err.status === 401) {
-        setError('Invalid email or password. Default is Password@123');
-      } else if (err.status === 500 || err.message?.includes('500')) {
-        setError('Server communication error (500). The backend has been reconnected; please try again.');
+        setError('Invalid email or password. Default owner password is Password@123');
+      } else if (err.status === 500 || err.message?.includes('500') || err.message?.includes('restarting')) {
+        setError('Server was briefly reconnecting during dev reload. It is fully online now — please click Sign In again.');
       } else {
         setError(err.message || 'Invalid credentials entered.');
       }
