@@ -3,16 +3,20 @@ const mongoose = require('mongoose');
 let memoryServer = null;
 
 const connectDB = async () => {
+  if (mongoose.connection.readyState >= 1) {
+    return mongoose.connection;
+  }
+
   const uri = process.env.MONGODB_URI || 'mongodb://localhost:27017/painting_business';
   
   try {
     const conn = await mongoose.connect(uri, {
-      serverSelectionTimeoutMS: 3000,
+      serverSelectionTimeoutMS: 5000,
     });
     console.log(`[MongoDB] Connected to database: ${conn.connection.host}/${conn.connection.name}`);
     return conn;
   } catch (err) {
-    if (process.env.NODE_ENV !== 'production') {
+    if (process.env.NODE_ENV !== 'production' && !process.env.VERCEL) {
       console.warn(`[MongoDB] Primary connection failed (${err.message}). Starting MongoMemoryServer for development/testing fallback...`);
       try {
         const { MongoMemoryServer } = require('mongodb-memory-server');
@@ -27,7 +31,7 @@ const connectDB = async () => {
       }
     } else {
       console.error('[MongoDB] Connection error:', err.message);
-      process.exit(1);
+      throw err;
     }
   }
 };

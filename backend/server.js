@@ -84,6 +84,20 @@ app.get('/api/health', (req, res) => {
   });
 });
 
+// Serverless database connection assurance middleware
+const mongoose = require('mongoose');
+app.use(async (req, res, next) => {
+  try {
+    if (mongoose.connection.readyState < 1) {
+      await connectDB();
+    }
+    next();
+  } catch (err) {
+    console.error('[DB Middleware Error]:', err.message);
+    next(err);
+  }
+});
+
 // Import and Mount Routes
 const authRoutes = require('./routes/auth.routes');
 const customerRoutes = require('./routes/customer.routes');
@@ -102,22 +116,27 @@ const dashboardRoutes = require('./routes/dashboard.routes');
 const notificationRoutes = require('./routes/notification.routes');
 const settingsRoutes = require('./routes/settings.routes');
 
-app.use('/api/auth', authRoutes);
-app.use('/api/customers', customerRoutes);
-app.use('/api/leads', leadRoutes);
-app.use('/api/quotations', quotationRoutes);
-app.use('/api/projects', projectRoutes);
-app.use('/api/daily-work-reports', dailyReportRoutes);
-app.use('/api/workers', workerRoutes);
-app.use('/api/attendance', attendanceRoutes);
-app.use('/api/inventory', inventoryRoutes);
-app.use('/api/expenses', expenseRoutes);
-app.use('/api/invoices', invoiceRoutes);
-app.use('/api/payments', paymentRoutes);
-app.use('/api/reports', reportRoutes);
-app.use('/api/dashboard', dashboardRoutes);
-app.use('/api/notifications', notificationRoutes);
-app.use('/api/settings', settingsRoutes);
+const mountAllRoutes = (prefix = '/api') => {
+  app.use(`${prefix}/auth`, authRoutes);
+  app.use(`${prefix}/customers`, customerRoutes);
+  app.use(`${prefix}/leads`, leadRoutes);
+  app.use(`${prefix}/quotations`, quotationRoutes);
+  app.use(`${prefix}/projects`, projectRoutes);
+  app.use(`${prefix}/daily-work-reports`, dailyReportRoutes);
+  app.use(`${prefix}/workers`, workerRoutes);
+  app.use(`${prefix}/attendance`, attendanceRoutes);
+  app.use(`${prefix}/inventory`, inventoryRoutes);
+  app.use(`${prefix}/expenses`, expenseRoutes);
+  app.use(`${prefix}/invoices`, invoiceRoutes);
+  app.use(`${prefix}/payments`, paymentRoutes);
+  app.use(`${prefix}/reports`, reportRoutes);
+  app.use(`${prefix}/dashboard`, dashboardRoutes);
+  app.use(`${prefix}/notifications`, notificationRoutes);
+  app.use(`${prefix}/settings`, settingsRoutes);
+};
+
+mountAllRoutes('/api');
+mountAllRoutes('');
 
 // Catch 404
 app.use(notFoundHandler);
@@ -129,7 +148,7 @@ const PORT = process.env.PORT || 5000;
 
 let server = null;
 
-if (process.env.NODE_ENV !== 'test') {
+if (process.env.NODE_ENV !== 'test' && !process.env.VERCEL) {
   connectDB().then(() => {
     server = app.listen(PORT, '0.0.0.0', () => {
       console.log(`[Server] Painting Business API listening on port ${PORT} in ${process.env.NODE_ENV || 'development'} mode`);
