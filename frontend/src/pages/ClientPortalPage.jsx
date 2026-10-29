@@ -512,13 +512,13 @@ export const ClientPortalPage = () => {
 
             <div className="p-3.5 rounded-2xl bg-white border border-neutral-100">
               <span className="text-[10px] font-bold uppercase tracking-wider text-neutral-400 block mb-1">
-                Official Warranty Cert
+                Handover Verification
               </span>
               <p className="font-bold text-neutral-800">
-                TRP-WTY-2026-{(project.projectNumber || '001').slice(-4)}
+                TRP-HO-{(project.projectNumber || '001').slice(-4)}
               </p>
-              <span className="text-[10px] text-amber-700 font-semibold mt-0.5 block">
-                Certificate issued on handover
+              <span className="text-[10px] text-emerald-700 font-semibold mt-0.5 block">
+                Quality audit signed on handover
               </span>
             </div>
           </div>

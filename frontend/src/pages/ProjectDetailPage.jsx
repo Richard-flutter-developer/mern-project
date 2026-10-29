@@ -50,7 +50,6 @@ import { LoadingSpinner } from '../components/common/LoadingSpinner';
 import { Modal } from '../components/common/Modal';
 import { Input } from '../components/common/Input';
 import { Select } from '../components/common/Select';
-import { WarrantyCertificateModal } from '../components/project/WarrantyCertificateModal';
 import { MoistureMeterLogSection } from '../components/project/MoistureMeterLogSection';
 import { MaterialYieldVarianceTracker } from '../components/project/MaterialYieldVarianceTracker';
 import { formatDate, formatDateTime, formatINR, formatPhone } from '../utils/formatters';
@@ -136,7 +135,6 @@ export const ProjectDetailPage = () => {
   const quickActionRef = useRef(null);
   const [isMoreMenuOpen, setIsMoreMenuOpen] = useState(false);
   const moreMenuRef = useRef(null);
-  const [isWarrantyModalOpen, setIsWarrantyModalOpen] = useState(false);
 
   useEffect(() => {
     const handleClickOutside = (e) => {
@@ -1045,17 +1043,6 @@ export const ProjectDetailPage = () => {
             >
               <Share2 className="w-3.5 h-3.5 text-emerald-600" />
               <span>Share Pass</span>
-            </button>
-
-            {/* 3b. Official Workmanship Warranty Certificate */}
-            <button
-              type="button"
-              onClick={() => setIsWarrantyModalOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-bold bg-amber-50 text-amber-900 border border-amber-300 hover:bg-amber-100 transition-colors cursor-pointer"
-              title="Generate Official Durability Warranty Certificate"
-            >
-              <Award className="w-3.5 h-3.5 text-amber-600" />
-              <span>Warranty Certificate</span>
             </button>
 
             {/* 4. More Options Dropdown (...) */}
@@ -3618,14 +3605,6 @@ export const ProjectDetailPage = () => {
           </div>
         </form>
       </Modal>
-
-      {/* Official Durability Warranty Certificate Modal */}
-      <WarrantyCertificateModal
-        isOpen={isWarrantyModalOpen}
-        onClose={() => setIsWarrantyModalOpen(false)}
-        project={project}
-        customer={project.customerId}
-      />
     </div>
   );
 };
