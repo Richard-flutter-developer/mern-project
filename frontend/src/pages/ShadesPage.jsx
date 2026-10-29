@@ -973,7 +973,9 @@ Helpline: +91 98424 56789`;
         {viewMode === 'photo' ? (
           <div className="mt-4">
             <RealPhotoWallRecolorer
-              activeColor={roomColors[selectedZone] || roomColors.accentWall}
+              roomColors={roomColors}
+              selectedZone={selectedZone}
+              onSelectZone={(zone) => setSelectedZone(zone)}
               lightingMode={lightingMode}
               selectedFinish={selectedFinish}
               selectedTexture={selectedTexture}
