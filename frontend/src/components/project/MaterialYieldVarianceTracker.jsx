@@ -40,12 +40,13 @@ export const MaterialYieldVarianceTracker = ({
   });
 
   // Theoretical standard consumption rates for high-spec Indian residential painting
+  const safeSqFt = Math.max(100, Number(totalSqFt) || 2000);
   // 1L paint covers ~65 sq.ft (2 finish coats)
-  const theoreticalPaintL = Math.round(totalSqFt / 65);
+  const theoreticalPaintL = Math.round(safeSqFt / 65);
   // 1L primer covers ~120 sq.ft (1 coat)
-  const theoreticalPrimerL = Math.round(totalSqFt / 120);
+  const theoreticalPrimerL = Math.round(safeSqFt / 120);
   // 1kg putty covers ~14 sq.ft (2 coats leveling)
-  const theoreticalPuttyKg = Math.round(totalSqFt / 14);
+  const theoreticalPuttyKg = Math.round(safeSqFt / 14);
 
   const calculateVariance = (actual, theoretical) => {
     if (theoretical === 0) return { pct: 0, diff: 0, status: 'normal' };
@@ -226,3 +227,4 @@ export const MaterialYieldVarianceTracker = ({
     </div>
   );
 };
+

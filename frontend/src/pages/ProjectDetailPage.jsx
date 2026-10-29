@@ -277,6 +277,7 @@ export const ProjectDetailPage = () => {
       setIsLoading(false);
     }
   };
+  const fetchProject = fetchProjectDetails;
 
   const loadSupervisors = async () => {
     try {
@@ -1498,7 +1499,7 @@ export const ProjectDetailPage = () => {
             <div className="lg:col-span-3">
               <MoistureMeterLogSection
                 project={project}
-                onProjectUpdated={fetchProject}
+                onProjectUpdated={fetchProjectDetails}
               />
             </div>
           </div>

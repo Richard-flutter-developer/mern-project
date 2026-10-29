@@ -37,10 +37,15 @@ export class ErrorBoundary extends React.Component {
           <h3 className="text-lg font-bold text-white mb-1">
             {this.props.title || 'Component Display Error'}
           </h3>
-          <p className="text-xs text-slate-400 max-w-md mb-5 leading-relaxed">
+          <p className="text-xs text-slate-400 max-w-md mb-3 leading-relaxed">
             {this.props.message ||
               'A rendering issue occurred in this section. Your workspace and data are completely safe.'}
           </p>
+          {this.state.error && (
+            <div className="max-w-xl p-3 mb-4 rounded-xl bg-black/60 border border-rose-500/30 text-rose-300 text-xs font-mono text-left overflow-x-auto whitespace-pre-wrap">
+              {this.state.error.message || String(this.state.error)}
+            </div>
+          )}
           <div className="flex items-center gap-2.5">
             <Button
               variant="primary"

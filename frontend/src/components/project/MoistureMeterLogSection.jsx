@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Droplets,
   AlertTriangle,
@@ -23,6 +23,12 @@ export const MoistureMeterLogSection = ({
   const [readings, setReadings] = useState(project?.moistureReadings || []);
   const [showAddForm, setShowAddForm] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+
+  useEffect(() => {
+    if (project?.moistureReadings) {
+      setReadings(project.moistureReadings);
+    }
+  }, [project?.moistureReadings]);
 
   // New Reading Form State
   const [location, setLocation] = useState('');
@@ -298,3 +304,4 @@ export const MoistureMeterLogSection = ({
     </div>
   );
 };
+

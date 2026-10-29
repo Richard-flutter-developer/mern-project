@@ -58,3 +58,4 @@ loyaltyTokenSchema.index({ brand: 1 });
 loyaltyTokenSchema.index({ status: 1 });
 
 module.exports = mongoose.model('LoyaltyToken', loyaltyTokenSchema);
+
