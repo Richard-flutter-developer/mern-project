@@ -596,7 +596,7 @@ ${calculatedData.overheads > 0 ? `• Scaffolding / Transport: ${formatINR(calcu
       </div>
 
       {/* Client & Site Header */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 bg-white p-4.5 rounded-2xl border border-neutral-200/90 shadow-2xs">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 bg-white p-4 sm:p-5 rounded-2xl border border-neutral-200/90 shadow-2xs">
         <div>
           <label className="text-[10px] font-bold uppercase tracking-wider text-neutral-500">
             Client Name

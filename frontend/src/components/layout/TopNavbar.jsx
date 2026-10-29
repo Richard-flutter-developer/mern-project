@@ -52,18 +52,24 @@ export const TopNavbar = ({ onOpenSidebar, isSidebarCollapsed, onToggleSidebar }
   const getPageTitle = () => {
     const path = location.pathname;
     if (path === '/') return 'Overview';
+    if (path.startsWith('/projects/') && path !== '/projects') return 'Project Hub';
     if (path.startsWith('/projects')) return 'Projects';
+    if (path.startsWith('/leads/') && path !== '/leads') return 'Lead Details';
     if (path.startsWith('/leads')) return 'Leads';
+    if (path.startsWith('/customers/') && path !== '/customers') return 'Customer Profile';
     if (path.startsWith('/customers')) return 'Customers';
+    if (path.startsWith('/quotations/') && path !== '/quotations') return 'Quotation Preview';
     if (path.startsWith('/quotations')) return 'Quotations';
     if (path.startsWith('/estimator')) return 'Paint & Area Estimator';
     if (path.startsWith('/shades')) return 'Digital Shades & Textures';
+    if (path.startsWith('/daily-reports/') && path !== '/daily-reports') return 'Daily Work Log';
     if (path.startsWith('/daily-reports')) return 'Daily Work';
     if (path.startsWith('/inventory')) return 'Inventory & Materials';
     if (path.startsWith('/workforce')) return 'Workforce';
     if (path.startsWith('/attendance')) return 'Attendance & Muster Roll';
     if (path.startsWith('/payroll')) return 'Saturday Worker Payroll';
     if (path.startsWith('/expenses')) return 'Expenses & Purchases';
+    if (path.startsWith('/invoices/') && path !== '/invoices') return 'Invoice Receipt';
     if (path.startsWith('/invoices')) return 'Invoices & Billing';
     if (path.startsWith('/reports')) return 'Reports & Audits';
     if (path.startsWith('/users')) return 'User Management';

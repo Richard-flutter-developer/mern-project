@@ -90,9 +90,9 @@ export const ReportsPage = () => {
           {/* Profitability KPI Strip (5 Bento Command Tiles) */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
             {/* 1. Agreed Revenue */}
-            <div className="bg-white p-4.5 rounded-2xl border border-neutral-100 shadow-card-clean flex flex-col justify-between">
+            <div className="bg-white p-4 sm:p-5 rounded-2xl border border-neutral-100 shadow-card-clean flex flex-col justify-between">
               <div>
-                <span className="text-xs font-semibold text-neutral-500">Agreed Revenue</span>
+                <span className="text-xs font-semibold text-neutral-500 leading-normal block">Agreed Revenue</span>
                 <p className="text-xl sm:text-2xl font-extrabold text-neutral-900 mt-1.5 font-sans">
                   {formatINR(profitabilityData.summary?.totalAgreedRevenue ?? profitabilityData.totalRevenue ?? 0)}
                 </p>
@@ -103,9 +103,9 @@ export const ReportsPage = () => {
             </div>
 
             {/* 2. Material & Site Ops Cost */}
-            <div className="bg-white p-4.5 rounded-2xl border border-neutral-100 shadow-card-clean flex flex-col justify-between">
+            <div className="bg-white p-4 sm:p-5 rounded-2xl border border-neutral-100 shadow-card-clean flex flex-col justify-between">
               <div>
-                <span className="text-xs font-semibold text-neutral-500">Material & Site Ops</span>
+                <span className="text-xs font-semibold text-neutral-500 leading-normal block">Material & Site Ops</span>
                 <p className="text-xl sm:text-2xl font-extrabold text-indigo-600 mt-1.5 font-sans">
                   {formatINR(profitabilityData.summary?.totalCostWithoutLabor ?? (profitabilityData.totalCostWithoutLabor || 0))}
                 </p>
@@ -116,11 +116,11 @@ export const ReportsPage = () => {
             </div>
 
             {/* 3. Labour Wages Cost */}
-            <div className="bg-white p-4.5 rounded-2xl border border-neutral-100 shadow-card-clean flex flex-col justify-between">
+            <div className="bg-white p-4 sm:p-5 rounded-2xl border border-neutral-100 shadow-card-clean flex flex-col justify-between">
               <div>
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold text-neutral-500">Labour Wages Cost</span>
-                  <span className="text-[10px] font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-semibold text-neutral-500 leading-normal">Labour Wages Cost</span>
+                  <span className="text-[10px] font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200 shrink-0">
                     Crew Shifts
                   </span>
                 </div>
@@ -134,9 +134,9 @@ export const ReportsPage = () => {
             </div>
 
             {/* 4. Total Actual Costs */}
-            <div className="bg-white p-4.5 rounded-2xl border border-neutral-100 shadow-card-clean flex flex-col justify-between">
+            <div className="bg-white p-4 sm:p-5 rounded-2xl border border-neutral-100 shadow-card-clean flex flex-col justify-between">
               <div>
-                <span className="text-xs font-semibold text-neutral-500">Total Actual Cost</span>
+                <span className="text-xs font-semibold text-neutral-500 leading-normal block">Total Actual Cost</span>
                 <p className="text-xl sm:text-2xl font-extrabold text-rose-600 mt-1.5 font-sans">
                   {formatINR(profitabilityData.summary?.totalActualCost ?? profitabilityData.totalCost ?? 0)}
                 </p>
@@ -147,11 +147,11 @@ export const ReportsPage = () => {
             </div>
 
             {/* 5. Realized Gross Margin */}
-            <div className="bg-white p-4.5 rounded-2xl border border-neutral-100 shadow-card-clean flex flex-col justify-between">
+            <div className="bg-white p-4 sm:p-5 rounded-2xl border border-neutral-100 shadow-card-clean flex flex-col justify-between">
               <div>
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold text-neutral-500">Net Gross Profit</span>
-                  <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-semibold text-neutral-500 leading-normal">Net Gross Profit</span>
+                  <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200 shrink-0">
                     {profitabilityData.summary?.overallMarginPercentage ?? profitabilityData.overallMarginPercent ?? 0}%
                   </span>
                 </div>

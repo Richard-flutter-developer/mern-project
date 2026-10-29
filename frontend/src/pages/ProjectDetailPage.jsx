@@ -1228,11 +1228,11 @@ export const ProjectDetailPage = () => {
         {/* Lower Bento Grid: 4 Core Financial & Margin Command Tiles */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {/* Card 1: Contract Revenue */}
-          <div className="bg-neutral-50/70 rounded-2xl p-4.5 border border-neutral-100 hover:border-neutral-200 transition-all duration-200 flex flex-col justify-between">
+          <div className="bg-neutral-50/70 rounded-2xl p-4 sm:p-5 border border-neutral-100 hover:border-neutral-200 transition-all duration-200 flex flex-col justify-between">
             <div>
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-neutral-500">Agreed Contract Value</span>
-                <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-100">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-neutral-500 leading-normal">Agreed Contract Value</span>
+                <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-100 shrink-0">
                   Zero Tax
                 </span>
               </div>
@@ -1248,15 +1248,15 @@ export const ProjectDetailPage = () => {
           {/* Card 2: Customer Collections */}
           <div
             onClick={() => setActiveTab('payments')}
-            className="bg-neutral-50/70 rounded-2xl p-4.5 border border-neutral-100 hover:border-emerald-200 hover:bg-emerald-50/30 transition-all duration-200 cursor-pointer flex flex-col justify-between group"
+            className="bg-neutral-50/70 rounded-2xl p-4 sm:p-5 border border-neutral-100 hover:border-emerald-200 hover:bg-emerald-50/30 transition-all duration-200 cursor-pointer flex flex-col justify-between group"
             title="Click to view Customer Payments & Receipts ledger"
           >
             <div>
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-neutral-500 group-hover:text-emerald-800 transition-colors">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-neutral-500 group-hover:text-emerald-800 transition-colors leading-normal">
                   Customer Collections
                 </span>
-                <span className="text-[10px] font-bold text-emerald-700 bg-emerald-100/70 px-2 py-0.5 rounded-full">
+                <span className="text-[10px] font-bold text-emerald-700 bg-emerald-100/70 px-2 py-0.5 rounded-full shrink-0">
                   {collectionPercentage}% Paid
                 </span>
               </div>
@@ -1273,15 +1273,15 @@ export const ProjectDetailPage = () => {
           {/* Card 3: Total Direct Site Cost */}
           <div
             onClick={() => setActiveTab('pnl')}
-            className="bg-neutral-50/70 rounded-2xl p-4.5 border border-neutral-100 hover:border-neutral-200 hover:bg-neutral-100/50 transition-all duration-200 cursor-pointer flex flex-col justify-between group"
+            className="bg-neutral-50/70 rounded-2xl p-4 sm:p-5 border border-neutral-100 hover:border-neutral-200 hover:bg-neutral-100/50 transition-all duration-200 cursor-pointer flex flex-col justify-between group"
             title="Click to view full P&L Statement and Cost breakdown"
           >
             <div>
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-neutral-500 group-hover:text-neutral-900 transition-colors">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-neutral-500 group-hover:text-neutral-900 transition-colors leading-normal">
                   Direct Site Costs
                 </span>
-                <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
+                <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border shrink-0 ${
                   pnl.isOverBudget
                     ? 'text-rose-700 bg-rose-50 border-rose-200'
                     : 'text-neutral-700 bg-neutral-100 border-neutral-200'
@@ -1302,15 +1302,15 @@ export const ProjectDetailPage = () => {
           {/* Card 4: Gross Profit & Margin Yield */}
           <div
             onClick={() => setActiveTab('pnl')}
-            className="bg-neutral-50/70 rounded-2xl p-4.5 border border-neutral-100 hover:border-emerald-200 hover:bg-emerald-50/30 transition-all duration-200 cursor-pointer flex flex-col justify-between group"
+            className="bg-neutral-50/70 rounded-2xl p-4 sm:p-5 border border-neutral-100 hover:border-emerald-200 hover:bg-emerald-50/30 transition-all duration-200 cursor-pointer flex flex-col justify-between group"
             title="Click to view Margin Analysis"
           >
             <div>
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-neutral-500 group-hover:text-emerald-800 transition-colors">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-neutral-500 group-hover:text-emerald-800 transition-colors leading-normal">
                   Estimated Gross Profit
                 </span>
-                <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
+                <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full shrink-0">
                   {pnl.grossMarginPercentage}% Margin
                 </span>
               </div>

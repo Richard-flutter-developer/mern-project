@@ -24,7 +24,7 @@ export const AttentionAlerts = ({ items = [] }) => {
   }
 
   return (
-    <div className="bg-white border border-amber-200/80 rounded-2xl p-4.5 shadow-xs">
+    <div className="bg-white border border-amber-200/80 rounded-2xl p-4 sm:p-5 shadow-xs">
       <div className="flex items-center justify-between mb-3">
         <div className="flex items-center gap-2">
           <div className="w-7 h-7 rounded-lg bg-amber-50 text-amber-700 flex items-center justify-center">

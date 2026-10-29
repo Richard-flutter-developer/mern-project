@@ -272,7 +272,7 @@ Applying this treatment now protects your home against paint peeling and bubblin
         </div>
 
         {/* AI Prescriptive Card */}
-        <div className="bg-neutral-900 text-white rounded-2xl p-4.5 border border-neutral-800 space-y-3.5 shadow-lg">
+        <div className="bg-neutral-900 text-white rounded-2xl p-4 sm:p-5 border border-neutral-800 space-y-3.5 shadow-lg">
           <div className="flex items-center justify-between pb-2 border-b border-white/10">
             <div className="flex items-center gap-2">
               <Wand2 className="w-4 h-4 text-amber-400" />

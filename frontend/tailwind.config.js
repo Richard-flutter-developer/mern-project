@@ -47,6 +47,11 @@ export default {
       fontFamily: {
         sans: ['"Plus Jakarta Sans"', 'Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
       },
+      spacing: {
+        '4.5': '1.125rem', // 18px
+        '8.5': '2.125rem', // 34px
+        '9.5': '2.375rem', // 38px
+      },
       boxShadow: {
         'xs': '0 1px 2px 0 rgba(15, 23, 42, 0.04)',
         'card': '0 1px 3px 0 rgba(15, 23, 42, 0.05), 0 1px 2px -1px rgba(15, 23, 42, 0.03)',

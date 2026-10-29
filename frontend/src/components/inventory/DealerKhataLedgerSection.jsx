@@ -273,7 +273,7 @@ export const DealerKhataLedgerSection = () => {
               <div
                 key={dealer._id}
                 onClick={() => setSelectedDealerId(isSelected ? 'all' : dealer._id)}
-                className={`rounded-2xl p-4.5 border transition-all cursor-pointer relative ${
+                className={`rounded-2xl p-4 sm:p-5 border transition-all cursor-pointer relative ${
                   isSelected
                     ? 'bg-amber-50/70 border-amber-400 shadow-md ring-2 ring-amber-400/30'
                     : 'bg-white border-neutral-200/90 hover:border-neutral-300 hover:shadow-xs'

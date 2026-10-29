@@ -536,8 +536,8 @@ export const QuotationsPage = () => {
                     )}
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
-                    <div className="sm:col-span-5">
+                  <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+                    <div className="sm:col-span-7">
                       <Input
                         label="Description of Work"
                         placeholder="e.g. 2 Coats Royale Luxury Interior Emulsion"
@@ -549,7 +549,7 @@ export const QuotationsPage = () => {
                         size="sm"
                       />
                     </div>
-                    <div className="sm:col-span-3">
+                    <div className="sm:col-span-5">
                       <Select
                         label="Paint Brand"
                         value={item.brand}
@@ -558,7 +558,7 @@ export const QuotationsPage = () => {
                         size="sm"
                       />
                     </div>
-                    <div className="sm:col-span-2">
+                    <div className="sm:col-span-4">
                       <Input
                         label="Area (Sq Ft)"
                         type="number"
@@ -571,7 +571,7 @@ export const QuotationsPage = () => {
                         size="sm"
                       />
                     </div>
-                    <div className="sm:col-span-2">
+                    <div className="sm:col-span-4">
                       <Input
                         label="Rate / Sq Ft (₹)"
                         type="number"
@@ -584,6 +584,14 @@ export const QuotationsPage = () => {
                         size="sm"
                       />
                     </div>
+                    <div className="sm:col-span-4">
+                      <div className="bg-white px-3 py-1.5 rounded-xl border border-slate-200 flex flex-col justify-center h-[34px] shadow-2xs">
+                        <span className="text-[9px] text-slate-400 font-bold uppercase tracking-wider">Line Amount</span>
+                        <span className="text-xs font-black text-slate-900 font-mono">
+                          {formatINR((Number(item.quantity) || 0) * (Number(item.unitPrice) || 0))}
+                        </span>
+                      </div>
+                    </div>
                   </div>
                 </div>
               ))}
@@ -591,8 +599,8 @@ export const QuotationsPage = () => {
           </div>
 
           {/* Overheads, Discount & Tax Calculation */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-3 border-t border-slate-100">
-            <div className="space-y-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-3 border-t border-slate-100 items-stretch">
+            <div className="space-y-3 flex flex-col justify-between">
               <div className="grid grid-cols-3 gap-2">
                 <Input
                   label="Scraping Prep (₹)"
@@ -622,7 +630,7 @@ export const QuotationsPage = () => {
                   Payment Milestones & Site Terms
                 </label>
                 <textarea
-                  rows={2}
+                  rows={3}
                   value={terms}
                   onChange={(e) => setTerms(e.target.value)}
                   className="w-full text-xs rounded-xl border border-slate-200 p-2 text-slate-800"
@@ -631,7 +639,7 @@ export const QuotationsPage = () => {
             </div>
 
             {/* Live Calculation Summary Card */}
-            <div className="bg-slate-900 text-white p-4.5 rounded-2xl space-y-2 flex flex-col justify-between shadow-dropdown">
+            <div className="bg-slate-900 text-white p-5 rounded-2xl space-y-3 flex flex-col justify-between shadow-dropdown border border-slate-800">
               <div>
                 <p className="text-xs font-bold text-slate-300 uppercase tracking-wide border-b border-slate-800 pb-2">
                   Live Quotation Calculation
@@ -666,7 +674,7 @@ export const QuotationsPage = () => {
             </div>
           </div>
 
-          <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
+          <div className="flex items-center justify-end gap-2.5 pt-4 border-t border-slate-100 mt-4 shrink-0">
             <Button
               type="button"
               variant="outline"
