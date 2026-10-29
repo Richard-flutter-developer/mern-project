@@ -142,6 +142,47 @@ function getShadeHarmonies(hex) {
     monochromaticDark: hslToHex(h, Math.min(100, s + 10), Math.max(8, l - 24)),
   };
 }
+
+function generate603010HarmoniousPalette(baseShade) {
+  const [h, s, l] = hexToHsl(baseShade.hex || '#1B365D');
+
+  const accent = {
+    name: baseShade.name || 'Signature Accent',
+    code: baseShade.code || 'ACC-30',
+    hex: baseShade.hex || '#1B365D',
+    brand: baseShade.brand || 'Asian Paints',
+    lrv: baseShade.lrv || Math.round(l),
+  };
+
+  const neutralWallHex = hslToHex(h, Math.min(18, Math.max(6, Math.round(s * 0.22))), 91);
+  const mainWall = {
+    name: `${(baseShade.name || 'Tone').split(' ')[0]} Whisper Off-White`,
+    code: 'AI-60-NEUTRAL',
+    hex: neutralWallHex,
+    brand: baseShade.brand || 'Asian Paints',
+    lrv: 86,
+  };
+
+  const ceilingHex = hslToHex(h, 8, 97);
+  const ceiling = {
+    name: `${(baseShade.name || 'Tone').split(' ')[0]} Ambient Ceiling White`,
+    code: 'AI-10-CEILING',
+    hex: ceilingHex,
+    brand: baseShade.brand || 'Asian Paints',
+    lrv: 92,
+  };
+
+  const trimHex = l > 50 ? hslToHex(h, 45, 22) : hslToHex(h + 25, 55, 30);
+  const trim = {
+    name: `${(baseShade.name || 'Tone').split(' ')[0]} Architectural Trim`,
+    code: 'AI-TRIM',
+    hex: trimHex,
+    brand: baseShade.brand || 'Asian Paints',
+    lrv: 20,
+  };
+
+  return { mainWall, accentWall: accent, ceiling, trim };
+}
 import { PageHeader } from '../components/common/PageHeader';
 import { Button } from '../components/common/Button';
 import { Modal } from '../components/common/Modal';
@@ -207,6 +248,17 @@ export const ShadesPage = () => {
   const [roomLength, setRoomLength] = useState(16);
   const [roomWidth, setRoomWidth] = useState(12);
   const [ceilingHeight, setCeilingHeight] = useState(10);
+
+  // AI 60-30-10 Harmonizer (Zero-Cost Architectural Balance)
+  const handleAiHarmonize603010 = () => {
+    const currentBase = roomColors[selectedZone] || roomColors.accentWall;
+    const balanced = generate603010HarmoniousPalette(currentBase);
+    setRoomColors(balanced);
+    addToast(
+      `🤖 AI 60-30-10 Balanced: 60% ${balanced.mainWall.name}, 30% ${balanced.accentWall.name}, 10% ${balanced.ceiling.name}!`,
+      'success'
+    );
+  };
 
   // Custom Saved Palettes (Studio)
   const [savedPalettes, setSavedPalettes] = useState(() => {
@@ -817,6 +869,15 @@ Helpline: +91 98424 56789`;
             >
               <Pipette className="w-3.5 h-3.5" />
               <span>Custom Tint</span>
+            </button>
+
+            <button
+              onClick={handleAiHarmonize603010}
+              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white shadow-xs"
+              title="AI 60-30-10 Harmonizer: Automatically balance 60% main wall, 30% accent wall, and 10% ceiling with matching undertones"
+            >
+              <Wand2 className="w-3.5 h-3.5 text-purple-200" />
+              <span>AI 60-30-10 Harmonizer</span>
             </button>
           </div>
         </div>

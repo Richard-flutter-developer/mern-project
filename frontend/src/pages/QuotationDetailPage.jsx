@@ -14,6 +14,7 @@ import {
   Paintbrush,
   Trash2,
   Share2,
+  Wand2,
 } from 'lucide-react';
 import { quotationsApi } from '../services/api';
 import { useNotification } from '../context/NotificationContext';
@@ -23,6 +24,7 @@ import { Button } from '../components/common/Button';
 import { PageHeader } from '../components/common/PageHeader';
 import { LoadingSpinner } from '../components/common/LoadingSpinner';
 import { GoodBetterBestTiersCard } from '../components/estimator/GoodBetterBestTiersCard';
+import { AiProposalCloserModal } from '../components/quotation/AiProposalCloserModal';
 import { formatDate, formatINR, formatPhone } from '../utils/formatters';
 
 export const QuotationDetailPage = () => {
@@ -33,6 +35,7 @@ export const QuotationDetailPage = () => {
 
   const [data, setData] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [isAiCloserOpen, setIsAiCloserOpen] = useState(false);
   const [isConverting, setIsConverting] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
 
@@ -191,6 +194,16 @@ We are delighted to provide our *Good • Better • Best 3-Tier Option Packages
           badge={<StatusBadge status={quotation.status} size="sm" />}
           actions={
             <div className="flex items-center gap-2">
+              <Button
+                variant="primary"
+                size="sm"
+                icon={Wand2}
+                onClick={() => setIsAiCloserOpen(true)}
+                className="bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-bold shadow-xs text-xs"
+              >
+                🤖 AI Sales Closer
+              </Button>
+
               <Button
                 variant="outline"
                 size="sm"
@@ -464,6 +477,16 @@ We are delighted to provide our *Good • Better • Best 3-Tier Option Packages
           </div>
         </div>
       </div>
+
+      {/* AI Sales Proposal Closer Modal */}
+      {isAiCloserOpen && (
+        <AiProposalCloserModal
+          isOpen={isAiCloserOpen}
+          onClose={() => setIsAiCloserOpen(false)}
+          quotation={quotation}
+          customer={customer}
+        />
+      )}
     </div>
   );
 };

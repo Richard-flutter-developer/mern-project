@@ -10,6 +10,8 @@ import {
   Info,
   Scale,
   Sparkles,
+  Wand2,
+  Share2,
 } from 'lucide-react';
 import { formatINR } from '../../utils/formatters';
 
@@ -17,6 +19,9 @@ export const MaterialYieldVarianceTracker = ({
   materialMovements = [],
   totalSqFt = 2000,
   projectAgreedAmount = 0,
+  projectName = 'Current Painting Site',
+  supervisorName = 'Site Supervisor',
+  supervisorPhone = '',
 }) => {
   // Aggregate actual stock issued to this project by category
   const actualUsage = {
@@ -86,6 +91,61 @@ export const MaterialYieldVarianceTracker = ({
   const paintVar = calculateVariance(actualUsage.paintLitres, theoreticalPaintL);
   const primerVar = calculateVariance(actualUsage.primerLitres, theoreticalPrimerL);
   const puttyVar = calculateVariance(actualUsage.puttyKg, theoreticalPuttyKg);
+
+  // AI Anomaly Assessment Engine
+  const anomalies = [];
+  if (paintVar.status === 'excess') {
+    anomalies.push({
+      item: 'Finish Paint Emulsion',
+      variance: `+${paintVar.pct}% (${paintVar.diff} Liters excess)`,
+      risk: 'Paint leakage, excessive roller application thickness, or paint cans removed from site.',
+      action: 'Audit empty Asian Paints containers on site and inspect wet film thickness with comb gauge.',
+    });
+  } else if (paintVar.status === 'under') {
+    anomalies.push({
+      item: 'Finish Paint Emulsion',
+      variance: `${paintVar.pct}% (${paintVar.diff} Liters deficit)`,
+      risk: 'Painters heavily over-thinning paint with excess water; opacity and durability compromised.',
+      action: 'Check water dilution ratio (maximum 350ml water per liter for Royale/Apex).',
+    });
+  }
+
+  if (puttyVar.status === 'excess') {
+    anomalies.push({
+      item: 'Birla White Wall Putty',
+      variance: `+${puttyVar.pct}% (${puttyVar.diff} kg excess)`,
+      risk: 'Heavy surface undulations or excessive putty sanding waste discarded on floor.',
+      action: 'Verify if wall required extra leveling or if workers are mixing more than 2-hour pot life.',
+    });
+  }
+
+  const handleSendSupervisorAlert = () => {
+    let clean = (supervisorPhone || '').replace(/[^\d]/g, '');
+    if (clean.length === 10) clean = '91' + clean;
+
+    const alertLines = anomalies
+      .map(
+        (a, i) =>
+          `⚠️ *Anomaly ${i + 1}: ${a.item} (${a.variance})*\n• *Risk:* ${a.risk}\n• *Required Action:* ${a.action}`
+      )
+      .join('\n\n');
+
+    const msg = `🚨 *TRICHY ROYAL PAINTING — MATERIAL YIELD AUDIT ALERT*
+📍 *Project Site:* ${projectName}
+👤 *Supervisor:* ${supervisorName}
+📐 *Scope Base:* ~${totalSqFt.toLocaleString()} sq.ft
+
+Our AI Material Yield audit has identified variance anomalies between theoretical coverage formulas and actual stock issued to your site:
+
+${alertLines}
+
+Please conduct a physical can reconciliation today before issuing further stock from godown.
+
+Trichy Royal Command • Material Audit System`;
+
+    const url = clean ? `https://wa.me/${clean}?text=${encodeURIComponent(msg)}` : `https://wa.me/?text=${encodeURIComponent(msg)}`;
+    window.open(url, '_blank');
+  };
 
   return (
     <div className="bg-white rounded-3xl border border-neutral-100/90 shadow-card-clean p-6 sm:p-8 my-6">
@@ -224,6 +284,51 @@ export const MaterialYieldVarianceTracker = ({
           </div>
         </div>
       </div>
+
+      {/* AI Yield Anomaly Diagnostic Strip */}
+      {anomalies.length > 0 ? (
+        <div className="p-4 rounded-2xl bg-gradient-to-r from-rose-50 via-amber-50 to-orange-50 border border-rose-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-4 animate-in fade-in duration-200">
+          <div className="flex items-start gap-3">
+            <div className="w-8 h-8 rounded-xl bg-rose-500 text-white flex items-center justify-center shrink-0 mt-0.5 shadow-xs">
+              <ShieldAlert className="w-4 h-4" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="font-bold text-xs text-rose-950">
+                  AI Yield Variance Alert ({anomalies.length} Anomaly Detected)
+                </span>
+                <span className="text-[9px] bg-rose-200/70 text-rose-800 px-2 py-0.5 rounded-full font-bold">
+                  Site Audit Required
+                </span>
+              </div>
+              <p className="text-[11px] text-rose-800/90 mt-0.5 leading-relaxed">
+                {anomalies.map((a) => `${a.item} (${a.variance})`).join(' • ')} exceeds theoretical standard thresholds.
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={handleSendSupervisorAlert}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold shrink-0 self-start sm:self-auto shadow-xs transition-colors"
+          >
+            <Share2 className="w-3.5 h-3.5" />
+            <span>Alert Supervisor on WhatsApp</span>
+          </button>
+        </div>
+      ) : (
+        <div className="p-3.5 rounded-2xl bg-emerald-50/70 border border-emerald-200/60 flex items-center justify-between text-xs text-emerald-800">
+          <div className="flex items-center gap-2.5">
+            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+            <span className="font-medium text-[11px]">
+              <strong>AI Material Yield Audit:</strong> Issued paint & putty consumption is adhering to Indian architectural coverage standards. No pilferage or over-dilution anomalies detected.
+            </span>
+          </div>
+          <span className="text-[10px] bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full font-bold font-mono shrink-0">
+            100% Nominal Yield
+          </span>
+        </div>
+      )}
     </div>
   );
 };

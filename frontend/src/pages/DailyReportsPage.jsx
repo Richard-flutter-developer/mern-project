@@ -31,6 +31,7 @@ import { StatusBadge } from '../components/common/StatusBadge';
 import { DataTable } from '../components/common/DataTable';
 import { PageHeader } from '../components/common/PageHeader';
 import { FilterBar } from '../components/common/FilterBar';
+import { VoiceReportAssistant } from '../components/dailyReport/VoiceReportAssistant';
 import { formatDate } from '../utils/formatters';
 
 export const DailyReportsPage = () => {
@@ -474,6 +475,23 @@ ${portalUrl}
         subtitle="Log evening work completion, coats applied, worker count, and any delays"
       >
         <form onSubmit={handleSubmitReport} className="space-y-4">
+          {/* AI Voice Assistant: Speech-to-Text with Zero Cost */}
+          <VoiceReportAssistant
+            onApplyParsedData={(parsed) => {
+              setFormData((prev) => ({
+                ...prev,
+                workCompletedSummary: parsed.workCompletedSummary,
+                hoursWorked: parsed.hoursWorked || prev.hoursWorked,
+                delaysEncountered:
+                  parsed.delaysEncountered !== 'None (Work proceeded smoothly)'
+                    ? parsed.delaysEncountered
+                    : prev.delaysEncountered,
+                plannedActivities: parsed.plannedActivities || prev.plannedActivities,
+              }));
+              addToast('AI auto-filled daily report from voice dictation!', 'success');
+            }}
+          />
+
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <Select
               label="Select Project Site"

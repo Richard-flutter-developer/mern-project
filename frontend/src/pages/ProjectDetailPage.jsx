@@ -1971,6 +1971,9 @@ export const ProjectDetailPage = () => {
               materialMovements={materialMovements}
               totalSqFt={project.totalAreaSqFt || (project.agreedAmount ? Math.round(project.agreedAmount / 35) : 2200)}
               projectAgreedAmount={project.agreedAmount}
+              projectName={project.title}
+              supervisorName={project.supervisorId?.name || 'Site Supervisor'}
+              supervisorPhone={project.supervisorId?.phone || ''}
             />
 
             {/* Summary Header */}

@@ -9,8 +9,10 @@ import {
   Camera,
   MapPin,
   Info,
+  Wand2,
 } from 'lucide-react';
 import { Button } from '../common/Button';
+import { AiSubstrateDiagnosticModal } from './AiSubstrateDiagnosticModal';
 import { projectsApi } from '../../services/api';
 import { useNotification } from '../../context/NotificationContext';
 import { formatDate } from '../../utils/formatters';
@@ -22,6 +24,7 @@ export const MoistureMeterLogSection = ({
   const { addToast } = useNotification();
   const [readings, setReadings] = useState(project?.moistureReadings || []);
   const [showAddForm, setShowAddForm] = useState(false);
+  const [showAiDiagnostic, setShowAiDiagnostic] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
@@ -113,6 +116,17 @@ export const MoistureMeterLogSection = ({
     }
   };
 
+  const handleAiSaveReading = async (readingData) => {
+    const updated = [readingData, ...readings];
+    try {
+      await projectsApi.update(project._id, { moistureReadings: updated });
+      setReadings(updated);
+      if (onProjectUpdated) onProjectUpdated();
+    } catch (err) {
+      addToast(err.message || 'Failed to save diagnostic reading to project', 'error');
+    }
+  };
+
   return (
     <div className="bg-white rounded-3xl border border-neutral-100/90 shadow-card-clean p-6 sm:p-8">
       {/* Header */}
@@ -136,15 +150,26 @@ export const MoistureMeterLogSection = ({
           </div>
         </div>
 
-        <Button
-          variant="outline"
-          size="sm"
-          icon={Plus}
-          onClick={() => setShowAddForm(!showAddForm)}
-          className="shrink-0 self-start sm:self-auto text-xs"
-        >
-          {showAddForm ? 'Cancel Entry' : 'Log Moisture Reading'}
-        </Button>
+        <div className="flex items-center gap-2 shrink-0 self-start sm:self-auto">
+          <Button
+            variant="primary"
+            size="sm"
+            icon={Wand2}
+            onClick={() => setShowAiDiagnostic(true)}
+            className="bg-gradient-to-r from-cyan-600 to-indigo-600 hover:from-cyan-500 hover:to-indigo-500 text-white font-bold text-xs shadow-sm"
+          >
+            🤖 AI Dampness Doctor
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            icon={Plus}
+            onClick={() => setShowAddForm(!showAddForm)}
+            className="text-xs"
+          >
+            {showAddForm ? 'Cancel Entry' : 'Log Moisture Reading'}
+          </Button>
+        </div>
       </div>
 
       {/* Add Reading Inline Form */}
@@ -301,6 +326,16 @@ export const MoistureMeterLogSection = ({
           </div>
         )}
       </div>
+
+      {/* AI Substrate & Dampness Diagnostic Assistant Modal */}
+      {showAiDiagnostic && (
+        <AiSubstrateDiagnosticModal
+          isOpen={showAiDiagnostic}
+          onClose={() => setShowAiDiagnostic(false)}
+          project={project}
+          onSaveReading={handleAiSaveReading}
+        />
+      )}
     </div>
   );
 };
