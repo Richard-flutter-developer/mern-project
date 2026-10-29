@@ -198,6 +198,26 @@ const receivePurchaseOrder = async (req, res, next) => {
     po.receivedAt = new Date();
     await po.save();
 
+    // Auto-record bill in Supplier Khata Ledger
+    if (po.supplierId && po.grandTotal > 0) {
+      const supplierDoc = await Supplier.findById(po.supplierId);
+      if (supplierDoc) {
+        supplierDoc.currentOutstanding = (supplierDoc.currentOutstanding || 0) + po.grandTotal;
+        supplierDoc.khataTransactions = supplierDoc.khataTransactions || [];
+        supplierDoc.khataTransactions.push({
+          date: new Date(),
+          type: 'BILL',
+          amount: po.grandTotal,
+          reference: `PO ${po.poNumber}`,
+          description: `Received ${po.items.length} materials into Central Godown (${po.poNumber})`,
+          balanceAfter: supplierDoc.currentOutstanding,
+          paymentMode: 'Credit Adjustment',
+          recordedBy: req.user?._id,
+        });
+        await supplierDoc.save();
+      }
+    }
+
     await logAudit({
       action: 'RECEIVE_PURCHASE_ORDER',
       entityType: 'PurchaseOrder',

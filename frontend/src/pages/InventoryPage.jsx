@@ -13,6 +13,7 @@ import {
   ArrowRight,
   Eye,
   Award,
+  BookOpen,
 } from 'lucide-react';
 import { inventoryApi, projectsApi } from '../services/api';
 import { useNotification } from '../context/NotificationContext';
@@ -28,6 +29,7 @@ import { FilterBar } from '../components/common/FilterBar';
 import { Tabs } from '../components/common/Tabs';
 import { PurchaseOrdersSection } from '../components/inventory/PurchaseOrdersSection';
 import { LoyaltyTokenBankSection } from '../components/inventory/LoyaltyTokenBankSection';
+import { DealerKhataLedgerSection } from '../components/inventory/DealerKhataLedgerSection';
 import { formatINR } from '../utils/formatters';
 
 const CATEGORIES = [
@@ -417,11 +419,14 @@ export const InventoryPage = () => {
         tabs={[
           { id: 'materials', label: 'Central Godown Materials', icon: Package },
           { id: 'purchase_orders', label: 'Supplier Purchase Orders & Deliveries', icon: Building2 },
+          { id: 'dealer_khata', label: 'Dealer Khata & Credit Ledger', icon: BookOpen },
           { id: 'loyalty_tokens', label: 'Contractor Loyalty Token Bank (Masterstrokes/Suvidha)', icon: Award },
         ]}
       />
 
-      {activeTab === 'loyalty_tokens' ? (
+      {activeTab === 'dealer_khata' ? (
+        <DealerKhataLedgerSection />
+      ) : activeTab === 'loyalty_tokens' ? (
         <LoyaltyTokenBankSection />
       ) : activeTab === 'purchase_orders' ? (
         <PurchaseOrdersSection onStockUpdated={() => fetchMaterials(pagination.page)} />

@@ -193,4 +193,47 @@ describe('Painting Business Management API - Integration Tests', () => {
       expect(res.body.message).toContain('Current available stock is only');
     });
   });
+
+  // 7. Dealer Khata & Credit Ledger
+  describe('Paint Dealer Khata & Credit Ledger', () => {
+    it('should retrieve dealer khata summary metrics', async () => {
+      const res = await request(app)
+        .get('/api/inventory/dealer-khata')
+        .set('Authorization', `Bearer ${ownerToken}`);
+
+      expect(res.status).toBe(200);
+      expect(res.body.success).toBe(true);
+      expect(res.body.data).toHaveProperty('dealers');
+      expect(res.body.data).toHaveProperty('metrics');
+      expect(res.body.data.metrics).toHaveProperty('totalCreditLimit');
+      expect(res.body.data.metrics).toHaveProperty('totalOutstanding');
+    });
+
+    it('should record an empty bucket return credit or payment to dealer', async () => {
+      const khataRes = await request(app)
+        .get('/api/inventory/dealer-khata')
+        .set('Authorization', `Bearer ${ownerToken}`);
+
+      const dealers = khataRes.body.data.dealers;
+      if (dealers.length > 0) {
+        const dealer = dealers[0];
+        const res = await request(app)
+          .post('/api/inventory/dealer-khata/transaction')
+          .set('Authorization', `Bearer ${ownerToken}`)
+          .send({
+            supplierId: dealer._id,
+            type: 'RETURN_CREDIT',
+            amount: 1200,
+            reference: '15 Empty 20L Buckets Returned',
+            description: 'Credit slip for return of empty plastic emulsion buckets',
+            paymentMode: 'Empty Bucket Credit',
+          });
+
+        expect(res.status).toBe(201);
+        expect(res.body.success).toBe(true);
+        expect(res.body.data.transaction.amount).toBe(1200);
+        expect(res.body.data.transaction.type).toBe('RETURN_CREDIT');
+      }
+    });
+  });
 });

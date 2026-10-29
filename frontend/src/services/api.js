@@ -139,6 +139,9 @@ export const inventoryApi = {
   createPurchaseOrder: (data) => api.post('/inventory/purchase-orders', data),
   receivePurchaseOrder: (id, data) => api.post(`/inventory/purchase-orders/${id}/receive`, data),
   autoGeneratePurchaseOrder: () => api.get('/inventory/purchase-orders/auto-generate'),
+  getDealerKhataSummary: () => api.get('/inventory/dealer-khata'),
+  getSupplierKhataLedger: (supplierId) => api.get(`/inventory/dealer-khata/${supplierId}`),
+  recordDealerTransaction: (data) => api.post('/inventory/dealer-khata/transaction', data),
 };
 
 export const expensesApi = {

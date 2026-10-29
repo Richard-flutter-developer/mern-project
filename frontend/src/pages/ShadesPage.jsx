@@ -41,8 +41,10 @@ import {
   RotateCcw,
   Box,
   Layout,
+  Camera,
 } from 'lucide-react';
 import ThreeRoomVisualizer from '../components/ThreeRoomVisualizer';
+import { RealPhotoWallRecolorer } from '../components/shades/RealPhotoWallRecolorer';
 import {
   PAINT_SHADES,
   SHADE_CATEGORIES,
@@ -714,7 +716,7 @@ Helpline: +91 98424 56789`;
 
           {/* View Mode (3D / 2D) & Lighting Mode Switcher */}
           <div className="flex items-center gap-2.5 flex-wrap">
-            {/* View Mode Toggle: 3D Model Studio vs 2D Plan */}
+            {/* View Mode Toggle: 3D Model Studio vs Real Photo Recolorer vs 2D Plan */}
             <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-2xl border border-slate-200/60 shadow-2xs">
               <button
                 type="button"
@@ -728,6 +730,19 @@ Helpline: +91 98424 56789`;
               >
                 <Box className="w-3.5 h-3.5" />
                 <span>3D Model Studio</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('photo')}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
+                  viewMode === 'photo'
+                    ? 'bg-amber-500 text-white shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+                title="Real Customer Photo Wall Recolorer with Lighting & Shadows"
+              >
+                <Camera className="w-3.5 h-3.5" />
+                <span>Real Photo Recolorer</span>
               </button>
               <button
                 type="button"
@@ -954,8 +969,17 @@ Helpline: +91 98424 56789`;
           </div>
         )}
 
-        {/* Visualizer Display: 3D Realistic Room Studio vs 2D Perspective Plan */}
-        {viewMode === '3d' ? (
+        {/* Visualizer Display: Real Photo Recolorer vs 3D Realistic Room Studio vs 2D Perspective Plan */}
+        {viewMode === 'photo' ? (
+          <div className="mt-4">
+            <RealPhotoWallRecolorer
+              activeColor={roomColors[selectedZone] || roomColors.accentWall}
+              lightingMode={lightingMode}
+              selectedFinish={selectedFinish}
+              selectedTexture={selectedTexture}
+            />
+          </div>
+        ) : viewMode === '3d' ? (
           <div className="mt-4">
             <ErrorBoundary
               title="3D Room Studio Display Warning"

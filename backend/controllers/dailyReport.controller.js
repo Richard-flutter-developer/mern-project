@@ -27,7 +27,11 @@ const getDailyReports = async (req, res, next) => {
 
     const [reports, total] = await Promise.all([
       DailyWorkReport.find(query)
-        .populate('projectId', 'projectNumber title siteAddress')
+        .populate({
+          path: 'projectId',
+          select: 'projectNumber title siteAddress customerId',
+          populate: { path: 'customerId', select: 'name phone email' },
+        })
         .populate('supervisorId', 'name phone')
         .populate('assignedWorkers', 'workerId name trade')
         .populate('approvedBy', 'name')

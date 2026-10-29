@@ -16,8 +16,15 @@ import {
   ShieldAlert,
   Percent,
   FileSpreadsheet,
+  Ruler,
+  Home,
+  Printer,
+  Download,
+  Check,
+  FileDown,
 } from 'lucide-react';
 import { Button } from '../common/Button';
+import { Modal } from '../common/Modal';
 import { formatINR } from '../../utils/formatters';
 import { useNotification } from '../../context/NotificationContext';
 import { useNavigate } from 'react-router-dom';
@@ -192,6 +199,61 @@ const BRAND_OPTIONS = [
   'Birla Opus / Indigo Paints',
 ];
 
+// Pre-configured Indian Floorplan Blueprints for instant 1-Click Takeoff
+export const FLOORPLAN_TEMPLATES = [
+  {
+    id: '1bhk',
+    name: '1 BHK Rental Refresh',
+    description: 'Living room, bedroom, kitchen & utility',
+    approxSqFt: 750,
+    rooms: [
+      { id: 1, name: 'Living Hall & Dining', length: 14, width: 11, height: 10, includeCeiling: true, doors: 2, windows: 2, customDeduction: 0, systemId: 'economy_tractor', brand: 'Asian Paints (Royale / Apcolite / Apex)', materialRate: 16, laborRate: 11, isCustomRate: false },
+      { id: 2, name: 'Master Bedroom', length: 12, width: 10, height: 10, includeCeiling: true, doors: 1, windows: 1, customDeduction: 0, systemId: 'economy_tractor', brand: 'Asian Paints (Royale / Apcolite / Apex)', materialRate: 16, laborRate: 11, isCustomRate: false },
+      { id: 3, name: 'Kitchen & Utility', length: 10, width: 8, height: 10, includeCeiling: true, doors: 1, windows: 1, customDeduction: 0, systemId: 'smooth_repaint', brand: 'Asian Paints (Royale / Apcolite / Apex)', materialRate: 26, laborRate: 14, isCustomRate: false },
+    ],
+  },
+  {
+    id: '2bhk',
+    name: '2 BHK Family Home',
+    description: 'Living foyer, master bed, second bed, kitchen & balcony',
+    approxSqFt: 1600,
+    rooms: [
+      { id: 1, name: 'Living Hall & Foyer', length: 18, width: 13, height: 10, includeCeiling: true, doors: 2, windows: 3, customDeduction: 0, systemId: 'fresh_interior', brand: 'Asian Paints (Royale / Apcolite / Apex)', materialRate: 34, laborRate: 18, isCustomRate: false },
+      { id: 2, name: 'Master Bedroom', length: 14, width: 12, height: 10, includeCeiling: true, doors: 1, windows: 2, customDeduction: 0, systemId: 'smooth_repaint', brand: 'Asian Paints (Royale / Apcolite / Apex)', materialRate: 26, laborRate: 14, isCustomRate: false },
+      { id: 3, name: 'Children Bedroom', length: 12, width: 11, height: 10, includeCeiling: true, doors: 1, windows: 2, customDeduction: 0, systemId: 'smooth_repaint', brand: 'Asian Paints (Royale / Apcolite / Apex)', materialRate: 26, laborRate: 14, isCustomRate: false },
+      { id: 4, name: 'Kitchen & Utility', length: 12, width: 9, height: 10, includeCeiling: true, doors: 1, windows: 1, customDeduction: 0, systemId: 'smooth_repaint', brand: 'Asian Paints (Royale / Apcolite / Apex)', materialRate: 26, laborRate: 14, isCustomRate: false },
+      { id: 5, name: 'Balcony & Sit-out', length: 10, width: 5, height: 10, includeCeiling: true, doors: 1, windows: 0, customDeduction: 0, systemId: 'apex_exterior', brand: 'Asian Paints (Royale / Apcolite / Apex)', materialRate: 32, laborRate: 15, isCustomRate: false },
+    ],
+  },
+  {
+    id: '3bhk',
+    name: '3 BHK Luxury Flat',
+    description: 'Foyer, living hall, accent feature wall, 3 bedrooms & kitchen',
+    approxSqFt: 2400,
+    rooms: [
+      { id: 1, name: 'Grand Living Hall & Foyer', length: 22, width: 15, height: 10, includeCeiling: true, doors: 2, windows: 3, customDeduction: 0, systemId: 'fresh_interior', brand: 'Asian Paints (Royale / Apcolite / Apex)', materialRate: 34, laborRate: 18, isCustomRate: false },
+      { id: 2, name: 'Living Accent Wall (Royale Play)', length: 15, width: 1, height: 10, includeCeiling: false, doors: 0, windows: 0, customDeduction: 0, systemId: 'texture_stencil', brand: 'Asian Paints (Royale / Apcolite / Apex)', materialRate: 65, laborRate: 30, isCustomRate: false },
+      { id: 3, name: 'Master Suite Bedroom', length: 16, width: 14, height: 10, includeCeiling: true, doors: 1, windows: 2, customDeduction: 0, systemId: 'fresh_interior', brand: 'Asian Paints (Royale / Apcolite / Apex)', materialRate: 34, laborRate: 18, isCustomRate: false },
+      { id: 4, name: 'Guest Bedroom', length: 13, width: 12, height: 10, includeCeiling: true, doors: 1, windows: 2, customDeduction: 0, systemId: 'smooth_repaint', brand: 'Asian Paints (Royale / Apcolite / Apex)', materialRate: 26, laborRate: 14, isCustomRate: false },
+      { id: 5, name: 'Children Bedroom', length: 13, width: 11, height: 10, includeCeiling: true, doors: 1, windows: 1, customDeduction: 0, systemId: 'smooth_repaint', brand: 'Asian Paints (Royale / Apcolite / Apex)', materialRate: 26, laborRate: 14, isCustomRate: false },
+      { id: 6, name: 'Kitchen & Pooja Room', length: 12, width: 10, height: 10, includeCeiling: true, doors: 1, windows: 1, customDeduction: 0, systemId: 'smooth_repaint', brand: 'Asian Paints (Royale / Apcolite / Apex)', materialRate: 26, laborRate: 14, isCustomRate: false },
+    ],
+  },
+  {
+    id: 'duplex_villa',
+    name: 'Independent Duplex Villa',
+    description: 'GF hall & bed, FF lounge & 2 beds, exterior elevation & terrace',
+    approxSqFt: 3800,
+    rooms: [
+      { id: 1, name: 'GF Living Hall & Dining', length: 24, width: 16, height: 11, includeCeiling: true, doors: 2, windows: 4, customDeduction: 0, systemId: 'fresh_interior', brand: 'Asian Paints (Royale / Apcolite / Apex)', materialRate: 34, laborRate: 18, isCustomRate: false },
+      { id: 2, name: 'GF Master Bedroom', length: 16, width: 14, height: 11, includeCeiling: true, doors: 1, windows: 2, customDeduction: 0, systemId: 'fresh_interior', brand: 'Asian Paints (Royale / Apcolite / Apex)', materialRate: 34, laborRate: 18, isCustomRate: false },
+      { id: 3, name: 'FF Family Lounge & 2 Beds', length: 28, width: 14, height: 10, includeCeiling: true, doors: 3, windows: 4, customDeduction: 0, systemId: 'smooth_repaint', brand: 'Asian Paints (Royale / Apcolite / Apex)', materialRate: 26, laborRate: 14, isCustomRate: false },
+      { id: 4, name: 'Exterior Elevation & Facade', length: 42, width: 12, height: 22, includeCeiling: false, doors: 1, windows: 5, customDeduction: 0, systemId: 'ultima_protek', brand: 'Asian Paints (Royale / Apcolite / Apex)', materialRate: 46, laborRate: 19, isCustomRate: false },
+      { id: 5, name: 'Terrace & Parapet Waterproofing', length: 30, width: 20, height: 4, includeCeiling: false, doors: 0, windows: 0, customDeduction: 0, systemId: 'dampproof_waterproofing', brand: 'Asian Paints (Royale / Apcolite / Apex)', materialRate: 48, laborRate: 18, isCustomRate: false },
+    ],
+  },
+];
+
 export const AreaPaintEstimator = ({ onApplyToQuotation, initialRooms }) => {
   const { addToast } = useNotification();
   const navigate = useNavigate();
@@ -204,6 +266,12 @@ export const AreaPaintEstimator = ({ onApplyToQuotation, initialRooms }) => {
   // Overall Adjustments
   const [scaffoldingTransportCost, setScaffoldingTransportCost] = useState('0');
   const [discountPercent, setDiscountPercent] = useState('0');
+  const [isTakeoffModalOpen, setIsTakeoffModalOpen] = useState(false);
+
+  const applyFloorplanTemplate = (tmpl) => {
+    setRooms(tmpl.rooms.map((r, i) => ({ ...r, id: i + 1 })));
+    addToast(`Loaded ${tmpl.name} blueprint with ${tmpl.rooms.length} zones!`, 'success');
+  };
 
   // Room Zones (Fully Customizable)
   const [rooms, setRooms] = useState(
@@ -319,6 +387,9 @@ export const AreaPaintEstimator = ({ onApplyToQuotation, initialRooms }) => {
   const calculatedData = useMemo(() => {
     let totalGrossArea = 0;
     let totalDeductions = 0;
+    let totalDoorDeductions = 0;
+    let totalWindowDeductions = 0;
+    let totalCustomDeductions = 0;
     let totalNetArea = 0;
     let totalMaterialCost = 0;
     let totalLaborCost = 0;
@@ -362,6 +433,9 @@ export const AreaPaintEstimator = ({ onApplyToQuotation, initialRooms }) => {
 
       totalGrossArea += grossArea;
       totalDeductions += totalDed;
+      totalDoorDeductions += doorArea;
+      totalWindowDeductions += windowArea;
+      totalCustomDeductions += customDed;
       totalNetArea += netArea;
       totalMaterialCost += matCost;
       totalLaborCost += labCost;
@@ -408,10 +482,19 @@ export const AreaPaintEstimator = ({ onApplyToQuotation, initialRooms }) => {
     const paintBuckets20L = Math.floor(totalPaintLiters / 20);
     const paintCans4L = Math.ceil((totalPaintLiters % 20) / 4);
 
+    const avgSqFtRate = totalNetArea > 0 ? Math.round(surfaceSubtotal / totalNetArea) : 45;
+    const deductionSavingsEst = Math.round(totalDeductions * avgSqFtRate);
+
     return {
       roomResults,
       totalGrossArea,
       totalDeductions,
+      totalDoorDeductions,
+      totalWindowDeductions,
+      totalCustomDeductions,
+      deductionSavingsEst,
+      avgSqFtRate,
+      totalSqFt: totalNetArea,
       totalNetArea,
       totalMaterialCost,
       totalLaborCost,
@@ -556,14 +639,50 @@ ${calculatedData.overheads > 0 ? `• Scaffolding / Transport: ${formatINR(calcu
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left Column: Room Measurement Cards */}
         <div className="lg:col-span-7 space-y-4">
-          <div className="flex items-center justify-between">
+          {/* Quick Floorplan Import Presets */}
+          <div className="bg-gradient-to-r from-amber-500/10 via-amber-500/5 to-transparent border border-amber-500/20 rounded-2xl p-3.5 space-y-2">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Sparkles className="w-4 h-4 text-amber-600" />
+                <span className="text-xs font-bold text-neutral-900">1-Click Floorplan Takeoff Blueprints</span>
+              </div>
+              <span className="text-[10px] text-amber-800 font-semibold bg-amber-100/80 px-2 py-0.5 rounded-full border border-amber-300/40">
+                Auto-sizes rooms & deductions
+              </span>
+            </div>
+            <div className="flex items-center gap-1.5 flex-wrap">
+              {FLOORPLAN_TEMPLATES.map((tmpl) => (
+                <button
+                  key={tmpl.id}
+                  type="button"
+                  onClick={() => applyFloorplanTemplate(tmpl)}
+                  className="text-[11px] font-bold px-2.5 py-1 rounded-xl bg-white text-neutral-800 border border-neutral-200 hover:border-amber-500 hover:bg-amber-500 hover:text-white transition-all shadow-2xs flex items-center gap-1.5"
+                  title={`${tmpl.description} (~${tmpl.approxSqFt} sq ft)`}
+                >
+                  <Home className="w-3 h-3 opacity-60" />
+                  <span>{tmpl.name}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between flex-wrap gap-2">
             <h3 className="text-xs font-bold text-neutral-900 uppercase tracking-wide flex items-center gap-2">
               <Layers className="w-4 h-4 text-amber-500" />
               <span>Room Dimensions & Surface Systems ({rooms.length} Zones)</span>
             </h3>
 
-            {/* Quick Add Dropdown */}
-            <div className="flex items-center gap-1.5">
+            {/* Quick Add & Takeoff Schedule Modal Trigger */}
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <Button
+                variant="outline"
+                size="xs"
+                onClick={() => setIsTakeoffModalOpen(true)}
+                icon={Ruler}
+                className="text-amber-800 border-amber-300 hover:bg-amber-50 font-bold"
+              >
+                Takeoff Schedule & Deductions
+              </Button>
               <Button
                 variant="outline"
                 size="xs"
@@ -949,6 +1068,137 @@ ${calculatedData.overheads > 0 ? `• Scaffolding / Transport: ${formatINR(calcu
           siteArea="Tiruchirappalli Project"
         />
       </div>
+
+      {/* Architectural Room-by-Room Takeoff & Deductions Schedule Modal */}
+      <Modal
+        isOpen={isTakeoffModalOpen}
+        onClose={() => setIsTakeoffModalOpen(false)}
+        title="📐 Architectural Takeoff & Openings Deduction Schedule"
+        subtitle={`Itemized surface measurements, door/window deductions, and net paintable areas for ${customerName || 'Trichy Project'}.`}
+        maxWidth="max-w-4xl"
+      >
+        <div className="space-y-6">
+          {/* Audit Metric Cards */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div className="bg-neutral-50 rounded-2xl p-3.5 border border-neutral-200">
+              <span className="text-[10px] uppercase font-bold text-neutral-400 block">Gross Surface Area</span>
+              <span className="text-lg font-black text-neutral-900 mt-0.5 block">{calculatedData.totalGrossArea} sq ft</span>
+              <span className="text-[10px] text-neutral-500 font-semibold">Walls + Ceilings</span>
+            </div>
+            <div className="bg-amber-50 rounded-2xl p-3.5 border border-amber-200">
+              <span className="text-[10px] uppercase font-bold text-amber-700 block">Openings Deducted</span>
+              <span className="text-lg font-black text-amber-900 mt-0.5 block">-{calculatedData.totalDeductions} sq ft</span>
+              <span className="text-[10px] text-amber-700/80 font-semibold">{calculatedData.totalDoorDeductions} sqft doors • {calculatedData.totalWindowDeductions} sqft windows</span>
+            </div>
+            <div className="bg-emerald-50 rounded-2xl p-3.5 border border-emerald-200">
+              <span className="text-[10px] uppercase font-bold text-emerald-700 block">Client Cost Saved</span>
+              <span className="text-lg font-black text-emerald-900 mt-0.5 block">{formatINR(calculatedData.deductionSavingsEst)}</span>
+              <span className="text-[10px] text-emerald-700/80 font-semibold">Deduction efficiency saving</span>
+            </div>
+            <div className="bg-neutral-900 text-white rounded-2xl p-3.5 border border-neutral-800">
+              <span className="text-[10px] uppercase font-bold text-amber-400 block">Net Paintable Area</span>
+              <span className="text-lg font-black text-white mt-0.5 block">{calculatedData.totalNetArea} sq ft</span>
+              <span className="text-[10px] text-neutral-300 font-semibold">Billable Surface</span>
+            </div>
+          </div>
+
+          {/* Itemized Room Takeoff Table */}
+          <div className="border border-neutral-200 rounded-2xl overflow-hidden shadow-2xs">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-neutral-100/90 text-neutral-700 font-bold border-b border-neutral-200 text-[11px] uppercase tracking-wider">
+                  <tr>
+                    <th className="py-2.5 px-3">#</th>
+                    <th className="py-2.5 px-3">Room / Surface Zone</th>
+                    <th className="py-2.5 px-3">Dimensions (L×W×H)</th>
+                    <th className="py-2.5 px-3">Ceiling</th>
+                    <th className="py-2.5 px-3 text-right">Gross (sq ft)</th>
+                    <th className="py-2.5 px-3 text-right">Deductions</th>
+                    <th className="py-2.5 px-3 text-right font-black text-neutral-900">Net (sq ft)</th>
+                    <th className="py-2.5 px-3">Coating Specification</th>
+                    <th className="py-2.5 px-3 text-right">Estimated Paint</th>
+                    <th className="py-2.5 px-3 text-right font-bold">Room Total</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-neutral-100">
+                  {calculatedData.roomResults.map((r, i) => (
+                    <tr key={r.id} className="hover:bg-neutral-50/70 transition-colors">
+                      <td className="py-2.5 px-3 font-semibold text-neutral-400">{i + 1}</td>
+                      <td className="py-2.5 px-3 font-bold text-neutral-900">{r.name}</td>
+                      <td className="py-2.5 px-3 text-neutral-600 font-medium">{r.length}' × {r.width}' × {r.height}'</td>
+                      <td className="py-2.5 px-3">
+                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${r.includeCeiling ? 'bg-emerald-100 text-emerald-800' : 'bg-neutral-100 text-neutral-500'}`}>
+                          {r.includeCeiling ? 'Yes' : 'No'}
+                        </span>
+                      </td>
+                      <td className="py-2.5 px-3 text-right font-medium text-neutral-600">{r.grossArea}</td>
+                      <td className="py-2.5 px-3 text-right text-rose-600 font-semibold">
+                        -{r.doorArea + r.windowArea + (Number(r.customDeduction) || 0)}
+                        <span className="block text-[9px] text-neutral-400 font-normal">
+                          {r.doors > 0 ? `${r.doors}D ` : ''}{r.windows > 0 ? `${r.windows}W ` : ''}{r.customDeduction > 0 ? `+${r.customDeduction}` : ''}
+                        </span>
+                      </td>
+                      <td className="py-2.5 px-3 text-right font-black text-neutral-900 bg-neutral-50/50">{r.netArea}</td>
+                      <td className="py-2.5 px-3 text-neutral-600 text-[11px] truncate max-w-[140px]" title={r.systemName}>
+                        {r.systemName}
+                      </td>
+                      <td className="py-2.5 px-3 text-right text-neutral-800 font-semibold">{r.paintL} Litres</td>
+                      <td className="py-2.5 px-3 text-right font-bold text-neutral-900">{formatINR(r.roomTotal)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+                <tfoot className="bg-neutral-100 text-neutral-900 font-black border-t border-neutral-200">
+                  <tr>
+                    <td colSpan="4" className="py-3 px-3 uppercase tracking-wider text-[11px]">Total Project Schedule</td>
+                    <td className="py-3 px-3 text-right">{calculatedData.totalGrossArea} sq ft</td>
+                    <td className="py-3 px-3 text-right text-rose-600">-{calculatedData.totalDeductions} sq ft</td>
+                    <td className="py-3 px-3 text-right bg-neutral-200/60">{calculatedData.totalNetArea} sq ft</td>
+                    <td className="py-3 px-3 text-neutral-600 text-[10px]">Pure Tax-Free Schedule</td>
+                    <td className="py-3 px-3 text-right">{calculatedData.totalPaintLiters} L</td>
+                    <td className="py-3 px-3 text-right text-amber-700">{formatINR(calculatedData.surfaceSubtotal)}</td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          </div>
+
+          {/* Modal Action Buttons */}
+          <div className="flex items-center justify-between pt-2 border-t border-neutral-100 flex-wrap gap-2">
+            <span className="text-[11px] text-neutral-500 font-medium">
+              💡 Standard door deduction = 21 sq ft (3×7 ft). Standard window deduction = 16 sq ft (4×4 ft).
+            </span>
+            <div className="flex items-center gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  const summaryText = calculatedData.roomResults.map((r, i) => `${i + 1}. ${r.name}: ${r.length}x${r.width}x${r.height}ft | Gross: ${r.grossArea} sqft | Deductions: -${r.doorArea + r.windowArea} sqft | Net: ${r.netArea} sqft | Total: ${formatINR(r.roomTotal)}`).join('\n');
+                  navigator.clipboard.writeText(`📐 TRICHY ROYAL PAINTING TAKEOFF SCHEDULE\nSite: ${siteLocation}\nCustomer: ${customerName || 'Valued Client'}\nTotal Net Surface Area: ${calculatedData.totalNetArea} sq ft\nGross: ${calculatedData.totalGrossArea} sq ft (Deductions: -${calculatedData.totalDeductions} sq ft)\n\n${summaryText}\n\nEstimated Investment: ${formatINR(calculatedData.grandTotal)} (Tax-Free)`);
+                  addToast('Takeoff schedule copied to clipboard!');
+                }}
+                icon={Copy}
+              >
+                Copy Schedule
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => window.print()}
+                icon={Printer}
+              >
+                Print Schedule
+              </Button>
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={() => setIsTakeoffModalOpen(false)}
+              >
+                Done
+              </Button>
+            </div>
+          </div>
+        </div>
+      </Modal>
     </div>
   );
 };

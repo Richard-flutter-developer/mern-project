@@ -287,6 +287,156 @@ const deleteSupplier = async (req, res, next) => {
   }
 };
 
+// Get Dealer Khata Summary across all authorized paint dealers
+const getDealerKhataSummary = async (req, res, next) => {
+  try {
+    const suppliers = await Supplier.find({ isActive: true }).sort({ currentOutstanding: -1, name: 1 });
+
+    let totalCreditLimit = 0;
+    let totalOutstanding = 0;
+
+    const dealerSummaries = suppliers.map((sup) => {
+      const limit = Number(sup.creditLimit) || 200000;
+      const outstanding = Number(sup.currentOutstanding) || 0;
+      const available = Math.max(0, limit - outstanding);
+      const utilizationPercent = limit > 0 ? Math.min(100, Math.round((outstanding / limit) * 100)) : 0;
+
+      totalCreditLimit += limit;
+      totalOutstanding += outstanding;
+
+      const recentTransactions = (sup.khataTransactions || [])
+        .slice(-5)
+        .reverse();
+
+      return {
+        _id: sup._id,
+        name: sup.name,
+        contactPerson: sup.contactPerson,
+        phone: sup.phone,
+        email: sup.email,
+        creditPeriodDays: sup.creditPeriodDays || 30,
+        creditLimit: limit,
+        currentOutstanding: outstanding,
+        availableCredit: available,
+        utilizationPercent,
+        transactionCount: (sup.khataTransactions || []).length,
+        recentTransactions,
+      };
+    });
+
+    const totalAvailableCredit = Math.max(0, totalCreditLimit - totalOutstanding);
+    const overallUtilization = totalCreditLimit > 0 ? Math.round((totalOutstanding / totalCreditLimit) * 100) : 0;
+
+    return successResponse(res, {
+      dealers: dealerSummaries,
+      metrics: {
+        totalCreditLimit,
+        totalOutstanding,
+        totalAvailableCredit,
+        overallUtilization,
+        activeDealerCount: suppliers.length,
+      },
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
+// Get Full Ledger for a Specific Supplier
+const getSupplierKhataLedger = async (req, res, next) => {
+  try {
+    const { supplierId } = req.params;
+    const supplier = await Supplier.findById(supplierId);
+    if (!supplier) {
+      return errorResponse(res, 'Supplier not found', null, 404);
+    }
+
+    const transactions = [...(supplier.khataTransactions || [])].sort((a, b) => new Date(b.date) - new Date(a.date));
+
+    return successResponse(res, {
+      supplier: {
+        _id: supplier._id,
+        name: supplier.name,
+        contactPerson: supplier.contactPerson,
+        phone: supplier.phone,
+        creditLimit: supplier.creditLimit || 200000,
+        creditPeriodDays: supplier.creditPeriodDays || 30,
+        currentOutstanding: supplier.currentOutstanding || 0,
+        availableCredit: Math.max(0, (supplier.creditLimit || 200000) - (supplier.currentOutstanding || 0)),
+      },
+      transactions,
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
+// Record a Payment, Bill, or Return Credit Transaction for a Supplier
+const recordDealerTransaction = async (req, res, next) => {
+  try {
+    const { supplierId, type, amount, reference, description, paymentMode } = req.body;
+    if (!supplierId || !type || !amount) {
+      return errorResponse(res, 'Supplier ID, transaction type, and amount are required', null, 400);
+    }
+
+    const numAmount = Math.max(0, Number(amount));
+    if (numAmount <= 0) {
+      return errorResponse(res, 'Transaction amount must be greater than zero', null, 400);
+    }
+
+    const supplier = await Supplier.findById(supplierId);
+    if (!supplier) {
+      return errorResponse(res, 'Supplier not found', null, 404);
+    }
+
+    let prevOutstanding = Number(supplier.currentOutstanding) || 0;
+    let newOutstanding = prevOutstanding;
+
+    if (type === 'BILL') {
+      newOutstanding += numAmount;
+    } else {
+      // PAYMENT, RETURN_CREDIT, DISCOUNT_REBATE reduce the outstanding debt
+      newOutstanding = Math.max(0, newOutstanding - numAmount);
+    }
+
+    const tx = {
+      date: new Date(),
+      type,
+      amount: numAmount,
+      reference: reference || (type === 'PAYMENT' ? 'UPI Settlement' : type === 'RETURN_CREDIT' ? 'Empty Buckets Return' : 'Dealer Invoice'),
+      description: description || `${type} recorded on ${new Date().toLocaleDateString()}`,
+      balanceAfter: newOutstanding,
+      paymentMode: paymentMode || 'UPI / GPay',
+      recordedBy: req.user?._id,
+    };
+
+    supplier.currentOutstanding = newOutstanding;
+    supplier.khataTransactions = supplier.khataTransactions || [];
+    supplier.khataTransactions.push(tx);
+    await supplier.save();
+
+    await logAudit({
+      action: 'RECORD_DEALER_TRANSACTION',
+      entityType: 'Supplier',
+      entityId: supplier._id,
+      details: { type, amount: numAmount, reference: tx.reference, newOutstanding },
+      user: req.user,
+      req,
+    });
+
+    return successResponse(res, {
+      supplier: {
+        _id: supplier._id,
+        name: supplier.name,
+        currentOutstanding: supplier.currentOutstanding,
+      },
+      transaction: tx,
+    }, 'Dealer Khata transaction recorded successfully', 201);
+  } catch (err) {
+    next(err);
+  }
+};
+
 module.exports = {
   getMaterials,
   getMaterialById,
@@ -298,4 +448,7 @@ module.exports = {
   createSupplier,
   updateSupplier,
   deleteSupplier,
+  getDealerKhataSummary,
+  getSupplierKhataLedger,
+  recordDealerTransaction,
 };

@@ -14,6 +14,10 @@ import {
   ShieldCheck,
   Edit2,
   Trash2,
+  Share2,
+  Copy,
+  ExternalLink,
+  MessageSquare,
 } from 'lucide-react';
 import { dailyReportsApi, projectsApi, inventoryApi, workersApi } from '../services/api';
 import { useNotification } from '../context/NotificationContext';
@@ -69,6 +73,49 @@ export const DailyReportsPage = () => {
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isUpdating, setIsUpdating] = useState(false);
   const [isDeletingId, setIsDeletingId] = useState(null);
+
+  // WhatsApp Dispatch Modal State
+  const [isWhatsAppModalOpen, setIsWhatsAppModalOpen] = useState(false);
+  const [whatsAppReport, setWhatsAppReport] = useState(null);
+  const [whatsAppPhone, setWhatsAppPhone] = useState('');
+  const [whatsAppMessage, setWhatsAppMessage] = useState('');
+
+  const openWhatsAppModal = (report) => {
+    const prj = report?.projectId || {};
+    const customer = prj?.customerId || {};
+    let cleanPhone = (customer?.phone || '').replace(/[^\d]/g, '');
+    const dateStr = formatDate(report.workDate);
+    const portalUrl = prj._id ? `${window.location.origin}/portal/${prj._id}` : `${window.location.origin}/portal`;
+
+    const msg = `🏛️ *TRICHY ROYAL COMMAND — DAILY PROGRESS REPORT*
+📍 *Project:* ${prj.title || 'Painting Site'} (${prj?.siteAddress?.area || 'Trichy'})
+📅 *Date:* ${dateStr}
+👤 *Prepared For:* ${customer.name || 'Valued Homeowner'}
+
+✅ *Work Accomplished Today:*
+${report.workCompletedSummary || report.workDescription || '• Surface preparation, sanding & primer coat applied'}
+
+👷 *Workforce on Site:* ${report.workerCount || (report.assignedWorkers || []).length || 0} skilled painters
+⏱️ *Hours Worked:* ${report.hoursWorked || 8} hrs
+${report.siteConditions ? `🌤️ *Site & Weather:* ${report.siteConditions}\n` : ''}${report.delaysEncountered ? `⚠️ *Site Issue / Delay Note:* ${report.delaysEncountered}\n` : '✅ *Site Status:* Clear & on schedule\n'}
+🔗 *Interactive Client Portal Pass:*
+${portalUrl}
+
+📞 *Trichy Royal Office:* +91 98424 56789`;
+
+    setWhatsAppReport(report);
+    setWhatsAppPhone(cleanPhone || '9842456789');
+    setWhatsAppMessage(msg);
+    setIsWhatsAppModalOpen(true);
+  };
+
+  const handleSendWhatsApp = () => {
+    let clean = whatsAppPhone.replace(/[^\d]/g, '');
+    if (clean.length === 10) clean = '91' + clean;
+    const url = `https://wa.me/${clean}?text=${encodeURIComponent(whatsAppMessage)}`;
+    window.open(url, '_blank');
+    addToast('Opening WhatsApp with daily report update...', 'success');
+  };
   const [editFormData, setEditFormData] = useState({
     workCompletedSummary: '',
     workRemainingSummary: '',
@@ -305,6 +352,11 @@ export const DailyReportsPage = () => {
             icon: Eye,
             onClick: () => navigate(`/daily-reports/${r._id}`),
           },
+          {
+            label: 'Send on WhatsApp',
+            icon: Share2,
+            onClick: () => openWhatsAppModal(r),
+          },
         ];
 
         if (hasRole('owner', 'supervisor')) {
@@ -329,7 +381,15 @@ export const DailyReportsPage = () => {
         }
 
         return (
-          <div className="flex items-center justify-end">
+          <div className="flex items-center justify-end gap-1">
+            <button
+              type="button"
+              onClick={() => openWhatsAppModal(r)}
+              className="p-1.5 text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 rounded-lg transition-colors"
+              title="Dispatch Daily Update via WhatsApp"
+            >
+              <Share2 className="w-4 h-4" />
+            </button>
             <ActionMenu items={menuItems} />
           </div>
         );
@@ -624,6 +684,89 @@ export const DailyReportsPage = () => {
               </Button>
             </div>
           </form>
+        </Modal>
+      )}
+
+      {/* WhatsApp Daily Progress Dispatch Modal */}
+      {isWhatsAppModalOpen && (
+        <Modal
+          isOpen={isWhatsAppModalOpen}
+          onClose={() => setIsWhatsAppModalOpen(false)}
+          title="💬 Dispatch Daily Progress via WhatsApp"
+          subtitle={`Send real-time site accomplishment update to homeowner for ${whatsAppReport?.projectId?.title || 'Project'}.`}
+          maxWidth="max-w-xl"
+        >
+          <div className="space-y-4">
+            <div>
+              <label className="text-xs font-bold text-neutral-700 block mb-1">
+                Recipient WhatsApp Phone Number
+              </label>
+              <input
+                type="text"
+                value={whatsAppPhone}
+                onChange={(e) => setWhatsAppPhone(e.target.value)}
+                placeholder="e.g. 9842456789 (Homeowner)"
+                className="w-full text-xs font-bold px-3 py-2 bg-neutral-50 rounded-xl border border-neutral-200 focus:outline-none focus:ring-1 focus:ring-neutral-900"
+              />
+              <span className="text-[10px] text-neutral-400 mt-1 block">
+                Auto-detected from client record. Format with or without +91 country code.
+              </span>
+            </div>
+
+            <div>
+              <div className="flex items-center justify-between mb-1">
+                <label className="text-xs font-bold text-neutral-700 block">
+                  Formatted Progress Message Preview
+                </label>
+                <button
+                  type="button"
+                  onClick={() => {
+                    navigator.clipboard.writeText(whatsAppMessage);
+                    addToast('Message text copied to clipboard!');
+                  }}
+                  className="text-[11px] font-bold text-neutral-600 hover:text-neutral-900 flex items-center gap-1"
+                >
+                  <Copy className="w-3 h-3" />
+                  <span>Copy</span>
+                </button>
+              </div>
+              <textarea
+                rows={9}
+                value={whatsAppMessage}
+                onChange={(e) => setWhatsAppMessage(e.target.value)}
+                className="w-full text-xs font-mono p-3 bg-neutral-900 text-neutral-100 rounded-xl border border-neutral-800 focus:outline-none"
+              />
+            </div>
+
+            <div className="bg-emerald-50 rounded-2xl p-3 border border-emerald-200/80 flex items-center justify-between text-xs">
+              <div className="flex items-center gap-2 text-emerald-900 font-semibold">
+                <Share2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                <span>Opens WhatsApp Web or App with pre-filled message</span>
+              </div>
+              <span className="text-[10px] font-bold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-full">
+                1-Click Send
+              </span>
+            </div>
+
+            <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-neutral-100">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setIsWhatsAppModalOpen(false)}
+              >
+                Cancel
+              </Button>
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={handleSendWhatsApp}
+                icon={Share2}
+                className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold"
+              >
+                Open in WhatsApp
+              </Button>
+            </div>
+          </div>
         </Modal>
       )}
     </div>

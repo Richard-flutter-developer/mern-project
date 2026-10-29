@@ -11,6 +11,9 @@ const {
   createSupplier,
   updateSupplier,
   deleteSupplier,
+  getDealerKhataSummary,
+  getSupplierKhataLedger,
+  recordDealerTransaction,
 } = require('../controllers/inventory.controller');
 const {
   getPurchaseOrders,
@@ -29,6 +32,11 @@ router.get('/purchase-orders/auto-generate', autoGenerateFromLowStock);
 router.get('/purchase-orders/:id', getPurchaseOrderById);
 router.post('/purchase-orders', authorize('owner', 'accountant', 'supervisor'), createPurchaseOrder);
 router.post('/purchase-orders/:id/receive', authorize('owner', 'accountant', 'supervisor'), receivePurchaseOrder);
+
+// Dealer Khata & Credit Ledger (30-Day Working Capital)
+router.get('/dealer-khata', getDealerKhataSummary);
+router.get('/dealer-khata/:supplierId', getSupplierKhataLedger);
+router.post('/dealer-khata/transaction', authorize('owner', 'accountant'), recordDealerTransaction);
 
 router.get('/', getMaterials);
 router.get('/suppliers', getSuppliers);
