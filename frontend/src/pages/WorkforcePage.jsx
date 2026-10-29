@@ -356,7 +356,7 @@ export const WorkforcePage = () => {
         subtitle="Manage master painters, texture specialists, wood polishers, and helper daily wage rates across Trichy sites."
         breadcrumbs={[{ label: 'Workforce' }]}
         actions={
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
             <Link to="/attendance">
               <Button variant="outline" size="sm" icon={Calendar}>
                 Daily Attendance Muster

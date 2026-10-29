@@ -43,7 +43,11 @@ const BeforeAfterSlider = ({
     setSliderPos(pos);
   };
 
-  const handleTouchMove = (e) => handleMove(e.touches[0].clientX);
+  const handleTouchMove = (e) => {
+    if (e.touches && e.touches[0]) {
+      handleMove(e.touches[0].clientX);
+    }
+  };
   const handleMouseMove = (e) => {
     if (isDragging.current) handleMove(e.clientX);
   };
@@ -64,14 +68,20 @@ const BeforeAfterSlider = ({
 
       <div
         ref={containerRef}
-        onMouseDown={() => (isDragging.current = true)}
+        onMouseDown={(e) => {
+          isDragging.current = true;
+          handleMove(e.clientX);
+        }}
         onMouseUp={() => (isDragging.current = false)}
         onMouseLeave={() => (isDragging.current = false)}
         onMouseMove={handleMouseMove}
+        onTouchStart={(e) => {
+          if (e.touches && e.touches[0]) handleMove(e.touches[0].clientX);
+        }}
         onTouchMove={handleTouchMove}
-        className="relative w-full h-64 sm:h-80 rounded-2xl overflow-hidden select-none cursor-ew-resize bg-neutral-950"
+        className="relative w-full h-56 sm:h-80 rounded-2xl overflow-hidden select-none cursor-ew-resize bg-neutral-950 touch-none"
       >
-        {/* After Image (Background) */}
+        {/* After Image (Full Background) */}
         <img
           src={afterImg}
           alt="Completed Painting Finish"
@@ -81,16 +91,15 @@ const BeforeAfterSlider = ({
           Royale Finish
         </div>
 
-        {/* Before Image (Foreground Clip) */}
+        {/* Before Image (Clipped via CSS clip-path for 100% responsive alignment) */}
         <div
-          className="absolute inset-0 overflow-hidden pointer-events-none"
-          style={{ width: `${sliderPos}%` }}
+          className="absolute inset-0 pointer-events-none overflow-hidden"
+          style={{ clipPath: `inset(0 calc(100% - ${sliderPos}%) 0 0)` }}
         >
           <img
             src={beforeImg}
             alt="Site Before Painting"
             className="absolute inset-0 w-full h-full object-cover"
-            style={{ width: `${containerRef.current ? containerRef.current.offsetWidth : 800}px`, maxWidth: 'none' }}
           />
           <div className="absolute top-3 left-3 bg-neutral-900/80 backdrop-blur-md text-amber-300 text-[10px] font-bold px-2.5 py-1 rounded-full border border-amber-500/30">
             Initial State
@@ -102,7 +111,7 @@ const BeforeAfterSlider = ({
           className="absolute top-0 bottom-0 w-0.5 bg-white shadow-2xl pointer-events-none"
           style={{ left: `${sliderPos}%` }}
         >
-          <div className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-8 h-8 rounded-full bg-white text-neutral-900 shadow-xl flex items-center justify-center font-black text-xs border border-neutral-300">
+          <div className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white text-neutral-900 shadow-xl flex items-center justify-center font-black text-xs border border-neutral-300">
             ↔
           </div>
         </div>

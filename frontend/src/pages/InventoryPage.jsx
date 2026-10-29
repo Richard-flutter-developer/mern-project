@@ -387,7 +387,7 @@ export const InventoryPage = () => {
         subtitle="Manage paint barrels, primers, wall putty bags, thinners, and track immutable stock movement ledger."
         breadcrumbs={[{ label: 'Inventory' }]}
         actions={
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
             {hasRole('owner', 'supervisor') && (
               <Button
                 variant="outline"

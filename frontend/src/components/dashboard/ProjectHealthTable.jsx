@@ -17,7 +17,7 @@ export const ProjectHealthTable = ({ projects = [] }) => {
   return (
     <div className="bg-white rounded-2xl border border-neutral-100/90 shadow-card-clean overflow-hidden">
       {/* Table Header & Controls */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-6 py-4.5 border-b border-neutral-100">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 sm:px-6 py-3.5 sm:py-4.5 border-b border-neutral-100">
         <div>
           <div className="flex items-center gap-2">
             <Briefcase className="w-4 h-4 text-neutral-800" />
@@ -59,7 +59,7 @@ export const ProjectHealthTable = ({ projects = [] }) => {
           No projects match the selected filter.
         </div>
       ) : (
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto touch-pan-x overscroll-x-contain scrollbar-thin">
           <table className="w-full text-left text-xs text-neutral-700 border-collapse">
             <thead className="bg-[#18191B] border-b border-neutral-800 text-[11px] font-bold text-white uppercase tracking-wider">
               <tr>

@@ -1257,7 +1257,7 @@ export const ThreeRoomVisualizer = ({
   // render an interactive 2D Architectural Perspective Studio directly so the user NEVER experiences a broken view!
   if (hasWebGLError) {
     return (
-      <div className="relative w-full h-[440px] rounded-2xl overflow-hidden bg-slate-900 border border-slate-800 shadow-xl flex flex-col justify-between p-4">
+      <div className="relative w-full h-[320px] sm:h-[440px] rounded-2xl overflow-hidden bg-slate-900 border border-slate-800 shadow-xl flex flex-col justify-between p-3 sm:p-4">
         {/* Subtle notice banner */}
         <div className="flex items-center justify-between bg-slate-800/90 backdrop-blur-md px-3 py-1.5 rounded-xl border border-white/10 text-xs text-white z-10">
           <div className="flex items-center gap-2">
@@ -1347,21 +1347,21 @@ export const ThreeRoomVisualizer = ({
   return (
     <div
       className={`relative w-full rounded-2xl overflow-hidden bg-slate-950 border border-slate-800 shadow-2xl select-none transition-all ${
-        isFullscreen ? 'fixed inset-4 z-50 rounded-3xl' : 'h-[440px] sm:h-[500px] min-h-[400px]'
+        isFullscreen ? 'fixed inset-2 sm:inset-4 z-50 rounded-2xl sm:rounded-3xl' : 'h-[320px] sm:h-[440px] lg:h-[500px]'
       } ${className}`}
     >
       {/* Three.js Canvas Mount */}
       <div ref={mountRef} className="w-full h-full cursor-grab active:cursor-grabbing" />
 
       {/* Top 3D Camera Controls Bar */}
-      <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2 pointer-events-none">
+      <div className="absolute top-2.5 sm:top-3 left-2.5 sm:left-3 right-2.5 sm:right-3 flex items-center justify-between gap-2 pointer-events-none">
         {/* Camera Angle Switcher */}
-        <div className="flex items-center gap-1.5 bg-slate-900/85 backdrop-blur-md p-1 rounded-2xl border border-white/10 pointer-events-auto shadow-lg">
+        <div className="flex items-center gap-1 sm:gap-1.5 bg-slate-900/85 backdrop-blur-md p-1 rounded-2xl border border-white/10 pointer-events-auto shadow-lg overflow-x-auto scrollbar-none touch-pan-x max-w-[calc(100vw-80px)] sm:max-w-none">
           {[
-            { id: 'center', label: 'Front Perspective' },
-            { id: 'angleLeft', label: 'Left 3/4' },
-            { id: 'angleRight', label: 'Right 3/4' },
-            { id: 'closeup', label: 'Accent Close-up' },
+            { id: 'center', label: 'Front Perspective', shortLabel: 'Front' },
+            { id: 'angleLeft', label: 'Left 3/4', shortLabel: 'Left' },
+            { id: 'angleRight', label: 'Right 3/4', shortLabel: 'Right' },
+            { id: 'closeup', label: 'Accent Close-up', shortLabel: 'Accent' },
           ].map((preset) => (
             <button
               key={preset.id}
@@ -1369,37 +1369,39 @@ export const ThreeRoomVisualizer = ({
                 setCameraPreset(preset.id);
                 setIsAutoRotate(false);
               }}
-              className={`flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-bold transition-all ${
+              className={`flex shrink-0 items-center gap-1 px-2 sm:px-2.5 py-1 rounded-xl text-[10px] sm:text-[11px] font-bold transition-all ${
                 cameraPreset === preset.id && !isAutoRotate
                   ? 'bg-brand-600 text-white shadow-xs'
                   : 'text-slate-300 hover:text-white hover:bg-white/10'
               }`}
             >
-              <span>{preset.label}</span>
+              <span className="hidden sm:inline">{preset.label}</span>
+              <span className="sm:hidden">{preset.shortLabel}</span>
             </button>
           ))}
 
           {/* Auto Rotate Button */}
           <button
             onClick={() => setIsAutoRotate(!isAutoRotate)}
-            className={`flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-bold transition-all ${
+            className={`flex shrink-0 items-center gap-1 px-2 sm:px-2.5 py-1 rounded-xl text-[10px] sm:text-[11px] font-bold transition-all ${
               isAutoRotate ? 'bg-amber-500 text-white shadow-xs' : 'text-slate-300 hover:text-white hover:bg-white/10'
             }`}
             title="360° Cinematic Tour"
           >
             <RotateCcw className={`w-3 h-3 ${isAutoRotate ? 'animate-spin' : ''}`} />
-            <span>360° Tour</span>
+            <span className="hidden sm:inline">360° Tour</span>
+            <span className="sm:hidden">360°</span>
           </button>
         </div>
 
         {/* Fullscreen & 3D Engine Badge */}
-        <div className="flex items-center gap-2 pointer-events-auto">
-          <span className="hidden sm:inline text-[10px] bg-slate-900/80 backdrop-blur-md text-emerald-400 px-2.5 py-1 rounded-xl border border-white/10 font-mono">
+        <div className="flex items-center gap-2 pointer-events-auto shrink-0">
+          <span className="hidden md:inline text-[10px] bg-slate-900/80 backdrop-blur-md text-emerald-400 px-2.5 py-1 rounded-xl border border-white/10 font-mono">
             ● 3D WebGL Active
           </span>
           <button
             onClick={() => setIsFullscreen(!isFullscreen)}
-            className="bg-slate-900/80 backdrop-blur-md hover:bg-slate-800 text-white p-2 rounded-xl border border-white/10 transition-colors shadow-lg"
+            className="bg-slate-900/80 backdrop-blur-md hover:bg-slate-800 text-white p-1.5 sm:p-2 rounded-xl border border-white/10 transition-colors shadow-lg"
             title={isFullscreen ? 'Exit Fullscreen' : 'Fullscreen 3D Studio'}
           >
             {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
@@ -1415,7 +1417,7 @@ export const ThreeRoomVisualizer = ({
       )}
 
       {/* Bottom Floating Live Palette Summary */}
-      <div className="absolute bottom-3 left-3 bg-slate-900/90 backdrop-blur-md px-3.5 py-2.5 rounded-2xl border border-white/10 text-white text-xs shadow-2xl max-w-sm pointer-events-auto">
+      <div className="absolute bottom-2.5 sm:bottom-3 left-2.5 sm:left-3 right-2.5 sm:right-auto bg-slate-900/90 backdrop-blur-md px-3 sm:px-3.5 py-2 sm:py-2.5 rounded-2xl border border-white/10 text-white text-xs shadow-2xl max-w-[calc(100%-20px)] sm:max-w-sm pointer-events-auto">
         <div className="flex items-center justify-between gap-3 mb-1.5 pb-1 border-b border-white/10">
           <div className="flex items-center gap-1.5">
             <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />

@@ -782,7 +782,7 @@ ${calculatedData.overheads > 0 ? `• Scaffolding / Transport: ${formatINR(calcu
                 </div>
 
                 {/* Deductions: Doors & Windows */}
-                <div className="grid grid-cols-3 gap-3 bg-neutral-50/70 p-3 rounded-xl border border-neutral-100 text-xs">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3 bg-neutral-50/70 p-3 rounded-xl border border-neutral-100 text-xs">
                   <div>
                     <label className="text-[10px] font-bold uppercase text-neutral-500 block">
                       Doors (21 sq ft ea)
@@ -941,7 +941,7 @@ ${calculatedData.overheads > 0 ? `• Scaffolding / Transport: ${formatINR(calcu
             </div>
 
             {/* Material Pack Breakdown Chips */}
-            <div className="grid grid-cols-3 gap-2.5">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
               <div className="bg-white/5 border border-white/10 rounded-2xl p-3 text-center">
                 <p className="text-[10px] font-bold text-neutral-400 uppercase">Wall Putty</p>
                 <p className="text-xl font-black text-amber-400 mt-1">

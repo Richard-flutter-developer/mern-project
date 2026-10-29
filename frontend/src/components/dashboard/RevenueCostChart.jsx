@@ -51,7 +51,7 @@ export const RevenueCostChart = ({
   };
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5">
+    <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-4 sm:p-5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4 pb-3 border-b border-slate-100">
         <div>
           <div className="flex items-center gap-2">
@@ -66,7 +66,7 @@ export const RevenueCostChart = ({
         </div>
 
         {/* Quick summary chips */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
           <span className="text-[11px] px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 font-semibold border border-emerald-300/40">
             Collected: {formatINR(revenue)}
           </span>

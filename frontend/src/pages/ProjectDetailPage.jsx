@@ -910,7 +910,7 @@ export const ProjectDetailPage = () => {
               </button>
 
               {isQuickActionOpen && (
-                <div className="absolute right-0 mt-2 w-60 rounded-2xl bg-white border border-neutral-200/80 shadow-xl py-2 z-50 animate-in fade-in zoom-in-95 duration-100">
+                <div className="absolute right-0 mt-2 w-60 max-w-[calc(100vw-32px)] rounded-2xl bg-white border border-neutral-200/80 shadow-xl py-2 z-50 animate-in fade-in zoom-in-95 duration-100">
                   <div className="px-3 py-1.5 text-[10px] font-bold text-neutral-400 uppercase tracking-wider font-mono">
                     Site Field Actions
                   </div>
@@ -1070,7 +1070,7 @@ export const ProjectDetailPage = () => {
               </button>
 
               {isMoreMenuOpen && (
-                <div className="absolute right-0 mt-2 w-52 rounded-2xl bg-white border border-neutral-200/80 shadow-xl py-1.5 z-50 animate-in fade-in zoom-in-95 duration-100">
+                <div className="absolute right-0 mt-2 w-52 max-w-[calc(100vw-32px)] rounded-2xl bg-white border border-neutral-200/80 shadow-xl py-1.5 z-50 animate-in fade-in zoom-in-95 duration-100">
                   <a
                     href={`/portal/${project.clientPortalToken || project._id}`}
                     target="_blank"

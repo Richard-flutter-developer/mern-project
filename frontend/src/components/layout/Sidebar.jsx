@@ -109,6 +109,7 @@ export const Sidebar = ({
 
   // User initial for avatar badge
   const userInitial = user?.name ? user.name.charAt(0).toUpperCase() : 'M';
+  const showExpanded = !isCollapsed || isOpen;
 
   return (
     <>
@@ -122,9 +123,9 @@ export const Sidebar = ({
 
       {/* Obsidian Royal Rail Sidebar */}
       <aside
-        className={`fixed lg:static top-0 bottom-0 left-0 z-40 sidebar-glass text-white flex flex-col justify-between py-4 sm:py-5 px-2.5 sm:px-3 transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] shrink-0 h-full max-h-full overflow-hidden border-r border-white/[0.07] ${
-          isOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
-        } ${isCollapsed ? 'w-[84px]' : 'w-72'}`}
+        className={`fixed lg:static top-0 bottom-0 left-0 z-50 sidebar-glass text-white flex flex-col justify-between py-4 sm:py-5 px-2.5 sm:px-3 transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] shrink-0 h-full max-h-full overflow-hidden border-r border-white/[0.07] ${
+          isOpen ? 'translate-x-0 w-72 sm:w-80 shadow-2xl' : '-translate-x-full lg:translate-x-0'
+        } ${isCollapsed ? 'lg:w-[84px]' : 'lg:w-72'}`}
       >
         {/* TOP BRAND EMBLEM HEADER */}
         <div className="flex flex-col items-center shrink-0">
@@ -132,7 +133,7 @@ export const Sidebar = ({
             <NavLink
               to="/"
               onClick={onClose}
-              className={`flex items-center gap-3 group min-w-0 ${isCollapsed ? 'mx-auto' : ''}`}
+              className={`flex items-center gap-3 group min-w-0 ${!showExpanded ? 'mx-auto' : ''}`}
               title="Trichy Royal Command"
             >
               {/* Dynamic Ivory Squircle with Metallic Sheen */}
@@ -149,7 +150,7 @@ export const Sidebar = ({
               </div>
 
               {/* Title & Live Status Beacon in Expanded Mode */}
-              {!isCollapsed && (
+              {showExpanded && (
                 <div className="min-w-0 pr-2 animate-in fade-in duration-200">
                   <div className="flex items-center gap-1.5">
                     <h1 className="text-sm font-black text-white tracking-tight leading-none truncate">
@@ -180,7 +181,7 @@ export const Sidebar = ({
           </div>
 
           {/* Quick Filter Search in Expanded View */}
-          {!isCollapsed && (
+          {showExpanded && (
             <div className="w-full mt-4 px-1 animate-in fade-in duration-200">
               <div className="relative">
                 <Search className="w-3.5 h-3.5 text-neutral-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -209,7 +210,7 @@ export const Sidebar = ({
           {filteredGroups.map((group, groupIdx) => (
             <div key={group.id} className="space-y-1.5">
               {/* Group Divider / Header */}
-              {!isCollapsed ? (
+              {showExpanded ? (
                 <div className="px-3 pt-2 pb-0.5 flex items-center justify-between">
                   <span className="text-[10px] font-extrabold uppercase tracking-widest text-neutral-400 font-mono">
                     {group.label}
@@ -233,10 +234,10 @@ export const Sidebar = ({
                     key={item.name}
                     to={item.to}
                     onClick={onClose}
-                    title={isCollapsed ? item.name : undefined}
+                    title={!showExpanded ? item.name : undefined}
                     className={({ isActive }) =>
                       `group relative flex items-center ${
-                        isCollapsed ? 'justify-center w-12 h-12 mx-auto' : 'w-full px-3.5 py-2.5'
+                        !showExpanded ? 'justify-center w-12 h-12 mx-auto' : 'w-full px-3.5 py-2.5'
                       } rounded-2xl transition-all duration-200 ease-out select-none ${
                         isActive
                           ? 'bg-white text-neutral-950 font-bold shadow-[0_4px_20px_rgba(255,255,255,0.22)] scale-[1.02]'
@@ -250,7 +251,7 @@ export const Sidebar = ({
                         {isActive && (
                           <span
                             className={`absolute ${
-                              isCollapsed ? '-left-1 top-2.5 bottom-2.5 w-1.5' : 'left-1 top-2.5 bottom-2.5 w-1'
+                              !showExpanded ? '-left-1 top-2.5 bottom-2.5 w-1.5' : 'left-1 top-2.5 bottom-2.5 w-1'
                             } rounded-r-full bg-amber-400 shadow-[0_0_10px_#fbbf24] transition-all`}
                           />
                         )}
@@ -264,7 +265,7 @@ export const Sidebar = ({
                                 : 'text-neutral-400 group-hover:text-white group-hover:scale-110 group-hover:-rotate-6'
                             }`}
                           />
-                          {!isCollapsed && (
+                          {showExpanded && (
                             <span
                               className={`text-xs font-semibold truncate transition-colors ${
                                 isActive
@@ -278,17 +279,17 @@ export const Sidebar = ({
                         </div>
 
                         {/* Notification / Alert Badge */}
-                        {item.badge && !isCollapsed && (
+                        {item.badge && showExpanded && (
                           <span className="ml-auto px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-400 text-neutral-950 shadow-xs animate-pulse">
                             {item.badge}
                           </span>
                         )}
-                        {item.badge && isCollapsed && (
+                        {item.badge && !showExpanded && (
                           <span className="absolute top-2 right-2 w-2.5 h-2.5 rounded-full bg-amber-400 ring-2 ring-[#141517] animate-pulse" />
                         )}
 
                         {/* Custom Animated Tooltip in Collapsed Rail */}
-                        {isCollapsed && (
+                        {!showExpanded && (
                           <div className="hidden lg:group-hover:flex items-center gap-2 absolute left-full ml-3.5 px-3 py-1.5 bg-[#1B1E24] text-white text-xs font-semibold rounded-xl shadow-dropdown border border-white/15 whitespace-nowrap z-50 pointer-events-none animate-in fade-in slide-in-from-left-2 duration-150">
                             <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
                             <span>{item.name}</span>
@@ -313,7 +314,7 @@ export const Sidebar = ({
         {/* BOTTOM USER DECK */}
         <div className="pt-3 border-t border-white/[0.08] w-full flex flex-col space-y-2.5 shrink-0">
           {/* User Profile Card (Expanded) */}
-          {!isCollapsed ? (
+          {showExpanded ? (
             <div className="p-2.5 rounded-2xl bg-white/[0.04] border border-white/[0.07] flex items-center justify-between hover:bg-white/[0.07] transition-colors group/user">
               <div className="flex items-center gap-2.5 min-w-0">
                 <div className="relative shrink-0">

@@ -13,7 +13,7 @@ export const WorkforceCard = ({ workforce = {} }) => {
   } = workforce;
 
   return (
-    <div className="bg-white rounded-2xl border border-neutral-100/90 shadow-card-clean p-6">
+    <div className="bg-white rounded-2xl border border-neutral-100/90 shadow-card-clean p-4 sm:p-6">
       <div className="flex items-center justify-between pb-3.5 border-b border-neutral-100">
         <div className="flex items-center gap-2.5">
           <div className="w-8 h-8 rounded-xl bg-neutral-100 flex items-center justify-center text-neutral-800">

@@ -179,7 +179,7 @@ export const ReportsPage = () => {
               </div>
             </div>
 
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto touch-pan-x overscroll-x-contain scrollbar-thin">
               <table className="w-full text-left text-xs border-collapse">
                 <thead className="bg-[#18191B] border-b border-neutral-800 text-[11px] font-bold text-white uppercase tracking-wider">
                   <tr>
@@ -326,7 +326,7 @@ export const ReportsPage = () => {
                 No site material dispatches logged yet.
               </div>
             ) : (
-              <div className="overflow-x-auto">
+              <div className="overflow-x-auto touch-pan-x overscroll-x-contain scrollbar-thin">
                 <table className="w-full text-left text-xs border-collapse">
                   <thead className="bg-[#18191B] border-b border-neutral-800 text-[11px] font-bold text-white uppercase tracking-wider">
                     <tr>

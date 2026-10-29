@@ -111,7 +111,7 @@ export const PayrollPage = () => {
         subtitle="Automated weekly wage calculation for master painters and helpers from Monday to Saturday muster roll records."
         breadcrumbs={[{ label: 'Attendance', to: '/attendance' }, { label: 'Saturday Payroll' }]}
         action={
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
             <Button
               variant="outline"
               size="sm"

@@ -47,7 +47,7 @@ export const DataTable = ({
     <div
       className={`w-full bg-white rounded-2xl border border-neutral-200/90 shadow-card-clean overflow-hidden flex flex-col ${className}`}
     >
-      <div className="overflow-x-auto w-full">
+      <div className="overflow-x-auto w-full touch-pan-x overscroll-x-contain scrollbar-thin">
         <table className="w-full text-left text-xs text-neutral-800 border-collapse">
           <thead
             className={`bg-[#18191B] text-white border-b border-neutral-800 text-[11px] font-bold uppercase tracking-wider ${

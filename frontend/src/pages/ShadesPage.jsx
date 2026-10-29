@@ -739,7 +739,7 @@ Helpline: +91 98424 56789`;
         {/* Top Control Bar: Scene Switcher & Lighting Modes */}
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-slate-100">
           {/* Scene Selector */}
-          <div className="flex items-center gap-1.5 bg-slate-100 p-1 rounded-2xl overflow-x-auto scrollbar-none">
+          <div className="flex items-center gap-1.5 bg-slate-100 p-1 rounded-2xl overflow-x-auto scrollbar-none touch-pan-x max-w-full">
             {[
               { id: 'living', label: 'Living Hall', icon: Home },
               { id: 'bedroom', label: 'Master Bedroom', icon: Bed },
@@ -1821,7 +1821,7 @@ Helpline: +91 98424 56789`;
                       Base: {recipe.baseType}
                     </span>
                   </div>
-                  <div className="grid grid-cols-5 gap-1.5 pt-1">
+                  <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5 pt-1">
                     {recipe.colorants.map((c, i) => (
                       <div key={i} className="bg-white/5 rounded-lg p-1.5 text-center border border-white/5">
                         <span className="text-[9px] text-slate-400 block truncate">{c.name.split(' ')[0]}</span>
@@ -1845,7 +1845,7 @@ Helpline: +91 98424 56789`;
                   <span className="text-[10px] uppercase font-bold text-slate-500 block">
                     Architectural Color Harmonies (Click to Apply as Wall Pair)
                   </span>
-                  <div className="grid grid-cols-4 gap-2">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                     <button
                       onClick={() => {
                         setRoomColors((prev) => ({
@@ -1921,7 +1921,7 @@ Helpline: +91 98424 56789`;
             {/* Quick Apply Buttons */}
             <div>
               <span className="text-xs font-bold text-slate-700 block mb-2">Apply this shade to room:</span>
-              <div className="grid grid-cols-4 gap-2">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                 <Button
                   size="sm"
                   variant="outline"

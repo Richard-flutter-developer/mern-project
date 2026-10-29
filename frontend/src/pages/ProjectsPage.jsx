@@ -436,7 +436,7 @@ export const ProjectsPage = () => {
         subtitle="Manage execution milestones, budget vs actual variance, supervisor allocations, and site delivery deadlines across Trichy."
         breadcrumbs={[{ label: 'Projects' }]}
         actions={
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
             <div className="inline-flex items-center rounded-xl border border-slate-200 bg-white p-0.5 shadow-xs">
               <button
                 onClick={() => setViewMode('table')}
@@ -524,7 +524,7 @@ export const ProjectsPage = () => {
         />
       ) : (
         /* Kanban Board View */
-        <div className="flex gap-4 overflow-x-auto pb-4 scrollbar-none">
+        <div className="flex gap-4 overflow-x-auto pb-4 scrollbar-none touch-pan-x overscroll-x-contain">
           {['Planned', 'In Progress', 'Delayed', 'Completed'].map((status) => {
             const statusProjects = projects.filter((p) => p.status === status);
             return (

@@ -170,7 +170,7 @@ export const AttendancePage = () => {
         subtitle="Manage daily site check-in muster rolls, deploy painters to active sites, and calculate monthly wage totals."
         breadcrumbs={[{ label: 'Attendance' }]}
         actions={
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
             <Link to="/payroll">
               <Button
                 variant="outline"

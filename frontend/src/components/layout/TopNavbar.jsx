@@ -86,9 +86,9 @@ export const TopNavbar = ({ onOpenSidebar, isSidebarCollapsed, onToggleSidebar }
 
   return (
     <>
-      <header className="shrink-0 px-6 sm:px-8 pt-5 pb-4 flex items-center justify-between border-b border-neutral-100 bg-white">
+      <header className="shrink-0 px-4 sm:px-6 lg:px-8 pt-4 sm:pt-5 pb-3.5 sm:pb-4 flex items-center justify-between border-b border-neutral-100 bg-white">
         {/* Left: Mobile Menu & Bold Title matching reference "Overview" */}
-        <div className="flex items-center gap-3 sm:gap-4 min-w-0">
+        <div className="flex items-center gap-2.5 sm:gap-4 min-w-0">
           <button
             onClick={onOpenSidebar}
             className="lg:hidden p-2 rounded-2xl text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100 focus:outline-none transition-colors"
@@ -111,20 +111,20 @@ export const TopNavbar = ({ onOpenSidebar, isSidebarCollapsed, onToggleSidebar }
             )}
           </button>
 
-          <h1 className="text-2xl sm:text-3xl font-black text-neutral-900 tracking-tight leading-none truncate">
+          <h1 className="text-lg sm:text-2xl lg:text-3xl font-black text-neutral-900 tracking-tight leading-none truncate max-w-[140px] sm:max-w-none">
             {getPageTitle()}
           </h1>
         </div>
 
         {/* Right: Round Search, Round Bell, User Capsule Pill matching reference image */}
-        <div className="flex items-center gap-2.5 sm:gap-3.5">
+        <div className="flex items-center gap-1.5 sm:gap-3">
           {/* 1. Circular Search Button */}
           <button
             onClick={() => setShowSearchModal(true)}
-            className="w-10 h-10 rounded-full bg-neutral-100/90 hover:bg-neutral-200/80 flex items-center justify-center text-neutral-700 transition-colors shadow-xs"
+            className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-neutral-100/90 hover:bg-neutral-200/80 flex items-center justify-center text-neutral-700 transition-colors shadow-xs"
             title="Search (⌘K)"
           >
-            <Search className="w-4.5 h-4.5 text-neutral-700 stroke-[2.2]" />
+            <Search className="w-4 h-4 sm:w-4.5 sm:h-4.5 text-neutral-700 stroke-[2.2]" />
           </button>
 
           {/* 2. Circular Notifications Button */}
@@ -134,10 +134,10 @@ export const TopNavbar = ({ onOpenSidebar, isSidebarCollapsed, onToggleSidebar }
                 setShowNotificationsMenu(!showNotificationsMenu);
                 setShowUserMenu(false);
               }}
-              className="w-10 h-10 rounded-full bg-neutral-100/90 hover:bg-neutral-200/80 flex items-center justify-center text-neutral-700 transition-colors relative shadow-xs"
+              className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-neutral-100/90 hover:bg-neutral-200/80 flex items-center justify-center text-neutral-700 transition-colors relative shadow-xs"
               title="Notifications"
             >
-              <Bell className="w-4.5 h-4.5 text-neutral-700 stroke-[2.2]" />
+              <Bell className="w-4 h-4 sm:w-4.5 sm:h-4.5 text-neutral-700 stroke-[2.2]" />
               {unreadCount > 0 && (
                 <span className="w-2.5 h-2.5 rounded-full bg-rose-500 absolute top-2.5 right-2.5 ring-2 ring-white" />
               )}
@@ -145,7 +145,7 @@ export const TopNavbar = ({ onOpenSidebar, isSidebarCollapsed, onToggleSidebar }
 
             {/* Notifications Dropdown */}
             {showNotificationsMenu && (
-              <div className="absolute right-0 mt-3 w-80 sm:w-96 bg-white rounded-3xl shadow-dropdown border border-neutral-100 py-3 z-50 animate-in zoom-in-95 duration-100">
+              <div className="absolute right-0 mt-3 w-[calc(100vw-2rem)] max-w-sm sm:w-96 bg-white rounded-3xl shadow-dropdown border border-neutral-100 py-3 z-50 animate-in zoom-in-95 duration-100">
                 <div className="flex items-center justify-between px-4 pb-2.5 border-b border-neutral-100">
                   <div className="flex items-center gap-2">
                     <span className="text-xs font-bold text-neutral-800">Notifications</span>
@@ -208,7 +208,7 @@ export const TopNavbar = ({ onOpenSidebar, isSidebarCollapsed, onToggleSidebar }
                 setShowUserMenu(!showUserMenu);
                 setShowNotificationsMenu(false);
               }}
-              className="flex items-center gap-2.5 pl-1.5 pr-3 py-1 rounded-full bg-neutral-100/90 hover:bg-neutral-200/80 transition-colors cursor-pointer border border-neutral-200/60 shadow-xs"
+              className="flex items-center gap-1.5 sm:gap-2.5 pl-1 sm:pl-1.5 pr-2 sm:pr-3 py-1 rounded-full bg-neutral-100/90 hover:bg-neutral-200/80 transition-colors cursor-pointer border border-neutral-200/60 shadow-xs"
             >
               {/* Circular Avatar */}
               <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full overflow-hidden bg-gradient-to-tr from-amber-200 to-orange-300 border border-white flex items-center justify-center shrink-0 shadow-xs text-neutral-900 font-extrabold text-xs">
@@ -216,7 +216,7 @@ export const TopNavbar = ({ onOpenSidebar, isSidebarCollapsed, onToggleSidebar }
               </div>
 
               {/* User Name */}
-              <span className="text-xs sm:text-sm font-bold text-neutral-900 truncate max-w-[110px]">
+              <span className="hidden sm:inline text-xs sm:text-sm font-bold text-neutral-900 truncate max-w-[110px]">
                 {user?.name || 'Zoia M.'}
               </span>
 
@@ -226,7 +226,7 @@ export const TopNavbar = ({ onOpenSidebar, isSidebarCollapsed, onToggleSidebar }
 
             {/* User Dropdown Popover */}
             {showUserMenu && (
-              <div className="absolute right-0 mt-3 w-56 bg-white rounded-3xl shadow-dropdown border border-neutral-100 py-2.5 z-50 animate-in zoom-in-95 duration-100">
+              <div className="absolute right-0 mt-3 w-56 max-w-[calc(100vw-2rem)] bg-white rounded-3xl shadow-dropdown border border-neutral-100 py-2.5 z-50 animate-in zoom-in-95 duration-100">
                 <div className="px-4 py-2 border-b border-neutral-100">
                   <p className="text-xs font-bold text-neutral-900 truncate">{user?.name || 'Zoia M.'}</p>
                   <p className="text-[11px] text-neutral-500 truncate">{user?.email || 'admin@trichypainting.in'}</p>

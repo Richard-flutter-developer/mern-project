@@ -166,7 +166,7 @@ export const VoiceReportAssistant = ({ onApplyParsedData }) => {
         </div>
 
         {/* Language selector & mic toggle */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap w-full sm:w-auto">
           <select
             value={lang}
             onChange={(e) => setLang(e.target.value)}
@@ -289,3 +289,4 @@ export const VoiceReportAssistant = ({ onApplyParsedData }) => {
   );
 };
 export default VoiceReportAssistant;
+

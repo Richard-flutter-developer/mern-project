@@ -407,7 +407,7 @@ export const LeadsPage = () => {
         subtitle="Capture new project enquiries across Trichy, schedule site measurements, and track conversion pipeline."
         breadcrumbs={[{ label: 'Leads' }]}
         actions={
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
             {/* View Mode Toggle */}
             <div className="inline-flex items-center rounded-xl border border-slate-200 bg-white p-0.5 shadow-xs">
               <button
@@ -498,7 +498,7 @@ export const LeadsPage = () => {
         />
       ) : (
         /* Kanban Pipeline View */
-        <div className="flex gap-4 overflow-x-auto pb-4 scrollbar-none">
+        <div className="flex gap-4 overflow-x-auto pb-4 scrollbar-none touch-pan-x overscroll-x-contain">
           {LEAD_STAGES.map((stage) => {
             const stageLeads = leads.filter((l) => l.status === stage);
             return (

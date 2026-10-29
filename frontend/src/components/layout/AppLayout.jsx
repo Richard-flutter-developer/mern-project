@@ -40,9 +40,9 @@ export const AppLayout = () => {
   }, []);
 
   return (
-    <div className="h-screen h-[100dvh] max-h-screen w-screen overflow-hidden p-2 sm:p-3 lg:p-4 flex justify-center items-center">
+    <div className="h-screen h-[100dvh] max-h-screen w-full max-w-full overflow-hidden p-0 sm:p-2.5 lg:p-4 flex justify-center items-center bg-[#ebf2fc]">
       {/* Master Tablet Shell Enclosure - Responsive Screen Size Only (Never overflows window) */}
-      <div className="w-full max-w-[1720px] h-full max-h-full bg-[#141517] rounded-[2rem] sm:rounded-[2.5rem] p-2 sm:p-3 lg:p-3.5 shadow-canvas flex flex-col lg:flex-row gap-2 sm:gap-3 lg:gap-3.5 relative overflow-hidden">
+      <div className="w-full max-w-[1720px] h-full max-h-full bg-[#141517] rounded-none sm:rounded-[2rem] lg:rounded-[2.5rem] p-0 sm:p-2 lg:p-3.5 shadow-canvas flex flex-col lg:flex-row gap-0 sm:gap-3 lg:gap-3.5 relative overflow-hidden">
         {/* Dark Left Sidebar Built Directly in the Frame - Scrollable internally */}
         <Sidebar
           isOpen={mobileSidebarOpen}
@@ -52,14 +52,14 @@ export const AppLayout = () => {
         />
 
         {/* Pure White Rounded Content Body Card - Contained in black surface, Body scrollable internally */}
-        <div className="bg-white rounded-[1.75rem] sm:rounded-[2rem] flex-1 min-w-0 min-h-0 h-full max-h-full flex flex-col shadow-sm overflow-hidden">
+        <div className="bg-white rounded-none sm:rounded-[1.75rem] lg:rounded-[2rem] flex-1 min-w-0 min-h-0 h-full max-h-full flex flex-col shadow-sm overflow-hidden">
           <TopNavbar
             onOpenSidebar={() => setMobileSidebarOpen(true)}
             isSidebarCollapsed={isCollapsed}
             onToggleSidebar={toggleCollapse}
           />
           {/* Scrollable Body Content inside the white container */}
-          <main className="flex-1 min-h-0 p-4 sm:p-6 lg:p-7 w-full max-w-[1600px] mx-auto overflow-y-auto">
+          <main className="flex-1 min-h-0 p-3.5 sm:p-5 lg:p-7 w-full max-w-[1600px] mx-auto overflow-y-auto overscroll-contain">
             <ErrorBoundary>
               <Outlet />
             </ErrorBoundary>
