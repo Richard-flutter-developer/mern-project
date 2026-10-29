@@ -13,12 +13,14 @@ import {
   Contact2,
   Package,
   ChevronDown,
+  PanelLeftClose,
+  PanelLeftOpen,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useNotification } from '../../context/NotificationContext';
 import { Modal } from '../common/Modal';
 
-export const TopNavbar = ({ onOpenSidebar, isSidebarCollapsed }) => {
+export const TopNavbar = ({ onOpenSidebar, isSidebarCollapsed, onToggleSidebar }) => {
   const { user, logout } = useAuth();
   const { unreadCount, notifications, markAllAsRead } = useNotification();
   const navigate = useNavigate();
@@ -93,6 +95,20 @@ export const TopNavbar = ({ onOpenSidebar, isSidebarCollapsed }) => {
             title="Open navigation"
           >
             <Menu className="w-5 h-5" />
+          </button>
+
+          {/* Desktop Sidebar Toggle Button */}
+          <button
+            type="button"
+            onClick={onToggleSidebar}
+            className="hidden lg:flex items-center justify-center w-10 h-10 rounded-full bg-neutral-100 hover:bg-neutral-200/80 text-neutral-700 hover:text-neutral-900 transition-all shadow-2xs group cursor-pointer"
+            title={isSidebarCollapsed ? "Expand sidebar (⌘B)" : "Collapse sidebar (⌘B)"}
+          >
+            {isSidebarCollapsed ? (
+              <PanelLeftOpen className="w-4.5 h-4.5 transition-transform group-hover:scale-110" />
+            ) : (
+              <PanelLeftClose className="w-4.5 h-4.5 transition-transform group-hover:scale-110" />
+            )}
           </button>
 
           <h1 className="text-2xl sm:text-3xl font-black text-neutral-900 tracking-tight leading-none truncate">

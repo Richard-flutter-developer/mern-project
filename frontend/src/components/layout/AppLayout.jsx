@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Outlet } from 'react-router-dom';
 import { Sidebar } from './Sidebar';
 import { TopNavbar } from './TopNavbar';
@@ -9,9 +9,9 @@ export const AppLayout = () => {
   const [isCollapsed, setIsCollapsed] = useState(() => {
     try {
       const saved = localStorage.getItem('paint_sidebar_collapsed');
-      return saved !== null ? saved === 'true' : true;
+      return saved !== null ? saved === 'true' : false;
     } catch {
-      return true;
+      return false;
     }
   });
 
@@ -26,6 +26,18 @@ export const AppLayout = () => {
       return next;
     });
   };
+
+  // Keyboard shortcut: ⌘B / Ctrl+B to toggle expand/close sidebar
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if ((e.metaKey || e.ctrlKey) && (e.key === 'b' || e.key === 'B')) {
+        e.preventDefault();
+        toggleCollapse();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
 
   return (
     <div className="h-screen h-[100dvh] max-h-screen w-screen overflow-hidden p-2 sm:p-3 lg:p-4 flex justify-center items-center">
@@ -44,6 +56,7 @@ export const AppLayout = () => {
           <TopNavbar
             onOpenSidebar={() => setMobileSidebarOpen(true)}
             isSidebarCollapsed={isCollapsed}
+            onToggleSidebar={toggleCollapse}
           />
           {/* Scrollable Body Content inside the white container */}
           <main className="flex-1 min-h-0 p-4 sm:p-6 lg:p-7 w-full max-w-[1600px] mx-auto overflow-y-auto">

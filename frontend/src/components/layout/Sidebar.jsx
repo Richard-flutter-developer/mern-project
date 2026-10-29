@@ -23,6 +23,10 @@ import {
   X,
   Search,
   Sparkles,
+  ChevronLeft,
+  ChevronRight,
+  PanelLeftClose,
+  PanelLeftOpen,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useNotification } from '../../context/NotificationContext';
@@ -122,17 +126,31 @@ export const Sidebar = ({
 
       {/* Obsidian Royal Rail Sidebar */}
       <aside
-        className={`fixed lg:static top-0 bottom-0 left-0 z-40 sidebar-glass text-white flex flex-col justify-between py-4 sm:py-5 px-2.5 sm:px-3 transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] shrink-0 h-full max-h-full overflow-hidden border-r border-white/[0.07] ${
+        className={`fixed lg:static top-0 bottom-0 left-0 z-40 sidebar-glass text-white flex flex-col justify-between py-4 sm:py-5 px-2.5 sm:px-3 transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] shrink-0 h-full max-h-full border-r border-white/[0.07] relative ${
           isOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
         } ${isCollapsed ? 'w-[84px]' : 'w-72'}`}
       >
+        {/* Floating Desktop Edge Toggle Button (Linear / Notion Style) */}
+        <button
+          type="button"
+          onClick={onToggleCollapse}
+          className="hidden lg:flex items-center justify-center absolute -right-3 top-7 z-50 w-6 h-6 rounded-full bg-[#1A1C20] hover:bg-[#282B32] border border-white/20 text-neutral-300 hover:text-white shadow-[0_2px_8px_rgba(0,0,0,0.5)] hover:scale-110 active:scale-95 transition-all cursor-pointer"
+          title={isCollapsed ? 'Expand sidemenu (⌘B)' : 'Collapse sidemenu (⌘B)'}
+        >
+          {isCollapsed ? (
+            <ChevronRight className="w-3.5 h-3.5" />
+          ) : (
+            <ChevronLeft className="w-3.5 h-3.5" />
+          )}
+        </button>
+
         {/* TOP BRAND EMBLEM HEADER */}
         <div className="flex flex-col items-center shrink-0">
           <div className="w-full flex items-center justify-between px-1">
             <NavLink
               to="/"
               onClick={onClose}
-              className={`flex items-center gap-3 group ${isCollapsed ? 'mx-auto' : ''}`}
+              className={`flex items-center gap-3 group min-w-0 ${isCollapsed ? 'mx-auto' : ''}`}
               title="Trichy Royal Command"
             >
               {/* Dynamic Ivory Squircle with Metallic Sheen */}
@@ -150,7 +168,7 @@ export const Sidebar = ({
 
               {/* Title & Live Status Beacon in Expanded Mode */}
               {!isCollapsed && (
-                <div className="min-w-0 pr-2">
+                <div className="min-w-0 pr-2 animate-in fade-in duration-200">
                   <div className="flex items-center gap-1.5">
                     <h1 className="text-sm font-black text-white tracking-tight leading-none truncate">
                       Trichy Royal
@@ -170,6 +188,18 @@ export const Sidebar = ({
               )}
             </NavLink>
 
+            {/* Desktop Collapse Button in Header */}
+            {!isCollapsed && (
+              <button
+                type="button"
+                onClick={onToggleCollapse}
+                className="hidden lg:flex items-center justify-center p-2 rounded-xl text-neutral-400 hover:text-white hover:bg-white/[0.08] transition-colors cursor-pointer border border-white/5 hover:border-white/15"
+                title="Collapse sidebar (⌘B)"
+              >
+                <PanelLeftClose className="w-4 h-4" />
+              </button>
+            )}
+
             {/* Mobile close button */}
             <button
               onClick={onClose}
@@ -179,9 +209,23 @@ export const Sidebar = ({
             </button>
           </div>
 
+          {/* Quick Expand Button in Collapsed Mode below emblem */}
+          {isCollapsed && (
+            <div className="hidden lg:flex w-full justify-center mt-3">
+              <button
+                type="button"
+                onClick={onToggleCollapse}
+                className="w-10 h-7 rounded-xl bg-white/[0.05] hover:bg-white/[0.12] border border-white/10 text-neutral-400 hover:text-amber-300 flex items-center justify-center transition-all duration-150 group/exp cursor-pointer"
+                title="Expand sidebar (⌘B)"
+              >
+                <PanelLeftOpen className="w-4 h-4 transition-transform group-hover/exp:scale-110" />
+              </button>
+            </div>
+          )}
+
           {/* Quick Filter Search in Expanded View */}
           {!isCollapsed && (
-            <div className="w-full mt-4 px-1">
+            <div className="w-full mt-4 px-1 animate-in fade-in duration-200">
               <div className="relative">
                 <Search className="w-3.5 h-3.5 text-neutral-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
@@ -312,6 +356,21 @@ export const Sidebar = ({
 
         {/* BOTTOM USER DECK & COLLAPSE CONTROL */}
         <div className="pt-3 border-t border-white/[0.08] w-full flex flex-col space-y-2.5 shrink-0">
+          {/* Quick Collapse Pill in Expanded Mode */}
+          {!isCollapsed && (
+            <button
+              type="button"
+              onClick={onToggleCollapse}
+              className="w-full py-1.5 px-3 rounded-xl bg-white/[0.03] hover:bg-white/[0.07] border border-white/5 hover:border-white/10 text-neutral-400 hover:text-neutral-200 text-[11px] font-mono flex items-center justify-between transition-colors cursor-pointer group/col"
+            >
+              <span className="flex items-center gap-2">
+                <PanelLeftClose className="w-3.5 h-3.5 text-neutral-400 group-hover/col:text-amber-300 transition-colors" />
+                <span>Collapse Sidemenu</span>
+              </span>
+              <kbd className="px-1.5 py-0.5 rounded bg-white/10 text-[9px] font-mono text-neutral-300 border border-white/10">⌘B</kbd>
+            </button>
+          )}
+
           {/* User Profile Card (Expanded) */}
           {!isCollapsed ? (
             <div className="p-2.5 rounded-2xl bg-white/[0.04] border border-white/[0.07] flex items-center justify-between hover:bg-white/[0.07] transition-colors group/user">
