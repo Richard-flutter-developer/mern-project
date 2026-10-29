@@ -36,6 +36,26 @@ const attendanceSchema = new mongoose.Schema({
     type: Number,
     min: 0,
   },
+  wageType: {
+    type: String,
+    enum: ['Daily Wage', 'Piece-Rate (Sq Ft)'],
+    default: 'Daily Wage',
+  },
+  workDoneSqFt: {
+    type: Number,
+    default: 0,
+    min: 0,
+  },
+  pieceRatePerSqFt: {
+    type: Number,
+    default: 0,
+    min: 0,
+  },
+  calculatedWage: {
+    type: Number,
+    default: 0,
+    min: 0,
+  },
   recordedBy: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'User',

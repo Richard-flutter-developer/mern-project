@@ -875,6 +875,8 @@ const getProjectByPortalToken = async (req, res, next) => {
         agreedAmount: project.agreedAmount,
         progressPercentage: project.progressPercentage,
         milestones: project.milestones,
+        moistureReadings: project.moistureReadings || [],
+        warranty: project.warranty || {},
         shadeSelection: project.shadeSelection || [],
         clientPortalToken: project.clientPortalToken,
         customer: {

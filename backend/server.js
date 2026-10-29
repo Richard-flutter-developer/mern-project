@@ -130,6 +130,7 @@ const reportRoutes = require('./routes/report.routes');
 const dashboardRoutes = require('./routes/dashboard.routes');
 const notificationRoutes = require('./routes/notification.routes');
 const settingsRoutes = require('./routes/settings.routes');
+const loyaltyTokenRoutes = require('./routes/loyaltyToken.routes');
 
 const mountAllRoutes = (prefix = '/api') => {
   app.use(`${prefix}/auth`, authRoutes);
@@ -148,6 +149,7 @@ const mountAllRoutes = (prefix = '/api') => {
   app.use(`${prefix}/dashboard`, dashboardRoutes);
   app.use(`${prefix}/notifications`, notificationRoutes);
   app.use(`${prefix}/settings`, settingsRoutes);
+  app.use(`${prefix}/loyalty-tokens`, loyaltyTokenRoutes);
 };
 
 mountAllRoutes('/api');

@@ -43,6 +43,20 @@ const workerSchema = new mongoose.Schema({
     required: [true, 'Daily wage is required'],
     min: 0,
   },
+  wageType: {
+    type: String,
+    enum: ['Daily Wage', 'Piece-Rate (Sq Ft)'],
+    default: 'Daily Wage',
+  },
+  pieceRatePerSqFt: {
+    type: Number,
+    default: 0,
+    min: 0,
+  },
+  pieceRateTask: {
+    type: String,
+    default: 'Putty / Primer / Topcoat Rolling',
+  },
   emergencyContact: {
     name: String,
     relation: String,

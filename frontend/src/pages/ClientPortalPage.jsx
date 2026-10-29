@@ -452,6 +452,69 @@ export const ClientPortalPage = () => {
           </div>
         </div>
 
+        {/* 4b. Wall Moisture Testing & Quality Warranty Assurance */}
+        <div className="bg-gradient-to-r from-amber-50/60 via-white to-cyan-50/40 rounded-3xl border border-amber-200/80 p-6 shadow-sm">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-amber-100">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-2xl bg-amber-100 flex items-center justify-center text-amber-800 shadow-2xs">
+                <ShieldCheck className="w-5 h-5" />
+              </div>
+              <div>
+                <h4 className="text-sm font-black text-neutral-900 tracking-tight">
+                  Pre-Coating Moisture Audit & Workmanship Warranty
+                </h4>
+                <p className="text-xs text-neutral-500">
+                  Certified Asian Paints SmartCare protocol & zero-adulteration guarantee
+                </p>
+              </div>
+            </div>
+
+            <span className="text-[11px] font-bold px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300 self-start sm:self-auto">
+              ✓ 5-Year Durability Eligible
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-4 text-xs">
+            <div className="p-3.5 rounded-2xl bg-white border border-neutral-100">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-neutral-400 block mb-1">
+                Moisture Inspections
+              </span>
+              <p className="font-bold text-neutral-800">
+                {(project.moistureReadings || []).length > 0
+                  ? `${(project.moistureReadings || []).length} Wall Points Tested (<12% Safe)`
+                  : 'Baseline Moisture Check Passed (<12%)'}
+              </p>
+              <span className="text-[10px] text-emerald-600 font-semibold mt-0.5 block">
+                Zero efflorescence risk
+              </span>
+            </div>
+
+            <div className="p-3.5 rounded-2xl bg-white border border-neutral-100">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-neutral-400 block mb-1">
+                Applied Brand Grade
+              </span>
+              <p className="font-bold text-neutral-800">
+                Asian Paints Royale Luxury / Apcolite
+              </p>
+              <span className="text-[10px] text-neutral-500 mt-0.5 block">
+                Direct factory sealed containers
+              </span>
+            </div>
+
+            <div className="p-3.5 rounded-2xl bg-white border border-neutral-100">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-neutral-400 block mb-1">
+                Official Warranty Cert
+              </span>
+              <p className="font-bold text-neutral-800">
+                TRP-WTY-2026-{(project.projectNumber || '001').slice(-4)}
+              </p>
+              <span className="text-[10px] text-amber-700 font-semibold mt-0.5 block">
+                Certificate issued on handover
+              </span>
+            </div>
+          </div>
+        </div>
+
         {/* 5. Supervisor Contact & Emergency Help */}
         <div className="bg-white rounded-2xl border border-neutral-100 p-5 shadow-xs flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-3">

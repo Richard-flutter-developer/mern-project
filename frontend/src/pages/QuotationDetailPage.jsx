@@ -22,6 +22,7 @@ import { StatusBadge } from '../components/common/StatusBadge';
 import { Button } from '../components/common/Button';
 import { PageHeader } from '../components/common/PageHeader';
 import { LoadingSpinner } from '../components/common/LoadingSpinner';
+import { GoodBetterBestTiersCard } from '../components/estimator/GoodBetterBestTiersCard';
 import { formatDate, formatINR, formatPhone } from '../utils/formatters';
 
 export const QuotationDetailPage = () => {
@@ -35,11 +36,16 @@ export const QuotationDetailPage = () => {
   const [isConverting, setIsConverting] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
 
+  const [selectedTier, setSelectedTier] = useState('standard');
+
   const fetchQuotation = async () => {
     setIsLoading(true);
     try {
       const res = await quotationsApi.getById(id);
       setData(res.data);
+      if (res.data?.quotation?.selectedTier) {
+        setSelectedTier(res.data.quotation.selectedTier);
+      }
     } catch (err) {
       addToast(err.message || 'Failed to load quotation', 'error');
     } finally {
@@ -50,6 +56,16 @@ export const QuotationDetailPage = () => {
   useEffect(() => {
     fetchQuotation();
   }, [id]);
+
+  const handleSelectTier = async (tierKey, tierObj) => {
+    setSelectedTier(tierKey);
+    try {
+      await quotationsApi.update(id, { selectedTier: tierKey });
+      addToast(`Contract tier switched to: ${tierObj.name}`);
+    } catch (err) {
+      // Non-blocking toast
+    }
+  };
 
   const handleUpdateStatus = async (newStatus) => {
     try {
@@ -65,31 +81,46 @@ export const QuotationDetailPage = () => {
     let clean = (customer?.phone || '').replace(/[^\d]/g, '');
     if (clean.length === 10) clean = '91' + clean;
 
-    const itemsSummary = (quotation.lineItems || [])
-      .slice(0, 4)
-      .map((it) => `• *${it.description}* (${it.quantity} ${it.unit || 'sq ft'}) - ${formatINR(it.amount)}`)
-      .join('\n');
+    const totalSqFt = (quotation.items || []).reduce((sum, it) => sum + (Number(it.quantity) || 0), 0) || 1400;
 
-    const text = `🎨 *Trichy Royal Painting Contractors*
+    const economyAmt = Math.round(totalSqFt * 24);
+    const standardAmt = Math.round(totalSqFt * 38);
+    const luxuryAmt = Math.round(totalSqFt * 62);
+
+    const text = `🎨 *TRICHY ROYAL PAINTING CONTRACTORS*
 *Quotation Ref:* ${quotation.quotationNumber}
 
 Vanakkam ${customer?.name || 'Valued Client'},
-Here is your painting quotation summary for your property in ${quotation.siteAddress?.area || 'Trichy'}:
+Thank you for inviting us to estimate your property in ${quotation.siteAddress?.area || 'Trichy'} (~${totalSqFt} sq ft).
 
-📋 *Estimate Line Items:*
-${itemsSummary}
-${quotation.lineItems?.length > 4 ? `_(and ${quotation.lineItems.length - 4} more items...)_\n` : ''}
-───────────────
-*Subtotal:* ${formatINR(quotation.subtotal)}
-*Total Quote:* *${formatINR(quotation.grandTotal || quotation.subtotal)}*
-───────────────
+We are delighted to provide our *Good • Better • Best 3-Tier Option Packages* so you can choose the finish and durability that best suits your home:
 
-✅ *Our Quality Guarantee:*
-• Asian Paints & Berger certified materials
-• 2-Coat Putty & Machine Sanding
-• 100% floor masking and site cleanup
+━━━━━━━━━━━━━━━━━━━━━
+📋 *1. ECONOMY REFRESH (Budget / Rental)*
+• Brand: Asian Paints Tractor Acrylic Emulsion
+• Scope: Sanding + 1 Primer + 2 Finish Coats
+• Durability: 1 - 2 Years
+• Rate: ₹24/sq.ft  |  *Total: ${formatINR(economyAmt)}*
 
-Call us at +91 98424 56789 to schedule your commencement date!`;
+⭐ *2. STANDARD PREMIUM (Most Popular - Durable)*
+• Brand: Asian Paints Apcolite / Berger Easy Clean
+• Scope: Putty Leveling + Decoprime + 2 Washable Satin Coats
+• Durability: 3 - 5 Years (3-Yr Warranty)
+• Rate: ₹38/sq.ft  |  *Total: ${formatINR(standardAmt)}*
+
+👑 *3. ROYALE LUXURY SIGNATURE (Architectural)*
+• Brand: Asian Paints Royale Aspira + 1 Royale Play Accent Wall
+• Scope: 2 Birla Putty + Decoprime + 2 Royale Luxury + Texture Wall
+• Durability: 7+ Years (5-Yr Master Warranty Certificate)
+• Rate: ₹62/sq.ft  |  *Total: ${formatINR(luxuryAmt)}*
+━━━━━━━━━━━━━━━━━━━━━
+
+✅ *Contractor Standard:*
+• 100% masking of flooring, switches, and woodwork
+• Pure net investment — 0% Tax (Tax-Free)
+• Mechanized dust-free sanding
+
+📞 Reply to this message or call +91 98424 56789 to select your package and lock your commencement dates!`;
 
     window.open(`https://wa.me/${clean}?text=${encodeURIComponent(text)}`, '_blank');
   };
@@ -233,6 +264,19 @@ Call us at +91 98424 56789 to schedule your commencement date!`;
               )}
             </div>
           }
+        />
+      </div>
+
+      {/* Interactive Good / Better / Best 3-Tier Presentation (PaintScout Style) */}
+      <div className="no-print max-w-4xl mx-auto">
+        <GoodBetterBestTiersCard
+          totalSqFt={(quotation.items || []).reduce((sum, it) => sum + (Number(it.quantity) || 0), 0) || 1400}
+          baseGrandTotal={quotation.grandTotal || quotation.subtotal || 45000}
+          selectedTier={selectedTier}
+          onSelectTier={handleSelectTier}
+          customerPhone={customer?.phone}
+          customerName={customer?.name}
+          siteArea={quotation.siteAddress?.area}
         />
       </div>
 

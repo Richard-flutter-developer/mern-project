@@ -15,6 +15,26 @@ const completionChecklistSchema = new mongoose.Schema({
   notes: { type: String },
 });
 
+const moistureReadingSchema = new mongoose.Schema({
+  location: { type: String, required: true }, // e.g. "Living Room - East Wall", "Balcony Ceiling", "Terrace Parapet"
+  surfaceType: {
+    type: String,
+    enum: ['Interior Plaster', 'Exterior Plaster', 'Terrace Slab', 'Bathroom Adjacent Wall', 'Ceiling', 'Basement Wall'],
+    default: 'Interior Plaster',
+  },
+  moisturePercentage: { type: Number, required: true, min: 0, max: 100 },
+  riskLevel: {
+    type: String,
+    enum: ['Safe', 'Caution', 'Critical'],
+    default: 'Safe',
+  },
+  recommendedTreatment: { type: String },
+  photoUrl: { type: String },
+  inspectedAt: { type: Date, default: Date.now },
+  inspectedBy: { type: String, default: 'Supervisor' },
+  notes: { type: String },
+});
+
 const projectSchema = new mongoose.Schema({
   projectNumber: {
     type: String,
@@ -97,6 +117,23 @@ const projectSchema = new mongoose.Schema({
   },
   milestones: [milestoneSchema],
   completionChecklist: [completionChecklistSchema],
+  moistureReadings: [moistureReadingSchema],
+  totalAreaSqFt: {
+    type: Number,
+    default: 0,
+    min: 0,
+  },
+  warranty: {
+    isIssued: { type: Boolean, default: false },
+    certificateNumber: { type: String, trim: true },
+    issuedDate: { type: Date },
+    validUntil: { type: Date },
+    warrantyYears: { type: Number, default: 3 },
+    warrantyType: { type: String, default: 'Royale Luxury Interior & Weatherproof Exterior Warranty' },
+    coveredSurfaces: [{ type: String }],
+    terms: { type: String },
+    issuedBy: { type: String, default: 'Trichy Royal Painting Contractors HQ' },
+  },
   delayReason: {
     type: String,
     trim: true,

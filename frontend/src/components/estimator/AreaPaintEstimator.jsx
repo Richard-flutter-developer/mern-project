@@ -21,6 +21,7 @@ import { Button } from '../common/Button';
 import { formatINR } from '../../utils/formatters';
 import { useNotification } from '../../context/NotificationContext';
 import { useNavigate } from 'react-router-dom';
+import { GoodBetterBestTiersCard } from './GoodBetterBestTiersCard';
 
 // Comprehensive Surface Treatment Specification Presets (Fully Customizable by Contractor)
 export const SURFACE_PRESETS = [
@@ -935,6 +936,18 @@ ${calculatedData.overheads > 0 ? `• Scaffolding / Transport: ${formatINR(calcu
             </div>
           </div>
         </div>
+      </div>
+
+      {/* PaintScout Style Good / Better / Best 3-Tier Option Generator */}
+      <div className="mt-8">
+        <GoodBetterBestTiersCard
+          totalSqFt={calculatedData.totalSqFt || 1500}
+          baseGrandTotal={calculatedData.grandTotal || 50000}
+          onSelectTier={(key, tier) => {
+            addToast(`Selected ${tier.name} package (~${formatINR(tier.totalAmount)})`);
+          }}
+          siteArea="Tiruchirappalli Project"
+        />
       </div>
     </div>
   );

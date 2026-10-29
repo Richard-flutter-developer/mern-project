@@ -33,6 +33,24 @@ const quotationLineItemSchema = new mongoose.Schema({
   amount: { type: Number, required: true, min: 0 },
 });
 
+const pricingTierSchema = new mongoose.Schema({
+  tierKey: {
+    type: String,
+    enum: ['economy', 'standard', 'luxury'],
+    required: true,
+  },
+  name: { type: String, required: true }, // e.g. "Economy Refresh", "Standard Premium", "Royale Luxury Signature"
+  paintBrand: { type: String, default: 'Asian Paints' },
+  finishSystem: { type: String }, // e.g. "Tractor Acrylic Emulsion", "Apcolite Premium Satin", "Royale Aspira + Feature Wall"
+  warrantyYears: { type: Number, default: 1 },
+  materialRatePerSqFt: { type: Number, default: 0 },
+  laborRatePerSqFt: { type: Number, default: 0 },
+  totalRatePerSqFt: { type: Number, default: 0 },
+  estimatedGrandTotal: { type: Number, required: true },
+  features: [{ type: String }],
+  isSelected: { type: Boolean, default: false },
+});
+
 const quotationSchema = new mongoose.Schema({
   quotationNumber: {
     type: String,
@@ -61,6 +79,17 @@ const quotationSchema = new mongoose.Schema({
     default: 'Residential Independent House',
   },
   lineItems: [quotationLineItemSchema],
+  pricingTiers: [pricingTierSchema],
+  selectedTier: {
+    type: String,
+    enum: ['economy', 'standard', 'luxury'],
+    default: 'standard',
+  },
+  whatsappShareHistory: [{
+    sentAt: { type: Date, default: Date.now },
+    recipientPhone: { type: String },
+    shareType: { type: String, default: 'estimate_presentation' },
+  }],
   surfacePrepCost: { type: Number, default: 0 },
   laborCost: { type: Number, default: 0 },
   scaffoldingCost: { type: Number, default: 0 },

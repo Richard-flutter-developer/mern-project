@@ -182,4 +182,11 @@ export const settingsApi = {
   getAuditLogs: (params) => api.get('/settings/audit-logs', { params }),
 };
 
+export const loyaltyTokensApi = {
+  list: (params) => api.get('/loyalty-tokens', { params }),
+  log: (data) => api.post('/loyalty-tokens', data),
+  updateStatus: (id, data) => api.patch(`/loyalty-tokens/${id}`, data),
+  delete: (id) => api.delete(`/loyalty-tokens/${id}`),
+};
+
 export default api;

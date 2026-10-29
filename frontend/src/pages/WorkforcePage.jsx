@@ -59,8 +59,10 @@ export const WorkforcePage = () => {
     name: '',
     phone: '',
     trade: 'Painter',
-    employmentStatus: 'Daily Wage',
+    wageType: 'Daily Wage',
     dailyWage: '950',
+    pieceRatePerSqFt: '3.50',
+    pieceRateTask: 'Putty Leveling & Sanding',
     assignedSupervisor: '',
     emergencyName: '',
     emergencyPhone: '',
@@ -74,8 +76,10 @@ export const WorkforcePage = () => {
     name: '',
     phone: '',
     trade: 'Painter',
-    employmentStatus: 'Daily Wage',
+    wageType: 'Daily Wage',
     dailyWage: '950',
+    pieceRatePerSqFt: '3.50',
+    pieceRateTask: 'Putty Leveling & Sanding',
     assignedSupervisor: '',
     emergencyName: '',
     emergencyPhone: '',
@@ -128,8 +132,10 @@ export const WorkforcePage = () => {
         name: formData.name,
         phone: formData.phone,
         trade: formData.trade,
-        employmentStatus: formData.employmentStatus,
+        wageType: formData.wageType,
         dailyWage: Number(formData.dailyWage) || 900,
+        pieceRatePerSqFt: Number(formData.pieceRatePerSqFt) || 3.5,
+        pieceRateTask: formData.pieceRateTask,
         assignedSupervisor: formData.assignedSupervisor || undefined,
         emergencyContact: {
           name: formData.emergencyName,
@@ -144,8 +150,10 @@ export const WorkforcePage = () => {
         name: '',
         phone: '',
         trade: 'Painter',
-        employmentStatus: 'Daily Wage',
+        wageType: 'Daily Wage',
         dailyWage: '950',
+        pieceRatePerSqFt: '3.50',
+        pieceRateTask: 'Putty Leveling & Sanding',
         assignedSupervisor: '',
         emergencyName: '',
         emergencyPhone: '',
@@ -165,8 +173,10 @@ export const WorkforcePage = () => {
       name: worker.name || '',
       phone: worker.phone || '',
       trade: worker.trade || worker.skillCategory || 'Painter',
-      employmentStatus: worker.employmentStatus || 'Daily Wage',
+      wageType: worker.wageType || 'Daily Wage',
       dailyWage: String(worker.dailyWage || worker.dailyWageRate || 950),
+      pieceRatePerSqFt: String(worker.pieceRatePerSqFt || '3.50'),
+      pieceRateTask: worker.pieceRateTask || 'Putty Leveling & Sanding',
       assignedSupervisor: worker.assignedSupervisor?._id || worker.assignedSupervisor || '',
       emergencyName: worker.emergencyContact?.name || '',
       emergencyPhone: worker.emergencyContact?.phone || '',
@@ -185,8 +195,10 @@ export const WorkforcePage = () => {
         name: editFormData.name,
         phone: editFormData.phone,
         trade: editFormData.trade,
-        employmentStatus: editFormData.employmentStatus,
+        wageType: editFormData.wageType,
         dailyWage: Number(editFormData.dailyWage) || 900,
+        pieceRatePerSqFt: Number(editFormData.pieceRatePerSqFt) || 3.5,
+        pieceRateTask: editFormData.pieceRateTask,
         assignedSupervisor: editFormData.assignedSupervisor || undefined,
         emergencyContact: {
           name: editFormData.emergencyName,
@@ -261,12 +273,21 @@ export const WorkforcePage = () => {
       ),
     },
     {
-      header: 'Daily Wage Rate',
+      header: 'Wage / Compensation',
       align: 'right',
       render: (w) => (
-        <span className="font-bold text-slate-900 text-xs">
-          {formatINR(w.dailyWage || w.dailyWageRate)} / day
-        </span>
+        <div>
+          <span className="font-bold text-slate-900 text-xs block">
+            {w.wageType === 'Piece-Rate (Sq Ft)'
+              ? `₹${w.pieceRatePerSqFt || '3.50'} / sq.ft`
+              : `${formatINR(w.dailyWage || w.dailyWageRate)} / day`}
+          </span>
+          <span className={`text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.2 rounded ${
+            w.wageType === 'Piece-Rate (Sq Ft)' ? 'bg-indigo-50 text-indigo-700 border border-indigo-200' : 'bg-neutral-100 text-neutral-600'
+          }`}>
+            {w.wageType === 'Piece-Rate (Sq Ft)' ? 'Piece-Rate' : 'Daily Wage'}
+          </span>
+        </div>
       ),
     },
     {
@@ -423,14 +444,36 @@ export const WorkforcePage = () => {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-            <Input
-              label="Standard Daily Wage Rate (₹)"
-              type="number"
-              placeholder="e.g. 950"
-              value={formData.dailyWage}
-              onChange={(e) => setFormData({ ...formData, dailyWage: e.target.value })}
+            <Select
+              label="Compensation Model"
+              value={formData.wageType}
+              onChange={(e) => setFormData({ ...formData, wageType: e.target.value })}
+              options={['Daily Wage', 'Piece-Rate (Sq Ft)']}
               required
             />
+            {formData.wageType === 'Daily Wage' ? (
+              <Input
+                label="Standard Daily Wage Rate (₹/Day)"
+                type="number"
+                placeholder="e.g. 950"
+                value={formData.dailyWage}
+                onChange={(e) => setFormData({ ...formData, dailyWage: e.target.value })}
+                required
+              />
+            ) : (
+              <Input
+                label="Piece-Rate (₹/Sq Ft Completed)"
+                type="number"
+                step="0.5"
+                placeholder="e.g. 3.50"
+                value={formData.pieceRatePerSqFt}
+                onChange={(e) => setFormData({ ...formData, pieceRatePerSqFt: e.target.value })}
+                required
+              />
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <Select
               label="Assigned Supervisor"
               value={formData.assignedSupervisor}
@@ -443,6 +486,13 @@ export const WorkforcePage = () => {
                 </option>
               ))}
             </Select>
+
+            <Input
+              label="Specialized Task Focus"
+              placeholder="e.g. Putty Sanding / Texture Rolling"
+              value={formData.pieceRateTask}
+              onChange={(e) => setFormData({ ...formData, pieceRateTask: e.target.value })}
+            />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
@@ -514,14 +564,36 @@ export const WorkforcePage = () => {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-            <Input
-              label="Daily Wage Rate (₹)"
-              type="number"
-              placeholder="e.g. 950"
-              value={editFormData.dailyWage}
-              onChange={(e) => setEditFormData({ ...editFormData, dailyWage: e.target.value })}
+            <Select
+              label="Compensation Model"
+              value={editFormData.wageType}
+              onChange={(e) => setEditFormData({ ...editFormData, wageType: e.target.value })}
+              options={['Daily Wage', 'Piece-Rate (Sq Ft)']}
               required
             />
+            {editFormData.wageType === 'Daily Wage' ? (
+              <Input
+                label="Standard Daily Wage Rate (₹/Day)"
+                type="number"
+                placeholder="e.g. 950"
+                value={editFormData.dailyWage}
+                onChange={(e) => setEditFormData({ ...editFormData, dailyWage: e.target.value })}
+                required
+              />
+            ) : (
+              <Input
+                label="Piece-Rate (₹/Sq Ft Completed)"
+                type="number"
+                step="0.5"
+                placeholder="e.g. 3.50"
+                value={editFormData.pieceRatePerSqFt}
+                onChange={(e) => setEditFormData({ ...editFormData, pieceRatePerSqFt: e.target.value })}
+                required
+              />
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <Select
               label="Assigned Supervisor"
               value={editFormData.assignedSupervisor}

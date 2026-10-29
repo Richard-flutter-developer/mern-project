@@ -47,23 +47,27 @@ const getAttendance = async (req, res, next) => {
 // Record attendance for a single worker (upsert duplicate safe)
 const recordAttendance = async (req, res, next) => {
   try {
-    const { date, workerId, projectId, status, checkInTime, checkOutTime, hoursWorked, notes } = req.body;
+    const { date, workerId, projectId, status, checkInTime, checkOutTime, hoursWorked, notes, wageType, workDoneSqFt, pieceRatePerSqFt } = req.body;
 
     const targetDate = normalizeDate(date || new Date());
 
+    const updateFields = {
+      projectId,
+      status,
+      checkInTime,
+      checkOutTime,
+      hoursWorked: status === 'Half Day' ? 4 : (status === 'Present' ? (hoursWorked || 8) : 0),
+      notes,
+      recordedBy: req.user._id,
+    };
+
+    if (wageType) updateFields.wageType = wageType;
+    if (workDoneSqFt !== undefined) updateFields.workDoneSqFt = Number(workDoneSqFt);
+    if (pieceRatePerSqFt !== undefined) updateFields.pieceRatePerSqFt = Number(pieceRatePerSqFt);
+
     const attendance = await Attendance.findOneAndUpdate(
       { date: targetDate, workerId },
-      {
-        $set: {
-          projectId,
-          status,
-          checkInTime,
-          checkOutTime,
-          hoursWorked: status === 'Half Day' ? 4 : (status === 'Present' ? (hoursWorked || 8) : 0),
-          notes,
-          recordedBy: req.user._id,
-        },
-      },
+      { $set: updateFields },
       { upsert: true, new: true, runValidators: true }
     );
 
@@ -305,11 +309,20 @@ const getWeeklyPayroll = async (req, res, next) => {
         }
       });
 
+      const isPieceRate = worker.wageType === 'Piece-Rate (Sq Ft)';
       const dailyRate = worker.dailyWage || 800;
-      const regularWages = (presentCount * dailyRate) + (halfDayCount * dailyRate * 0.5);
+      const pieceRate = worker.pieceRatePerSqFt || 3.5;
+
+      const totalSqFtCompleted = wRecords.reduce((sum, r) => sum + (r.workDoneSqFt || 0), 0);
+      const pieceRateWages = Number((totalSqFtCompleted * pieceRate).toFixed(2));
+
+      const regularWages = isPieceRate
+        ? pieceRateWages
+        : (presentCount * dailyRate) + (halfDayCount * dailyRate * 0.5);
+
       const hourlyRate = dailyRate / 8;
       const otRate = Number((hourlyRate * 1.5).toFixed(2));
-      const overtimePay = Number((otHours * otRate).toFixed(2));
+      const overtimePay = isPieceRate ? 0 : Number((otHours * otRate).toFixed(2));
       const grossWages = Number((regularWages + overtimePay).toFixed(2));
       const advancesDeducted = 0; // Default zero, adjustable by cashier
       const netPay = Math.max(0, grossWages - advancesDeducted);
@@ -324,6 +337,9 @@ const getWeeklyPayroll = async (req, res, next) => {
         name: worker.name,
         phone: worker.phone,
         trade: worker.trade,
+        wageType: worker.wageType || 'Daily Wage',
+        pieceRatePerSqFt: pieceRate,
+        totalSqFtCompleted,
         dailyWage: dailyRate,
         presentDays: presentCount,
         halfDays: halfDayCount,

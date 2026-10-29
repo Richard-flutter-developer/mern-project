@@ -254,17 +254,37 @@ export const PayrollPage = () => {
                     </span>
                   </td>
 
-                  <td className="px-3.5 py-3.5 whitespace-nowrap text-right font-bold text-neutral-700">
-                    {formatINR(row.dailyWage)}
+                  <td className="px-3.5 py-3.5 whitespace-nowrap text-right">
+                    <span className="font-bold text-neutral-800 text-xs block">
+                      {row.wageType === 'Piece-Rate (Sq Ft)'
+                        ? `₹${row.pieceRatePerSqFt || 3.5}/sq.ft`
+                        : `${formatINR(row.dailyWage)}/d`}
+                    </span>
+                    <span className={`text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.2 rounded ${
+                      row.wageType === 'Piece-Rate (Sq Ft)' ? 'bg-indigo-50 text-indigo-700' : 'text-neutral-400'
+                    }`}>
+                      {row.wageType === 'Piece-Rate (Sq Ft)' ? 'Piece-Rate' : 'Daily'}
+                    </span>
                   </td>
 
                   <td className="px-3.5 py-3.5 whitespace-nowrap text-center">
-                    <span className="font-bold text-neutral-900">{row.presentDays}d</span>
-                    {row.halfDays > 0 && <span className="text-amber-600 font-semibold"> + {row.halfDays}h</span>}
-                    {row.overtimeHours > 0 && (
-                      <span className="text-[10px] text-neutral-400 block">
-                        (+{row.overtimeHours}h OT)
-                      </span>
+                    {row.wageType === 'Piece-Rate (Sq Ft)' ? (
+                      <div>
+                        <span className="font-bold text-indigo-700 font-mono text-xs">
+                          {row.totalSqFtCompleted || 0} sq.ft
+                        </span>
+                        <span className="text-[10px] text-neutral-400 block">completed</span>
+                      </div>
+                    ) : (
+                      <div>
+                        <span className="font-bold text-neutral-900">{row.presentDays}d</span>
+                        {row.halfDays > 0 && <span className="text-amber-600 font-semibold"> + {row.halfDays}h</span>}
+                        {row.overtimeHours > 0 && (
+                          <span className="text-[10px] text-neutral-400 block">
+                            (+{row.overtimeHours}h OT)
+                          </span>
+                        )}
+                      </div>
                     )}
                   </td>
 

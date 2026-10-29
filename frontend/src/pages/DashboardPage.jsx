@@ -6,6 +6,7 @@ import { Button } from '../components/common/Button';
 import { AttentionAlerts } from '../components/dashboard/AttentionAlerts';
 import { QuickActionStrip } from '../components/dashboard/QuickActionStrip';
 import { MetricsGrid } from '../components/dashboard/MetricsGrid';
+import { WeatherForecastCard } from '../components/dashboard/WeatherForecastCard';
 import { ProjectHealthTable } from '../components/dashboard/ProjectHealthTable';
 import { WorkforceCard } from '../components/dashboard/WorkforceCard';
 import { RevenueCostChart } from '../components/dashboard/RevenueCostChart';
@@ -69,6 +70,9 @@ export const DashboardPage = () => {
 
       {/* 2. Quick Action Operational Strip */}
       <QuickActionStrip />
+
+      {/* 2b. Site Weather & Exterior Painting Coating Safety Advisory */}
+      <WeatherForecastCard />
 
       {/* 3. Operational Performance & P&L Metrics in INR */}
       <div>

@@ -36,6 +36,8 @@ import {
   Palette,
   ChevronDown,
   MoreHorizontal,
+  Award,
+  Droplets,
 } from 'lucide-react';
 import { projectsApi, expensesApi, inventoryApi, authApi, workersApi } from '../services/api';
 import { useNotification } from '../context/NotificationContext';
@@ -48,6 +50,9 @@ import { LoadingSpinner } from '../components/common/LoadingSpinner';
 import { Modal } from '../components/common/Modal';
 import { Input } from '../components/common/Input';
 import { Select } from '../components/common/Select';
+import { WarrantyCertificateModal } from '../components/project/WarrantyCertificateModal';
+import { MoistureMeterLogSection } from '../components/project/MoistureMeterLogSection';
+import { MaterialYieldVarianceTracker } from '../components/project/MaterialYieldVarianceTracker';
 import { formatDate, formatDateTime, formatINR, formatPhone } from '../utils/formatters';
 
 const PROJECT_STATUS_OPTIONS = [
@@ -131,6 +136,7 @@ export const ProjectDetailPage = () => {
   const quickActionRef = useRef(null);
   const [isMoreMenuOpen, setIsMoreMenuOpen] = useState(false);
   const moreMenuRef = useRef(null);
+  const [isWarrantyModalOpen, setIsWarrantyModalOpen] = useState(false);
 
   useEffect(() => {
     const handleClickOutside = (e) => {
@@ -1040,6 +1046,17 @@ export const ProjectDetailPage = () => {
               <span>Share Pass</span>
             </button>
 
+            {/* 3b. Official Workmanship Warranty Certificate */}
+            <button
+              type="button"
+              onClick={() => setIsWarrantyModalOpen(true)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-bold bg-amber-50 text-amber-900 border border-amber-300 hover:bg-amber-100 transition-colors cursor-pointer"
+              title="Generate Official Durability Warranty Certificate"
+            >
+              <Award className="w-3.5 h-3.5 text-amber-600" />
+              <span>Warranty Certificate</span>
+            </button>
+
             {/* 4. More Options Dropdown (...) */}
             <div className="relative" ref={moreMenuRef}>
               <button
@@ -1475,6 +1492,14 @@ export const ProjectDetailPage = () => {
                   </div>
                 )}
               </div>
+            </div>
+
+            {/* Asian Paints SmartCare Pre-Painting Moisture Meter Log */}
+            <div className="lg:col-span-3">
+              <MoistureMeterLogSection
+                project={project}
+                onProjectUpdated={fetchProject}
+              />
             </div>
           </div>
         )}
@@ -1940,6 +1965,13 @@ export const ProjectDetailPage = () => {
         {/* Tab 2: Material Purchases & Site Dispatches */}
         {activeTab === 'materials' && (
           <div className="space-y-4">
+            {/* Theoretical vs. Actual Consumption Yield Tracker */}
+            <MaterialYieldVarianceTracker
+              materialMovements={materialMovements}
+              totalSqFt={project.totalAreaSqFt || (project.agreedAmount ? Math.round(project.agreedAmount / 35) : 2200)}
+              projectAgreedAmount={project.agreedAmount}
+            />
+
             {/* Summary Header */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-neutral-100/90 shadow-card-clean">
               <div>
@@ -3582,6 +3614,14 @@ export const ProjectDetailPage = () => {
           </div>
         </form>
       </Modal>
+
+      {/* Official Durability Warranty Certificate Modal */}
+      <WarrantyCertificateModal
+        isOpen={isWarrantyModalOpen}
+        onClose={() => setIsWarrantyModalOpen(false)}
+        project={project}
+        customer={project.customerId}
+      />
     </div>
   );
 };
