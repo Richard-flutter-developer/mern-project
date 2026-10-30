@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { StatusBadge } from '../common/StatusBadge';
 import { formatINR, formatDate } from '../../utils/formatters';
-import { ArrowUpRight, AlertCircle, Briefcase, ChevronDown, Filter } from 'lucide-react';
+import { ArrowUpRight, AlertCircle, Briefcase, ChevronDown, Plus, CheckCircle2 } from 'lucide-react';
 
 export const ProjectHealthTable = ({ projects = [] }) => {
   const navigate = useNavigate();
@@ -30,7 +30,7 @@ export const ProjectHealthTable = ({ projects = [] }) => {
           </p>
         </div>
 
-        {/* Status Dropdown Filter */}
+        {/* Status Dropdown Filter & Actions */}
         <div className="flex items-center gap-2 self-start sm:self-auto">
           <div className="relative">
             <select
@@ -55,8 +55,8 @@ export const ProjectHealthTable = ({ projects = [] }) => {
       </div>
 
       {filteredProjects.length === 0 ? (
-        <div className="p-8 text-center text-xs text-slate-400">
-          No projects match the selected filter.
+        <div className="p-8 text-center text-xs text-neutral-400">
+          No active projects match the selected filter.
         </div>
       ) : (
         <div className="overflow-x-auto touch-pan-x overscroll-x-contain scrollbar-thin">
@@ -70,10 +70,10 @@ export const ProjectHealthTable = ({ projects = [] }) => {
                 <th className="px-3.5 py-3.5 text-white font-bold text-right">Agreed Value</th>
                 <th className="px-3.5 py-3.5 text-white font-bold text-right">Actual Spent</th>
                 <th className="px-3.5 py-3.5 text-white font-bold text-right">Est. Margin</th>
-                <th className="px-4 py-3.5 text-white font-bold text-right">Details</th>
+                <th className="px-4 py-3.5 text-white font-bold text-right">Action</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 font-normal">
+            <tbody className="divide-y divide-neutral-100 font-normal">
               {filteredProjects.map((p, idx) => {
                 const estProfit = (p.agreedAmount || 0) - (p.totalSpent || 0);
                 const isOverBudget = (p.totalSpent || 0) > (p.budgetAmount || 0);
@@ -89,17 +89,17 @@ export const ProjectHealthTable = ({ projects = [] }) => {
                       {idx + 1}
                     </td>
                     <td className="px-5 py-3">
-                      <div className="font-bold text-slate-900 truncate max-w-[200px] sm:max-w-[260px]">
+                      <div className="font-bold text-neutral-900 truncate max-w-[200px] sm:max-w-[260px]">
                         {p.title}
                       </div>
-                      <div className="text-[11px] text-slate-400 flex items-center gap-1.5 mt-0.5">
-                        <span className="font-semibold text-slate-600">
+                      <div className="text-[11px] text-neutral-400 flex items-center gap-1.5 mt-0.5">
+                        <span className="font-semibold text-neutral-600 font-mono">
                           {p.projectNumber}
                         </span>
                         <span>•</span>
-                        <span>{p.area || 'Trichy'}</span>
+                        <span>{p.clientName || 'Client'}</span>
                         <span>•</span>
-                        <span>Due: {formatDate(p.expectedCompletionDate)}</span>
+                        <span>{p.area || 'Trichy'}</span>
                       </div>
                     </td>
 
@@ -108,29 +108,29 @@ export const ProjectHealthTable = ({ projects = [] }) => {
                     </td>
 
                     <td className="px-3.5 py-3 whitespace-nowrap">
-                      <div className="flex items-center justify-between text-[11px] font-semibold text-slate-700 mb-1">
+                      <div className="flex items-center justify-between text-[11px] font-semibold text-neutral-700 mb-1">
                         <span>{p.progressPercentage || 0}%</span>
                       </div>
-                      <div className="w-full bg-slate-100 rounded-full h-1.5 overflow-hidden">
+                      <div className="w-full bg-neutral-100 rounded-full h-1.5 overflow-hidden">
                         <div
                           className={`h-full rounded-full transition-all duration-300 ${
                             p.status === 'Delayed'
                               ? 'bg-rose-500'
                               : p.progressPercentage >= 80
                               ? 'bg-emerald-500'
-                              : 'bg-brand-600'
+                              : 'bg-neutral-900'
                           }`}
                           style={{ width: `${Math.min(100, p.progressPercentage || 0)}%` }}
                         />
                       </div>
                     </td>
 
-                    <td className="px-3.5 py-3 whitespace-nowrap text-right font-bold text-slate-800">
+                    <td className="px-3.5 py-3 whitespace-nowrap text-right font-bold text-neutral-800 font-sans">
                       {formatINR(p.agreedAmount)}
                     </td>
 
                     <td className="px-3.5 py-3 whitespace-nowrap text-right">
-                      <div className="font-bold text-slate-800">
+                      <div className="font-bold text-neutral-800 font-sans">
                         {formatINR(p.totalSpent)}
                       </div>
                       {isOverBudget && (
@@ -142,22 +142,25 @@ export const ProjectHealthTable = ({ projects = [] }) => {
                     </td>
 
                     <td className="px-3.5 py-3 whitespace-nowrap text-right">
-                      <span
-                        className={`font-bold text-xs ${
-                          estProfit >= 0 ? 'text-emerald-700' : 'text-rose-600'
+                      <div
+                        className={`font-bold font-sans ${
+                          estProfit < 0 ? 'text-rose-600' : 'text-emerald-700'
                         }`}
                       >
                         {formatINR(estProfit)}
+                      </div>
+                      <span className="text-[10px] text-neutral-400">
+                        {p.agreedAmount > 0
+                          ? `${Math.round((estProfit / p.agreedAmount) * 100)}% Margin`
+                          : '0%'}
                       </span>
                     </td>
 
                     <td className="px-4 py-3 whitespace-nowrap text-right">
-                      <Link
-                        to={`/projects/${p.id || p._id}`}
-                        className="inline-flex items-center px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:border-slate-300 transition-colors shadow-xs"
-                      >
-                        Workspace
-                      </Link>
+                      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-neutral-700 hover:text-black">
+                        <span>Open</span>
+                        <ArrowUpRight className="w-3.5 h-3.5" />
+                      </span>
                     </td>
                   </tr>
                 );

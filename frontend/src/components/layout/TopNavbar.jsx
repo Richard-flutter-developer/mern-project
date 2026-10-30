@@ -218,12 +218,12 @@ export const TopNavbar = ({ onOpenSidebar, isSidebarCollapsed, onToggleSidebar }
             >
               {/* Circular Avatar */}
               <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full overflow-hidden bg-gradient-to-tr from-amber-200 to-orange-300 border border-white flex items-center justify-center shrink-0 shadow-xs text-neutral-900 font-extrabold text-xs">
-                {user?.name ? user.name.slice(0, 2).toUpperCase() : 'ZM'}
+                {user?.name ? user.name.slice(0, 2).toUpperCase() : 'RI'}
               </div>
 
               {/* User Name */}
               <span className="hidden sm:inline text-xs sm:text-sm font-bold text-neutral-900 truncate max-w-[110px]">
-                {user?.name || 'Zoia M.'}
+                {user?.name || 'Richard'}
               </span>
 
               {/* Downward Chevron */}
@@ -234,8 +234,8 @@ export const TopNavbar = ({ onOpenSidebar, isSidebarCollapsed, onToggleSidebar }
             {showUserMenu && (
               <div className="absolute right-0 mt-3 w-56 max-w-[calc(100vw-2rem)] bg-white rounded-3xl shadow-dropdown border border-neutral-100 py-2.5 z-50 animate-in zoom-in-95 duration-100">
                 <div className="px-4 py-2 border-b border-neutral-100">
-                  <p className="text-xs font-bold text-neutral-900 truncate">{user?.name || 'Zoia M.'}</p>
-                  <p className="text-[11px] text-neutral-500 truncate">{user?.email || 'admin@trichypainting.in'}</p>
+                  <p className="text-xs font-bold text-neutral-900 truncate">{user?.name || 'Richard'}</p>
+                  <p className="text-[11px] text-neutral-500 truncate">{user?.email || 'owner@trichypainting.in'}</p>
                   <span className="inline-block mt-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-neutral-100 text-neutral-800 capitalize">
                     {user?.role || 'owner'}
                   </span>

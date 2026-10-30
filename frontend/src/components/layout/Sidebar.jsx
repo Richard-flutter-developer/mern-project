@@ -108,7 +108,7 @@ export const Sidebar = ({
     .filter((group) => group.items.length > 0);
 
   // User initial for avatar badge
-  const userInitial = user?.name ? user.name.charAt(0).toUpperCase() : 'M';
+  const userInitial = user?.name ? user.name.charAt(0).toUpperCase() : 'R';
   const showExpanded = !isCollapsed || isOpen;
 
   return (
@@ -325,7 +325,7 @@ export const Sidebar = ({
                 </div>
                 <div className="min-w-0">
                   <p className="text-xs font-bold text-white truncate group-hover/user:text-amber-300 transition-colors">
-                    {user?.name || 'Murugan Swaminathan'}
+                    {user?.name || 'Richard'}
                   </p>
                   <p className="text-[10px] font-semibold text-neutral-400 uppercase tracking-wider truncate font-mono">
                     {user?.role || 'Master Owner'}
@@ -353,7 +353,7 @@ export const Sidebar = ({
               {/* Tooltip for sign out */}
               <div className="hidden lg:group-hover/avatar:flex items-center gap-2 absolute left-full ml-3.5 px-3 py-1.5 bg-[#1B1E24] text-rose-300 text-xs font-semibold rounded-xl shadow-dropdown border border-white/15 whitespace-nowrap z-50 pointer-events-none animate-in fade-in slide-in-from-left-2 duration-150">
                 <span className="w-1.5 h-1.5 rounded-full bg-rose-400" />
-                <span>Sign Out ({user?.name || 'Murugan S.'})</span>
+                <span>Sign Out ({user?.name || 'Richard'})</span>
                 <div className="absolute right-full top-1/2 -translate-y-1/2 border-4 border-transparent border-r-[#1B1E24]" />
               </div>
             </div>

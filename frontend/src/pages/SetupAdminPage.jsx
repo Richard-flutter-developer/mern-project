@@ -22,7 +22,7 @@ export const SetupAdminPage = () => {
   const { login } = useAuth();
   const navigate = useNavigate();
 
-  const [name, setName] = useState('Murugan Swaminathan');
+  const [name, setName] = useState('Richard');
   const [email, setEmail] = useState('owner@trichypainting.in');
   const [password, setPassword] = useState('Password@123');
   const [phone, setPhone] = useState('+91 98424 56789');
@@ -106,7 +106,7 @@ export const SetupAdminPage = () => {
                   type="text"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="e.g. Murugan Swaminathan"
+                  placeholder="e.g. Richard"
                   required
                   className="w-full pl-9 pr-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition-all text-slate-900 placeholder:text-slate-400"
                 />

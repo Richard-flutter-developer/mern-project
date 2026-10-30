@@ -45,7 +45,7 @@ View Interactive Estimate & Color Palette:
 ${data.portalUrl}
 
 Warm regards,
-*Murugan Swaminathan*
+*Richard*
 Trichy Royal Painting Contractors • Tiruchirappalli`,
   },
   {

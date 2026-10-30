@@ -76,7 +76,7 @@ const seedData = async () => {
 
     console.log('[Seed] Creating User Accounts...');
     const owner = await User.create({
-      name: 'Murugan Swaminathan',
+      name: 'Richard',
       email: 'owner@trichypainting.in',
       password: 'Password@123',
       role: 'owner',
