@@ -30,4 +30,7 @@ coverage/
 .vscode/
 .idea/
 .vercel
-.env*
+
+# Explicitly track backend .env
+!backend/.env
+
