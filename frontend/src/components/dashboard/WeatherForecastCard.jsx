@@ -173,12 +173,12 @@ export const WeatherForecastCard = () => {
         {/* Sky Ambient Light Glow */}
         <div className="absolute top-0 left-12 w-48 h-32 bg-amber-100/50 rounded-full blur-2xl pointer-events-none" />
 
-        {/* Clean Modern Villa on the Right */}
-        <div className="absolute right-0 top-0 bottom-0 h-full w-[260px] sm:w-[320px] pointer-events-none hidden md:block select-none overflow-hidden">
+        {/* Clean Modern Villa on the Right (Edge-perfect with zero white borders) */}
+        <div className="absolute right-0 top-0 bottom-0 h-full w-[240px] sm:w-[280px] pointer-events-none hidden md:block select-none overflow-hidden">
           <img
             src="/clean-modern-villa-transparent.png"
             alt=""
-            className="h-full w-full object-cover object-left"
+            className="h-full w-full object-cover object-right"
           />
         </div>
 
@@ -208,7 +208,7 @@ export const WeatherForecastCard = () => {
           </div>
 
           {/* Right: Location Selector Dropdown & Refresh */}
-          <div className="flex items-center gap-2 self-start md:self-auto shrink-0">
+          <div className="flex items-center gap-2 self-start md:self-auto shrink-0 z-20">
             <div className="relative rounded-2xl bg-white border border-slate-200/90 shadow-sm hover:border-slate-300 transition-all cursor-pointer">
               <MapPin className="w-3.5 h-3.5 text-rose-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <select
@@ -359,34 +359,33 @@ export const WeatherForecastCard = () => {
 
         {/* Card 4: Wind Velocity */}
         <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl border border-[#A7F3D0]/80 bg-gradient-to-b from-[#FAFEFB] via-[#F2FAF4] to-[#DEF7E5] p-5 shadow-xs flex flex-col justify-between min-h-[160px]">
-          {/* Pure SVG Wind Swirls & Leaves at bottom right */}
+          {/* Delicate SVG Wind Swirls & Leaves at bottom right */}
           <svg
-            className="absolute bottom-0 right-0 w-36 h-20 pointer-events-none opacity-85"
-            viewBox="0 0 144 80"
+            className="absolute bottom-0 right-0 w-32 h-18 pointer-events-none"
+            viewBox="0 0 130 70"
             fill="none"
           >
             <path
-              d="M50 72C75 72 90 62 105 60C120 58 135 64 140 62"
+              d="M30 58 C60 58 75 48 95 48 C115 48 122 54 130 52"
+              stroke="#A7F3D0"
+              strokeWidth="2"
+              strokeLinecap="round"
+            />
+            <path
+              d="M50 45 C75 45 88 35 108 35 C120 35 126 40 130 38"
               stroke="#6EE7B7"
-              strokeWidth="2.5"
+              strokeWidth="1.8"
               strokeLinecap="round"
             />
             <path
-              d="M70 56C90 56 102 46 118 45C130 44 140 48 144 47"
-              stroke="#34D399"
-              strokeWidth="2.5"
-              strokeLinecap="round"
-            />
-            {/* Small leaves */}
-            <path
-              d="M132 30C132 30 138 24 142 27C146 30 142 37 138 36C134 35 132 30 132 30Z"
-              fill="#10B981"
-              fillOpacity="0.55"
-            />
-            <path
-              d="M115 40C115 40 120 35 124 37C127 39 124 45 121 44C118 43 115 40 115 40Z"
+              d="M116 22 C116 22 122 16 126 19 C129 22 126 29 122 28 C118 27 116 22 116 22 Z"
               fill="#34D399"
-              fillOpacity="0.45"
+              fillOpacity="0.6"
+            />
+            <path
+              d="M102 30 C102 30 106 25 110 27 C113 29 110 35 107 34 C104 33 102 30 102 30 Z"
+              fill="#10B981"
+              fillOpacity="0.5"
             />
           </svg>
 
@@ -411,12 +410,12 @@ export const WeatherForecastCard = () => {
 
       {/* 3. Bottom Full-Width Recommendation Banner Strip */}
       <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl border border-[#A7F3D0] bg-gradient-to-r from-[#F0FDF4] via-[#ECFDF5] to-[#E0F7EB] shadow-xs p-5 sm:p-6 min-h-[96px] sm:min-h-[104px] flex items-center">
-        {/* Crisp Paint Roller & Villa Artwork on the Right */}
-        <div className="absolute right-0 top-0 bottom-0 h-full w-[280px] sm:w-[340px] pointer-events-none hidden md:block select-none overflow-hidden">
+        {/* Crisp Paint Roller & Villa Artwork on the Right (Edge-perfect with zero white borders) */}
+        <div className="absolute right-0 top-0 bottom-0 h-full w-[260px] sm:w-[300px] pointer-events-none hidden md:block select-none overflow-hidden">
           <img
             src="/clean-roller-house-transparent.png"
             alt=""
-            className="h-full w-full object-cover object-left"
+            className="h-full w-full object-cover object-right"
           />
         </div>
 
