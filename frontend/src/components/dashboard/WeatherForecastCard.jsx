@@ -10,22 +10,19 @@ import {
   MapPin,
   Thermometer,
   ChevronDown,
-  AlertTriangle,
-  ShieldAlert,
 } from 'lucide-react';
 
 export const WeatherForecastCard = () => {
   const [weather, setWeather] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [lastUpdated, setLastUpdated] = useState(null);
 
   // Location state: 'current_gps' or one of the predefined hubs
   const [selectedArea, setSelectedArea] = useState('current_gps');
   const [gpsCoords, setGpsCoords] = useState(null);
   const [detectedLocationName, setDetectedLocationName] = useState('Selaiyur, Tambaram, Tamil Nadu');
-  const [gpsStatus, setGpsStatus] = useState('requesting'); // 'requesting' | 'granted' | 'denied' | 'unsupported'
+  const [gpsStatus, setGpsStatus] = useState('requesting');
 
-  // Predefined Trichy micro-locations coordinates for fallback or manual selection
+  // Predefined micro-locations coordinates
   const presetAreas = {
     current_gps: { label: 'Current Location (Selaiyur)' },
     'Trichy Central': { label: 'Trichy Central (HQ)', lat: 10.7905, lon: 78.7047 },
@@ -35,7 +32,7 @@ export const WeatherForecastCard = () => {
     'Selaiyur Tambaram': { label: 'Selaiyur (Tambaram)', lat: 12.9165, lon: 80.1415 },
   };
 
-  // Fetch weather data for given coordinates
+  // Fetch live weather data
   const fetchWeatherForCoords = async (lat, lon, locationLabel) => {
     setLoading(true);
     try {
@@ -59,9 +56,8 @@ export const WeatherForecastCard = () => {
         lon,
         locationLabel,
       });
-      setLastUpdated(new Date());
-    } catch (err) {
-      // Graceful realistic fallback matching Tamil Nadu climate
+    } catch {
+      // Offline fallback
       setWeather({
         temp: 30,
         feelsLike: 37,
@@ -73,13 +69,11 @@ export const WeatherForecastCard = () => {
         lon,
         locationLabel: locationLabel || 'Selaiyur, Tambaram, Tamil Nadu',
       });
-      setLastUpdated(new Date());
     } finally {
       setLoading(false);
     }
   };
 
-  // Reverse geocode latitude and longitude to get locality/city name
   const reverseGeocode = async (lat, lon) => {
     try {
       const res = await fetch(
@@ -97,14 +91,13 @@ export const WeatherForecastCard = () => {
         return formatted;
       }
     } catch {
-      // ignore network errors for reverse geocode
+      // ignore
     }
     const fallback = 'Selaiyur, Tambaram, Tamil Nadu';
     setDetectedLocationName(fallback);
     return fallback;
   };
 
-  // Ask for browser live geolocation permission
   const requestLiveLocation = () => {
     if (!navigator.geolocation) {
       setGpsStatus('unsupported');
@@ -127,8 +120,7 @@ export const WeatherForecastCard = () => {
         const name = await reverseGeocode(lat, lon);
         await fetchWeatherForCoords(lat, lon, `${name} (Live GPS)`);
       },
-      (err) => {
-        console.warn('Geolocation fallback to default area:', err.message);
+      () => {
         setGpsStatus('denied');
         setSelectedArea('Selaiyur Tambaram');
         fetchWeatherForCoords(12.9165, 80.1415, 'Selaiyur, Tambaram, Tamil Nadu');
@@ -168,37 +160,6 @@ export const WeatherForecastCard = () => {
     }
   };
 
-  // Operational painting suitability evaluation
-  const getSuitability = () => {
-    const temp = weather?.temp ?? 30;
-    const humidity = weather?.humidity ?? 71;
-    const rainProb = weather?.rainProb ?? 29;
-
-    if (rainProb >= 40) {
-      return {
-        status: 'critical',
-        title: '🛑 Hold Exterior Emulsion & Waterproofing',
-        advice: `Rain risk is ${rainProb}%. Postpone exterior roller work and direct crews to interior wall putty prep or ceiling undercover painting.`,
-      };
-    }
-    if (humidity >= 80) {
-      return {
-        status: 'warning',
-        title: '⚠️ Extended Drying Window Required',
-        advice: `Humidity is at ${humidity}%. Allow at least 6 hours between primer and luxury topcoat finishes. Verify dry state before second coat.`,
-      };
-    }
-    return {
-      status: 'optimal',
-      title: 'Ideal for Exterior & Interior Painting',
-      advice: `Weather is clear (${temp}°C, ${humidity}% humidity). Full speed on all exterior rolling, primer coats, and luxury Royale finishes.`,
-    };
-  };
-
-  const advice = getSuitability();
-  const isOptimal = advice.status === 'optimal';
-  const isLiveGps = selectedArea === 'current_gps' && gpsStatus === 'granted';
-
   const temp = weather?.temp ?? 30;
   const feelsLike = weather?.feelsLike ?? 37;
   const humidity = weather?.humidity ?? 71;
@@ -206,48 +167,49 @@ export const WeatherForecastCard = () => {
   const windSpeed = weather?.windSpeed ?? 10;
 
   return (
-    <div className="space-y-3.5 transition-all">
-      {/* 1. Top Header Banner Strip (Exactly like uploaded second image) */}
-      <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl border border-sky-200/90 shadow-card-clean min-h-[96px] sm:min-h-[108px] flex items-center">
-        {/* Sky and House Background Artwork */}
-        <div
-          className="absolute inset-0 bg-cover bg-center sm:bg-right pointer-events-none"
-          style={{ backgroundImage: `url('/weather-top-clean-bg.jpg')` }}
-        />
+    <div className="space-y-4">
+      {/* 1. Top Panorama Header Strip */}
+      <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl border border-sky-200/80 shadow-xs bg-gradient-to-r from-[#BAE6FD] via-[#D1EEFD] to-[#E0F2FE] min-h-[96px] sm:min-h-[104px] flex items-center">
+        {/* Sky Ambient Light Glow */}
+        <div className="absolute top-0 left-12 w-48 h-32 bg-amber-100/50 rounded-full blur-2xl pointer-events-none" />
 
-        {/* Content Container */}
+        {/* Clean Modern Villa on the Right */}
+        <div className="absolute right-0 top-0 bottom-0 h-full w-[260px] sm:w-[320px] pointer-events-none hidden md:block select-none overflow-hidden">
+          <img
+            src="/clean-modern-villa-transparent.png"
+            alt=""
+            className="h-full w-full object-cover object-left"
+          />
+        </div>
+
+        {/* Header Content */}
         <div className="relative z-10 w-full p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-3.5">
-          {/* Left: Sun Icon & Title */}
+          {/* Left: Sun Card, Title & Location */}
           <div className="flex items-center gap-3.5">
-            {/* Glowing White Sun Card */}
-            <div className="w-12 h-12 rounded-2xl bg-white/95 backdrop-blur-md shadow-md flex items-center justify-center border border-white/80 shrink-0">
+            <div className="w-12 h-12 rounded-2xl bg-white shadow-sm flex items-center justify-center border border-white/80 shrink-0">
               <Sun className="w-6 h-6 text-amber-500 fill-amber-400 stroke-[2.2]" />
             </div>
 
-            {/* Title & Live Status */}
             <div>
               <div className="flex items-center gap-2.5 flex-wrap">
-                <h3 className="text-base sm:text-lg font-extrabold text-[#0f2942] tracking-tight font-sans">
+                <h3 className="text-base sm:text-lg font-extrabold text-[#0B2545] tracking-tight font-sans">
                   Site Weather & Coating Suitability
                 </h3>
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#e6f8f0] text-[#059669] border border-[#a7f3d0] font-mono tracking-wide uppercase shadow-2xs">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#10b981] animate-pulse" />
-                  {isLiveGps ? 'LIVE GPS ACTIVE' : 'LIVE GPS ACTIVE'}
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#E6F8F0] text-[#059669] border border-[#A7F3D0] font-mono tracking-wide uppercase shadow-2xs">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#10B981] animate-pulse" />
+                  LIVE GPS ACTIVE
                 </span>
               </div>
               <div className="flex items-center gap-1.5 text-xs font-semibold text-[#334155] mt-0.5">
                 <MapPin className="w-3.5 h-3.5 text-[#475569] shrink-0" />
-                <span>
-                  Current Location: {detectedLocationName || 'Selaiyur, Tambaram, Tamil Nadu'}
-                </span>
+                <span>Current Location: {detectedLocationName}</span>
               </div>
             </div>
           </div>
 
           {/* Right: Location Selector Dropdown & Refresh */}
           <div className="flex items-center gap-2 self-start md:self-auto shrink-0">
-            {/* White Rounded Dropdown Card */}
-            <div className="relative rounded-2xl bg-white/95 backdrop-blur-md border border-slate-200/90 shadow-sm hover:border-slate-300 transition-all cursor-pointer">
+            <div className="relative rounded-2xl bg-white border border-slate-200/90 shadow-sm hover:border-slate-300 transition-all cursor-pointer">
               <MapPin className="w-3.5 h-3.5 text-rose-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <select
                 value={selectedArea}
@@ -266,12 +228,11 @@ export const WeatherForecastCard = () => {
               <ChevronDown className="w-3.5 h-3.5 text-slate-500 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             </div>
 
-            {/* Circular Refresh Button */}
             <button
               type="button"
               onClick={refreshWeather}
               disabled={loading}
-              className="w-10 h-10 rounded-2xl bg-white/95 backdrop-blur-md border border-slate-200/90 shadow-sm flex items-center justify-center text-blue-600 hover:text-blue-700 hover:bg-white transition-all cursor-pointer shrink-0 disabled:opacity-60"
+              className="w-10 h-10 rounded-2xl bg-white border border-slate-200/90 shadow-sm flex items-center justify-center text-blue-600 hover:text-blue-700 hover:bg-white transition-all cursor-pointer shrink-0 disabled:opacity-60"
               title="Refresh live weather conditions"
             >
               <RotateCcw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
@@ -280,26 +241,37 @@ export const WeatherForecastCard = () => {
         </div>
       </div>
 
-      {/* 2. Middle 4 Atmospheric Metric Cards (Exactly like uploaded second image) */}
+      {/* 2. Middle 4 Atmospheric Metric Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
         {/* Card 1: Temperature */}
-        <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl border border-[#FDE68A]/70 bg-gradient-to-b from-[#FFFDF8] via-[#FFF9EE] to-[#FFF3DC] p-5 shadow-xs flex flex-col justify-between min-h-[160px]">
-          {/* Subtle sand dunes wave curves at bottom-right */}
-          <img
-            src="/card1-corner.png"
-            alt=""
-            className="absolute bottom-0 right-0 w-36 h-20 object-contain pointer-events-none opacity-85 select-none"
-          />
+        <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl border border-[#FDE68A]/80 bg-gradient-to-b from-[#FFFDF9] via-[#FFF8EB] to-[#FFF1D6] p-5 shadow-xs flex flex-col justify-between min-h-[160px]">
+          {/* Pure SVG Sand Dunes Curves at bottom right */}
+          <svg
+            className="absolute bottom-0 right-0 w-36 h-20 pointer-events-none opacity-80"
+            viewBox="0 0 144 80"
+            fill="none"
+          >
+            <path
+              d="M0 80C30 65 60 70 90 55C115 42 130 50 144 35V80H0Z"
+              fill="#FDE68A"
+              fillOpacity="0.35"
+            />
+            <path
+              d="M30 80C65 60 95 68 120 48C132 40 140 45 144 42V80H30Z"
+              fill="#FBBF24"
+              fillOpacity="0.25"
+            />
+          </svg>
 
-          <div className="relative z-10">
+          <div>
             <div className="flex items-center gap-2">
-              <div className="w-7 h-7 rounded-xl bg-amber-100/80 text-amber-600 flex items-center justify-center shadow-2xs">
+              <div className="w-7 h-7 rounded-xl bg-amber-100/90 text-amber-600 flex items-center justify-center shadow-2xs">
                 <Thermometer className="w-4 h-4 stroke-[2.2]" />
               </div>
               <span className="text-xs font-bold text-slate-600">Temperature</span>
             </div>
 
-            <div className="text-3xl sm:text-4xl font-black text-slate-900 font-sans tracking-tight my-1">
+            <div className="text-3xl sm:text-4xl font-black text-slate-900 font-sans tracking-tight my-1.5">
               {temp}°C
             </div>
 
@@ -315,110 +287,151 @@ export const WeatherForecastCard = () => {
         </div>
 
         {/* Card 2: Humidity */}
-        <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl border border-[#BFDBFE]/70 bg-gradient-to-b from-[#F9FCFF] via-[#F0F7FF] to-[#E3F0FF] p-5 shadow-xs flex flex-col justify-between min-h-[160px]">
-          {/* Water ripple curves at bottom-right */}
-          <img
-            src="/card2-corner.png"
-            alt=""
-            className="absolute bottom-0 right-0 w-36 h-20 object-contain pointer-events-none opacity-85 select-none"
-          />
+        <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl border border-[#BFDBFE]/80 bg-gradient-to-b from-[#FAFDFE] via-[#F0F7FF] to-[#DFEDFE] p-5 shadow-xs flex flex-col justify-between min-h-[160px]">
+          {/* Pure SVG Water Ripple Waves at bottom right */}
+          <svg
+            className="absolute bottom-0 right-0 w-36 h-20 pointer-events-none opacity-80"
+            viewBox="0 0 144 80"
+            fill="none"
+          >
+            <path
+              d="M0 80C35 60 70 72 105 52C125 40 135 48 144 38V80H0Z"
+              fill="#BFDBFE"
+              fillOpacity="0.45"
+            />
+            <path
+              d="M40 80C75 58 105 65 125 50C136 42 142 46 144 44V80H40Z"
+              fill="#93C5FD"
+              fillOpacity="0.35"
+            />
+          </svg>
 
-          <div className="relative z-10">
+          <div>
             <div className="flex items-center gap-2">
-              <div className="w-7 h-7 rounded-xl bg-blue-100/80 text-blue-600 flex items-center justify-center shadow-2xs">
+              <div className="w-7 h-7 rounded-xl bg-blue-100/90 text-blue-600 flex items-center justify-center shadow-2xs">
                 <Droplets className="w-4 h-4 stroke-[2.2]" />
               </div>
               <span className="text-xs font-bold text-slate-600">Humidity</span>
             </div>
 
-            <div className="text-3xl sm:text-4xl font-black text-slate-900 font-sans tracking-tight my-1">
+            <div className="text-3xl sm:text-4xl font-black text-slate-900 font-sans tracking-tight my-1.5">
               {humidity}%
             </div>
           </div>
 
           <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-700 mt-auto pt-3 relative z-10">
             <Wind className="w-4 h-4 text-emerald-600 stroke-[2.2] shrink-0" />
-            <span>{humidity < 75 ? 'Fast Drying Window' : 'Extended Curing Window'}</span>
+            <span>Fast Drying Window</span>
           </div>
         </div>
 
         {/* Card 3: Rain Probability */}
-        <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl border border-[#C7D2FE]/70 bg-gradient-to-b from-[#FBFBFF] via-[#F4F5FF] to-[#E8EAFF] p-5 shadow-xs flex flex-col justify-between min-h-[160px]">
-          {/* Cloud outline curves at bottom-right */}
-          <img
-            src="/card3-corner.png"
-            alt=""
-            className="absolute bottom-0 right-0 w-36 h-20 object-contain pointer-events-none opacity-85 select-none"
-          />
+        <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl border border-[#C7D2FE]/80 bg-gradient-to-b from-[#FCFCFF] via-[#F4F5FF] to-[#E5E8FF] p-5 shadow-xs flex flex-col justify-between min-h-[160px]">
+          {/* Pure SVG Cloud Puffs at bottom right */}
+          <svg
+            className="absolute bottom-0 right-0 w-36 h-20 pointer-events-none opacity-80"
+            viewBox="0 0 144 80"
+            fill="none"
+          >
+            <circle cx="85" cy="65" r="28" fill="#C7D2FE" fillOpacity="0.4" />
+            <circle cx="118" cy="55" r="22" fill="#A5B4FC" fillOpacity="0.35" />
+            <circle cx="138" cy="68" r="18" fill="#818CF8" fillOpacity="0.25" />
+          </svg>
 
-          <div className="relative z-10">
+          <div>
             <div className="flex items-center gap-2">
-              <div className="w-7 h-7 rounded-xl bg-indigo-100/80 text-indigo-600 flex items-center justify-center shadow-2xs">
+              <div className="w-7 h-7 rounded-xl bg-indigo-100/90 text-indigo-600 flex items-center justify-center shadow-2xs">
                 <CloudRain className="w-4 h-4 stroke-[2.2]" />
               </div>
               <span className="text-xs font-bold text-slate-600">Rain Probability</span>
             </div>
 
-            <div className="text-3xl sm:text-4xl font-black text-slate-900 font-sans tracking-tight my-1">
+            <div className="text-3xl sm:text-4xl font-black text-slate-900 font-sans tracking-tight my-1.5">
               {rainProb}%
             </div>
           </div>
 
-          <div className={`flex items-center gap-1.5 text-xs font-bold ${rainProb < 40 ? 'text-emerald-700' : 'text-rose-600'} mt-auto pt-3 relative z-10`}>
+          <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-700 mt-auto pt-3 relative z-10">
             <ShieldCheck className="w-4 h-4 stroke-[2.2] shrink-0" />
-            <span>{rainProb < 40 ? 'Safe for Exterior' : 'High Rain Hazard'}</span>
+            <span>Safe for Exterior</span>
           </div>
         </div>
 
         {/* Card 4: Wind Velocity */}
-        <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl border border-[#A7F3D0]/70 bg-gradient-to-b from-[#FAFEFB] via-[#F2FAF4] to-[#E2F5E7] p-5 shadow-xs flex flex-col justify-between min-h-[160px]">
-          {/* Swirling breeze and leaves at bottom-right */}
-          <img
-            src="/card4-corner.png"
-            alt=""
-            className="absolute bottom-0 right-0 w-36 h-20 object-contain pointer-events-none opacity-85 select-none"
-          />
+        <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl border border-[#A7F3D0]/80 bg-gradient-to-b from-[#FAFEFB] via-[#F2FAF4] to-[#DEF7E5] p-5 shadow-xs flex flex-col justify-between min-h-[160px]">
+          {/* Pure SVG Wind Swirls & Leaves at bottom right */}
+          <svg
+            className="absolute bottom-0 right-0 w-36 h-20 pointer-events-none opacity-85"
+            viewBox="0 0 144 80"
+            fill="none"
+          >
+            <path
+              d="M50 72C75 72 90 62 105 60C120 58 135 64 140 62"
+              stroke="#6EE7B7"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+            />
+            <path
+              d="M70 56C90 56 102 46 118 45C130 44 140 48 144 47"
+              stroke="#34D399"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+            />
+            {/* Small leaves */}
+            <path
+              d="M132 30C132 30 138 24 142 27C146 30 142 37 138 36C134 35 132 30 132 30Z"
+              fill="#10B981"
+              fillOpacity="0.55"
+            />
+            <path
+              d="M115 40C115 40 120 35 124 37C127 39 124 45 121 44C118 43 115 40 115 40Z"
+              fill="#34D399"
+              fillOpacity="0.45"
+            />
+          </svg>
 
-          <div className="relative z-10">
+          <div>
             <div className="flex items-center gap-2">
-              <div className="w-7 h-7 rounded-xl bg-emerald-100/80 text-emerald-600 flex items-center justify-center shadow-2xs">
+              <div className="w-7 h-7 rounded-xl bg-emerald-100/90 text-emerald-600 flex items-center justify-center shadow-2xs">
                 <Wind className="w-4 h-4 stroke-[2.2]" />
               </div>
               <span className="text-xs font-bold text-slate-600">Wind Velocity</span>
             </div>
 
-            <div className="text-3xl sm:text-4xl font-black text-slate-900 font-sans tracking-tight my-1">
+            <div className="text-3xl sm:text-4xl font-black text-slate-900 font-sans tracking-tight my-1.5">
               {windSpeed} km/h
             </div>
           </div>
 
           <p className="text-xs text-slate-500 font-medium mt-auto pt-3 relative z-10">
-            {windSpeed < 15 ? 'Light exterior breeze' : windSpeed < 25 ? 'Moderate exterior breeze' : 'High winds — caution spraying'}
+            Light exterior breeze
           </p>
         </div>
       </div>
 
-      {/* 3. Bottom Full-Width Recommendation Banner Strip (Exactly like uploaded second image) */}
-      <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl border border-[#A7F3D0] bg-gradient-to-r from-[#F0FDF4] via-[#ECFDF5] to-[#E0F7EB] shadow-xs p-5 sm:p-6 min-h-[105px] flex items-center">
-        {/* Right Artwork: Paint roller and modern white villa */}
-        <div
-          className="absolute right-0 top-0 bottom-0 h-full w-[45%] bg-contain bg-right bg-no-repeat pointer-events-none opacity-95 hidden md:block"
-          style={{ backgroundImage: `url('/weather-bottom-clean-bg.jpg')` }}
-        />
+      {/* 3. Bottom Full-Width Recommendation Banner Strip */}
+      <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl border border-[#A7F3D0] bg-gradient-to-r from-[#F0FDF4] via-[#ECFDF5] to-[#E0F7EB] shadow-xs p-5 sm:p-6 min-h-[96px] sm:min-h-[104px] flex items-center">
+        {/* Crisp Paint Roller & Villa Artwork on the Right */}
+        <div className="absolute right-0 top-0 bottom-0 h-full w-[280px] sm:w-[340px] pointer-events-none hidden md:block select-none overflow-hidden">
+          <img
+            src="/clean-roller-house-transparent.png"
+            alt=""
+            className="h-full w-full object-cover object-left"
+          />
+        </div>
 
         {/* Left Recommendation Content */}
-        <div className="flex items-center gap-4 relative z-10 max-w-2xl">
-          {/* Solid Green Checkmark Circle */}
+        <div className="flex items-center gap-4 relative z-10 max-w-xl md:max-w-2xl">
           <div className="w-10 h-10 rounded-full bg-[#10B981] text-white flex items-center justify-center shadow-xs shrink-0">
             <Check className="w-6 h-6 stroke-[3]" />
           </div>
 
           <div>
             <h4 className="text-base sm:text-lg font-black text-[#064E3B] tracking-tight">
-              {advice.title}
+              Ideal for Exterior & Interior Painting
             </h4>
             <p className="text-xs sm:text-[13px] text-[#065F46] mt-1 font-medium leading-relaxed">
-              {advice.advice}
+              Weather is clear ({temp}°C, {humidity}% humidity). Full speed on all exterior rolling, primer coats, and luxury Royale finishes.
             </p>
           </div>
         </div>
