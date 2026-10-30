@@ -145,3 +145,4 @@ export const QuotationsFeedCard = ({ quotationsData = {} }) => {
     </div>
   );
 };
+

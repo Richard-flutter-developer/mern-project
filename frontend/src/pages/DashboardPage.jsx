@@ -3,10 +3,10 @@ import { dashboardApi } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { LoadingSpinner } from '../components/common/LoadingSpinner';
 import { Button } from '../components/common/Button';
+import { WeatherForecastCard } from '../components/dashboard/WeatherForecastCard';
 import { AttentionAlerts } from '../components/dashboard/AttentionAlerts';
 import { ModuleLaunchpad } from '../components/dashboard/ModuleLaunchpad';
 import { MetricsGrid } from '../components/dashboard/MetricsGrid';
-import { WeatherForecastCard } from '../components/dashboard/WeatherForecastCard';
 import { ProjectHealthTable } from '../components/dashboard/ProjectHealthTable';
 import { WorkforceCard } from '../components/dashboard/WorkforceCard';
 import { RevenueCostChart } from '../components/dashboard/RevenueCostChart';
@@ -101,7 +101,10 @@ export const DashboardPage = () => {
 
   return (
     <div className="space-y-6">
-      {/* 1. Executive Operations Header */}
+      {/* 1. Site Weather & Coating Suitability Advisory (TOP HERO - Exactly as requested) */}
+      <WeatherForecastCard />
+
+      {/* 2. Executive Operations Header */}
       <div className="bg-white rounded-2xl border border-neutral-100/90 shadow-card-clean p-4 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2 flex-wrap">
@@ -145,10 +148,10 @@ export const DashboardPage = () => {
         </div>
       </div>
 
-      {/* 2. Immediate Owner Attention Alerts Feed */}
+      {/* 3. Immediate Owner Attention Alerts Feed */}
       <AttentionAlerts items={attentionItems} />
 
-      {/* 3. Panel Modules 6-Pillar KPI Ribbon */}
+      {/* 4. Panel Modules 6-Pillar KPI Ribbon */}
       <div>
         <div className="flex items-center justify-between mb-3">
           <h2 className="text-sm font-bold text-neutral-900 tracking-tight uppercase tracking-wider">
@@ -161,10 +164,10 @@ export const DashboardPage = () => {
         <MetricsGrid metrics={summaryMetrics} workforce={workforceMonitoring} />
       </div>
 
-      {/* 4. Panel Modules Quick Launchpad */}
+      {/* 5. Panel Modules Quick Launchpad */}
       <ModuleLaunchpad />
 
-      {/* 5. Interactive Module Navigation Filter Tabs */}
+      {/* 6. Interactive Module Navigation Filter Tabs */}
       <div className="flex items-center gap-2 overflow-x-auto touch-pan-x scrollbar-none pb-1">
         {tabs.map((tab) => {
           const Icon = tab.icon;
@@ -193,7 +196,7 @@ export const DashboardPage = () => {
         })}
       </div>
 
-      {/* 6. Module Views: Render based on activeTab */}
+      {/* 7. Module Views: Render based on activeTab */}
       {/* Tab: ALL or CORE */}
       {(activeTab === 'all' || activeTab === 'core') && (
         <div className="space-y-6">
@@ -214,7 +217,7 @@ export const DashboardPage = () => {
       {/* Tab: ALL or OPERATIONS */}
       {(activeTab === 'all' || activeTab === 'operations') && (
         <div className="space-y-6">
-          {/* Operations & Weather Advisory Strip */}
+          {/* Operations Strip */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
             {/* Left 6 Cols: Daily Work Reports Feed */}
             <div className="lg:col-span-6 flex flex-col">
@@ -225,11 +228,6 @@ export const DashboardPage = () => {
             <div className="lg:col-span-6 flex flex-col">
               <WorkforceCard workforce={workforceMonitoring} />
             </div>
-          </div>
-
-          {/* Exterior Painting Coating Weather Forecast & Safety */}
-          <div>
-            <WeatherForecastCard />
           </div>
         </div>
       )}

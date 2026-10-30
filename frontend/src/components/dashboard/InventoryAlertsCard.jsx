@@ -124,3 +124,4 @@ export const InventoryAlertsCard = ({ inventoryData = {} }) => {
     </div>
   );
 };
+

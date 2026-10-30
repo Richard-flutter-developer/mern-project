@@ -129,3 +129,4 @@ export const ExpensesFeedCard = ({ financeData = {} }) => {
     </div>
   );
 };
+
